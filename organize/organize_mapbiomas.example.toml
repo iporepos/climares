@@ -1,0 +1,55 @@
+# =====================================================================
+# organize_mapbiomas.example.toml — template for organize_mapbiomas.py
+# Copy to organize_mapbiomas.local.toml (git-ignored) and edit the copy.
+#
+#   python organize_mapbiomas.py --config organize_mapbiomas.local.toml          # plan
+#   python organize_mapbiomas.py --config organize_mapbiomas.local.toml --apply  # act
+# =====================================================================
+
+# MapBiomas folder of the warehouse (holds MB-<COUNTRY>-LULC/C<NN>/{T0,T1}/ASSETS)
+root = "/path/to/warehouse/MAPBIOMAS"
+
+# Parallel workers for the class census (reads every pixel of every raster once;
+# results are cached, so later runs only count new or changed files)
+jobs = 8
+
+# Census cache folder, relative to this config (git-ignored)
+cache_dir = "cache"
+
+# One [[products]] block per MapBiomas extent and collection.
+#   id       short name (census cache file, --only)
+#   src      folder with the rasters as downloaded (relative to root)
+#   pattern  their file name, with {year}
+#   dest     T1 folder they move to (same as src: not moved, only styled)
+#   name     warehouse file name in T1, with {year}
+#   legend   legend table (CSV: code, color, label, ...), relative to this config,
+#            transcribed from the official legend PDF
+#   nodata   codes that are not classes (default [0]); they stay transparent
+#   qml_classes  "present" (default): only the classes found in the data, so the
+#                QGIS legend has no empty entries; "all": the whole legend
+#   allow_missing  true to apply even when the data has codes missing from the
+#                  legend (default false: fix the legend first)
+
+[[products]]
+id = "amazonia"
+src = "MB-AMAZONIA-LULC/C06/T0/ASSETS"
+pattern = "mapbiomas_amazonia_c6_{year}.tif"
+dest = "MB-AMAZONIA-LULC/C06/T1/ASSETS"
+name = "MAPBIOMAS_AMAZONIA_LULC_C06_AMAZONIA_{year}.tif"
+legend = "mapbiomas_legends/amazonia_c6.csv"
+
+[[products]]
+id = "bolivia"
+src = "MB-BOLIVIA-LULC/C03/T0/ASSETS"
+pattern = "mapbiomas_bolivia_c3_{year}.tif"
+dest = "MB-BOLIVIA-LULC/C03/T1/ASSETS"
+name = "MAPBIOMAS_BOLIVIA_LULC_C03_BOLIVIA_{year}.tif"
+legend = "mapbiomas_legends/bolivia_c4.csv"
+
+[[products]]
+id = "argentina"  # already in T1: only the styles are rewritten
+src = "MB-ARGENTINA-LULC/C02/T1/ASSETS"
+pattern = "MAPBIOMAS_ARGENTINA_LULC_C02_ARGENTINA_{year}.tif"
+dest = "MB-ARGENTINA-LULC/C02/T1/ASSETS"
+name = "MAPBIOMAS_ARGENTINA_LULC_C02_ARGENTINA_{year}.tif"
+legend = "mapbiomas_legends/argentina_c3.csv"

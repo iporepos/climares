@@ -1,0 +1,28 @@
+# MapBiomas Amazonía, Collection 6 legend (official PDF "Leyenda_Coleccion6")
+code,color,level,label,label_es,label_pt
+1,#1f8d49,1,Natural forest,Bosque natural,Floresta
+3,#1f8d49,1.1,Forest formation,Formación forestal,Formação florestal
+4,#7dc975,1.2,Savanna formation / Open forest,Formación sabánica / Bosque abierto,Formação savânica / Floresta aberta
+5,#04381d,1.3,Mangrove,Manglar,Mangue
+6,#026975,1.4,Flooded forest,Bosque inundable,Floresta alagável
+10,#d6bc74,2,Non-forest natural formation,Formación natural no forestal,Formação natural não florestal
+11,#519799,2.1,Wetland,Formación natural no forestal inundable,Campo alagado e área pantanosa
+12,#d6bc74,2.2,Grassland,Formación campestre o herbazal,Formação campestre
+29,#ffaa5f,2.3,Rocky outcrop,Afloramiento rocoso,Afloramento rochoso
+13,#d89f5c,2.4,Other non-forest natural formation,Otra formación natural no forestal,Outra formação não florestal
+14,#ffefc3,3,Farming and silviculture,Agropecuaria y silvicultura,Agropecuária e silvicultura
+15,#edde8e,3.1,Pasture,Pasto,Pastagem
+18,#e974ed,3.2,Agriculture,Agricultura,Agricultura
+9,#7a5900,3.3,Silviculture,Silvicultura,Silvicultura
+35,#9065d0,3.4,Oil palm,Palma aceitera,Cultura de palma
+21,#ffefc3,3.5,Mosaic of uses,Mosaico de agricultura y/o pastos,Mosaico de usos
+22,#d4271e,4,Non-vegetated area,Área sin vegetación,Área não vegetada
+23,#ffa07a,4.1,"Beach, dune and sand spot","Playa, duna o banco de arena","Praia, duna e areal"
+24,#d4271e,4.2,Urban infrastructure,Infraestructura urbana,Área urbanizada
+30,#9c0027,4.3,Mining,Minería,Mineração
+68,#e97a7a,4.4,Other natural non-vegetated area,Otra área natural sin vegetación,Outras áreas naturais não vegetadas
+25,#db4d4f,4.5,Other anthropic non-vegetated area,Otra área antrópica sin vegetación,Outras áreas antrópicas não vegetadas
+26,#2532e4,5,Water,Cuerpo de agua,Corpo d'água
+33,#2532e4,5.1,"River, lake and ocean","Río, lago u océano","Rio, lago e oceano"
+34,#93dfe6,5.2,Glacier,Glaciar,Geleira
+27,#ffffff,6,Not observed,No observado,Não observado

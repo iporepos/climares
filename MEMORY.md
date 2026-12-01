@@ -565,3 +565,23 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   widths), so short (120 mm) versions are not clipped; the details band grows to fit.)
   (Update: series time-axis labels: a tick step of 12 months or more labels years only
   ("2016"; YearLocator, so 24 = every 2 years); finer steps keep "YYYY-MM".)
+
+## 2026-12-01 — organize/: MapBiomas census, T1 naming and QML styles
+- **Decision:** `organize/organize_mapbiomas.py` (dry run unless `--apply`) counts every
+  class code of every MapBiomas raster exactly (block reads, all pixels; cached per
+  extent in `organize/cache/`, keyed by file name + size + mtime), checks the codes
+  against legend tables, moves T0 rasters (+ `.aux.xml`) to T1 as
+  `MAPBIOMAS_<COUNTRY>_LULC_C<NN>_<EXTENT>_<YEAR>.tif` (renames on the same disk, nothing
+  deleted), and writes a paletted `.qml` per raster with only the classes present.
+  Legends are committed CSVs in `organize/mapbiomas_legends/` (code, color, level,
+  labels), transcribed from the official legend PDFs in the warehouse.
+- **Why:** The Argentina T1 styles were a copy of the Brazil legend: codes 63, 66, 73,
+  77 and 34 (about 41 % of valid pixels, 63 alone 29 %) had no entry, hence the
+  missing pixels. Amazonia and Bolivia had no styles and were still in T0.
+- **Impact:** Legend versions: Amazonia C06 data ↔ Collection 6 legend; Bolivia C03 data
+  ↔ Collection 4 legend; Argentina C02 data ↔ Collection 3 legend. The census found no
+  code outside these legends (Bolivia 25 classes, Argentina 19, Amazonia 21). Official
+  colours kept. Notes for figures: "Not observed" (27) is white; Bolivia splits
+  Agriculture (18) into Soybean (39) + Other crops (72) from 2021; close colour pairs:
+  Open forest / Peatland (Argentina), Grassland / Pasture (all). The Paraguay T1 styles
+  also hold 38 entries (likely the Brazil legend; not checked yet).

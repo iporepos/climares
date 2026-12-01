@@ -1,0 +1,36 @@
+# MapBiomas Bolivia, Collection 4 legend (official PDF "Leyenda_Code_Bolivia_Col4")
+code,color,level,label,label_es
+1,#1f8d49,1,Forest formation,Formación boscosa
+3,#1f8d49,1.1,Forest,Bosque
+4,#7dc975,1.2,Open forest,Bosque abierto
+6,#007785,1.3,Flooded forest,Bosque inundable
+10,#d6bc74,2,Grassland and shrubland,Herbazal y arbustal
+11,#519799,2.1,Flooded grassland/shrubland,Herbazal/arbustal inundable
+12,#d6bc74,2.2,Grassland/shrubland,Herbazal/arbustal
+29,#ffaa5f,2.3,Rocky outcrop,Afloramiento rocoso
+66,#a89358,2.4,Scrublands,Matorral
+77,#86b074,2.5,Open shrublands (beta),Arbustal abierto (beta)
+63,#c7e0ab,2.6,Steppe (beta),Estepa (beta)
+81,#dfeb62,2.7,Andean grassland and shrubland,Pajonal y arbustal andino
+82,#66b2a3,2.8,Flooded Andean grassland and shrubland,Pajonal y arbustal andino inundable
+13,#d89f5c,2.9,Other non-forest natural formation,Otra formación natural no forestal
+14,#ffefc3,3,Farming,Agropecuario
+15,#edde8e,3.1,Pasture,Pastura
+18,#e974ed,3.2,Agriculture,Agricultura
+39,#f5b3c8,3.2.1,Soybean (beta),Soya (beta)
+40,#c71585,3.2.2,Flooded rice (beta),Arroz inundado (beta)
+72,#c1799c,3.2.3,Other crops,Otros cultivos
+21,#ffefc3,3.3,Mosaic of uses,Mosaico de usos
+22,#d4271e,4,Non-vegetated area,Área sin vegetación
+23,#ffa07a,4.1,"Beach, dune and sand spot","Playa, duna y banco de arena"
+24,#d4271e,4.2,Urban infrastructure,Infraestructura urbana
+30,#9c0027,4.3,Mining,Minería
+61,#f5d5d5,4.4,Salt flat,Salar
+92,#d98a45,4.5,Rocky surface,Superficie rocosa
+68,#e97a7a,4.6,Other non-vegetated natural area,Otra área natural sin vegetación
+25,#db4d4f,4.7,Other non-vegetated anthropic area,Otra área antrópica sin vegetación
+26,#2532e4,5,Water body,Cuerpo de agua
+33,#2532e4,5.1,"River, lake","Río, lago"
+31,#091077,5.2,Aquaculture,Acuicultura
+34,#93dfe6,5.3,Glacier,Glaciar
+27,#ffffff,6,Not observed,No observado
