@@ -1,0 +1,57 @@
+# Harmonized MapBiomas class table (DRAFT, 2026-12-01): one row per pixel value of the merged
+# single-band rasters (Plata, Amazonia). Codes are the shared pan-MapBiomas codes, kept as the
+# national products have them. color: Brazil C10 when the code exists there, else the source legend.
+# sources: products whose legend defines the code (BR C10, AR C3, PY C3, UY C3, BO C4, AM C6).
+# NAT/AGR/FOR/SIL/URB: 1 = class counts toward the index. Rows of the Brazil C10 legend follow the
+# BRAZIL_LULC-MB index spec exactly; status "new" = membership proposed here, "check" = open question.
+code,color,label,label_pt,sources,NAT,AGR,FOR,SIL,URB,status,notes
+1,#32a65e,Forest,Floresta,BR AR PY BO AM,1,0,1,0,0,new,parent class; not in the Brazil spec
+3,#1f8d49,Forest formation / Closed forest,Formação florestal / Floresta fechada,BR AR PY UY BO AM,1,0,1,0,0,,
+4,#7dc975,Savanna formation / Open forest,Formação savânica / Floresta aberta,BR AR PY UY BO AM,1,0,1,0,0,,Savanna in BR/UY; open forest or woodland in AR/PY/BO
+5,#04381d,Mangrove,Mangue,BR AM,1,0,1,0,0,,
+6,#026975,Floodable forest,Floresta alagável,BR AR PY BO AM,1,0,1,0,0,,
+49,#02d659,Wooded sandbank vegetation,Restinga arbórea,BR,1,0,1,0,0,,
+10,#ad975a,Non-forest natural formation,Formação natural não florestal,BR AR PY BO AM,1,0,0,0,0,,parent class (used as a map class in AR)
+11,#519799,Wetland / Flooded grassland,Campo alagado e área pantanosa,BR AR PY UY BO AM,1,0,0,0,0,,
+12,#d6bc74,Grassland,Formação campestre,BR AR PY UY BO AM,1,0,0,0,0,,grassland/shrubland in BO
+13,#d89f5c,Other non-forest natural formation,Outra formação natural não florestal,BR BO AM,1,0,0,0,0,new,not in the Brazil spec (absent from BR C10 maps); 17.8k km² in BO 2023
+32,#fc8114,Hypersaline tidal flat,Apicum,BR,1,0,0,0,0,,
+29,#ffaa5f,Rocky outcrop,Afloramento rochoso,BR BO AM,1,0,0,0,0,,
+50,#ad5100,Herbaceous sandbank vegetation,Restinga herbácea,BR,1,0,0,0,0,,
+63,#c7e0ab,Shrub and herbaceous mosaic / Steppe,Mosaico de arbustos e herbáceas / Estepe,AR BO,1,0,0,0,0,new,
+66,#a89358,Closed shrubland / Scrubland,Arbustal fechado / Matagal,AR BO,1,0,0,0,0,new,
+77,#86b074,Open shrubland,Arbustal aberto,AR BO,1,0,0,0,0,new,
+73,#6fc179,Peatland,Turfeira,AR,1,0,0,0,0,new,
+81,#dfeb62,Andean grassland and shrubland,Pajonal e arbustal andino,BO,1,0,0,0,0,new,36.7k km² in the Plata (BO) 2023
+82,#66b2a3,Flooded Andean grassland and shrubland,Pajonal e arbustal andino alagável,BO,1,0,0,0,0,new,
+14,#ffffb2,Farming,Agropecuária,BR AR PY BO AM,0,1,0,0,0,new,parent class (pasture + agriculture); not in the Brazil spec
+15,#edde8e,Pasture,Pastagem,BR AR PY UY BO AM,0,1,0,0,0,,
+18,#e974ed,Agriculture,Agricultura,BR AR PY BO AM,0,1,0,0,0,,the only crop class in PY
+19,#c27ba0,Temporary crop,Lavoura temporária,BR AR UY,0,1,0,0,0,,
+39,#f5b3c8,Soybean,Soja,BR BO,0,1,0,0,0,,
+20,#db7093,Sugar cane,Cana,BR,0,1,0,0,0,,
+40,#c71585,Rice,Arroz,BR BO,0,1,0,0,0,,
+62,#ff69b4,Cotton,Algodão,BR,0,1,0,0,0,,
+41,#f54ca9,Other temporary crops,Outras lavouras temporárias,BR,0,1,0,0,0,,
+72,#c1799c,Other crops,Outros cultivos,BO,0,1,0,0,0,new,
+36,#d082de,Perennial crop,Lavoura perene,BR AR,0,1,0,0,0,,
+46,#d68fe2,Coffee,Café,BR,0,1,0,0,0,,
+47,#9932cc,Citrus,Citrus,BR,0,1,0,0,0,,
+35,#9065d0,Palm oil,Dendê,BR AM,0,0,0,0,0,check,not in any index of the Brazil spec (AGR?); absent from the Plata
+48,#e6ccff,Other perennial crops,Outras lavouras perenes,BR,0,1,0,0,0,,
+9,#7a5900,Forest plantation,Silvicultura,BR AR PY UY AM,0,0,1,1,0,,
+21,#ffefc3,Mosaic of uses,Mosaico de usos,BR AR BO AM,0,1,0,0,0,,
+22,#d4271e,Non-vegetated area,Área não vegetada,BR AR PY UY BO AM,0,0,0,0,0,check,parent class mixing natural and anthropic; a map class in PY (3.4k km²) and UY (2.1k km²)
+23,#ffa07a,"Beach, dune and sand spot","Praia, duna e areal",BR BO AM,1,0,0,0,0,,
+24,#d4271e,Urban area,Área urbanizada,BR AR BO AM,0,0,0,0,1,,
+30,#9c0027,Mining,Mineração,BR BO AM,0,0,0,0,0,,
+75,#c12100,Photovoltaic power plant,Usina fotovoltaica,BR,0,0,0,0,0,check,in BR C10 maps (23 km² in the Plata) but missing from brasil_c10.csv; color to verify
+25,#db4d4f,Other non-vegetated area,Outras áreas não vegetadas,BR AR PY BO AM,0,0,0,0,0,check,anthropic in BO/AM; mixed in BR/AR/PY
+61,#f5d5d5,Salt flat,Salar,BO,1,0,0,0,0,new,
+68,#e97a7a,Other natural non-vegetated area,Outra área natural não vegetada,BO AM,1,0,0,0,0,new,
+92,#d98a45,Rocky surface,Superfície rochosa,BO,1,0,0,0,0,new,
+26,#0000ff,Water,Corpo d'água,BR AR PY BO AM,1,0,0,0,0,,
+33,#2532e4,"River, lake and ocean","Rio, lago e oceano",BR AR PY UY BO AM,1,0,0,0,0,,
+31,#091077,Aquaculture,Aquicultura,BR BO,0,0,0,0,0,,
+34,#93dfe6,Glacier and perennial snow,Geleira e neve perene,AR BO AM,1,0,0,0,0,new,
+27,#ffffff,Not observed,Não observado,BR AR BO AM,0,0,0,0,0,check,counts as valid 0 in the Brazil spec (not nodata)

@@ -1,0 +1,85 @@
+# =====================================================================
+# config.example.toml — template for plata_lulc.py
+# Copy to config.local.toml (git-ignored) and edit the copy.
+#
+#   python plata_lulc.py --config config.local.toml
+# =====================================================================
+
+# MapBiomas folder of the warehouse (holds MB-<COUNTRY>-LULC/C<NN>/T1/ASSETS)
+warehouse_root = "/path/to/warehouse/MAPBIOMAS"
+
+# Years to build (inclusive). Paraguay and Uruguay end in 2023, so 1985–2023 is the
+# range every source covers.
+years = [1985, 2023]
+
+# A year with a source file missing is skipped (false), or built from the sources it
+# has (true: the missing country is left as gap)
+allow_missing_sources = false
+
+# Years built in parallel (each reads ~2 GB from the warehouse and writes ~1 GB)
+jobs = 4
+
+# Harmonized class table (CSV, relative to this config): one row per class code, with
+# colour, labels (en/pt) and index membership (NAT, AGR, FOR, SIL, URB). It styles the
+# output and defines the LULC indices; every code present must be in it.
+classes = "mapbiomas_classes.csv"
+
+[area]
+# Basin polygon (any vector format, any CRS); outside it the output is 0 (nodata)
+polygon = "/path/to/outputs/plata_basin.fgb"
+
+[output]
+# Output folder; one GeoTIFF (+ .qml, .meta.json) per year, plus plata_lulc_areas.csv
+dir = "/path/to/outputs/plata_lulc"
+# File name, with {year}
+name = "PLATA_LULC_MAPBIOMAS_{year}"
+# Overviews for fast display in QGIS: "mode" (majority class, categorical-safe),
+# "nearest" (faster), or "none"
+overviews = "mode"
+# Compression: "zstd" (smallest; QGIS >= 3.x and GDAL >= 2.3 read it), "deflate"
+# (most compatible) or "lzma". Level: zstd 1–22 (19 = high: ~25 % smaller than deflate 6,
+# slower to write, as fast to read), deflate 1–9, lzma 0–9.
+compress = "zstd"
+level = 19
+# Compression threads per year: "ALL_CPUS" or a number (with jobs > 1, consider jobs × threads)
+threads = "ALL_CPUS"
+# Processing tile (pixels); larger = fewer reads, more memory (~3 bytes per pixel)
+tile = 4096
+
+# Sources, in PRIORITY order: where national maps overlap (along borders), a pixel
+# takes the first source here that has data (code > 0). Band 2 of the output stores
+# Only the class code is stored; the source of each pixel goes to the areas table.
+#   id       short name (meta, areas table)
+#   name     product name (metadata)
+#   dir      folder of the yearly rasters, relative to warehouse_root
+#   pattern  file name, with {year}
+
+[[sources]]
+id = "brasil"
+name = "MapBiomas Brasil, Collection 10"
+dir = "MB-BRASIL-LULC/C10/T1/ASSETS"
+pattern = "MAPBIOMAS_BRASIL_LULC_C10_BRASIL_{year}.tif"
+
+[[sources]]
+id = "argentina"
+name = "MapBiomas Argentina, Collection 2"
+dir = "MB-ARGENTINA-LULC/C02/T1/ASSETS"
+pattern = "MAPBIOMAS_ARGENTINA_LULC_C02_ARGENTINA_{year}.tif"
+
+[[sources]]
+id = "paraguay"
+name = "MapBiomas Paraguay, Collection 2"
+dir = "MB-PARAGUAY-LULC/C02/T1/ASSETS"
+pattern = "MAPBIOMAS_PARAGUAY_LULC_C02_PARAGUAY_{year}.tif"
+
+[[sources]]
+id = "uruguay"
+name = "MapBiomas Uruguay, Collection 3"
+dir = "MB-URUGUAY-LULC/C03/T1/ASSETS"
+pattern = "MAPBIOMAS_URUGUAY_LULC_C03_URUGUAY_{year}.tif"
+
+[[sources]]
+id = "bolivia"
+name = "MapBiomas Bolivia, Collection 3"
+dir = "MB-BOLIVIA-LULC/C03/T1/ASSETS"
+pattern = "MAPBIOMAS_BOLIVIA_LULC_C03_BOLIVIA_{year}.tif"

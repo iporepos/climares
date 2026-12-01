@@ -1,0 +1,41 @@
+# MapBiomas Brasil, Collection 10 legend (official style.qml of the collection; levels and
+# Portuguese labels from the Collection 9 legend table where the code exists there)
+code,color,level,label,label_pt
+1,#32a65e,1,Forest,Floresta
+3,#1f8d49,2,Forest Formation,Formação Florestal
+4,#7dc975,2,Savanna Formation,Formação Savânica
+5,#04381d,2,Mangrove,Mangue
+6,#026975,2,Floodable Forest,Floresta Alagável
+49,#02d659,2,Wooded Sandbank Vegetation,Restinga Arbórea
+10,#ad975a,1,Non Forest Natural Formation,Vegetação Herbácea e Arbustiva
+11,#519799,2,Wetland,Campo Alagado e Área Pantanosa
+12,#d6bc74,2,Grassland,Formação Campestre
+32,#fc8114,2,Hypersaline Tidal Flat,Apicum
+29,#ffaa5f,2,Rocky Outcrop,Afloramento Rochoso
+50,#ad5100,2,Herbaceous Sandbank Vegetation,Restinga Herbácea
+13,#d89f5c,,Other non Forest Formations,
+14,#ffffb2,1,Farming,Agropecuária
+15,#edde8e,2,Pasture,Pastagem
+18,#e974ed,2,Agriculture,Agricultura
+19,#c27ba0,3,Temporary Crop,Lavoura Temporária
+39,#f5b3c8,4,Soybean,Soja
+20,#db7093,4,Sugar cane,Cana
+40,#c71585,4,Rice,Arroz
+62,#ff69b4,4,Cotton (beta),Algodão (beta)
+41,#f54ca9,4,Other Temporary Crops,Outras Lavouras Temporárias
+36,#d082de,3,Perennial Crop,Lavoura Perene
+46,#d68fe2,4,Coffee,Café
+47,#9932cc,4,Citrus,Citrus
+35,#9065d0,4,Palm Oil,Dendê
+48,#e6ccff,4,Other Perennial Crops,Outras Lavouras Perenes
+9,#7a5900,2,Forest Plantation,Silvicultura
+21,#ffefc3,2,Mosaic of Uses,Mosaico de Usos
+22,#d4271e,1,Non vegetated area,Área não Vegetada
+23,#ffa07a,2,"Beach, Dune and Sand Spot","Praia, Duna e Areal"
+24,#d4271e,2,Urban Area,Área Urbanizada
+30,#9c0027,2,Mining,Mineração
+25,#db4d4f,2,Other non Vegetated Areas,Outras Áreas não Vegetadas
+26,#0000ff,1,Water,Corpo D'água
+33,#2532e4,2,"River, Lake and Ocean","Rio, Lago e Oceano"
+31,#091077,2,Aquaculture,Aquicultura
+27,#ffffff,1,Not Observed,Não observado
