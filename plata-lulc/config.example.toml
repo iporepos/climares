@@ -47,8 +47,8 @@ threads = "ALL_CPUS"
 tile = 4096
 
 # Sources, in PRIORITY order: where national maps overlap (along borders), a pixel
-# takes the first source here that has data (code > 0). Band 2 of the output stores
-# Only the class code is stored; the source of each pixel goes to the areas table.
+# takes the first source here that has data (code > 0). Only the class code is stored;
+# the source of each pixel goes to the areas table.
 #   id       short name (meta, areas table)
 #   name     product name (metadata)
 #   dir      folder of the yearly rasters, relative to warehouse_root

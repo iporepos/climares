@@ -585,3 +585,54 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   Agriculture (18) into Soybean (39) + Other crops (72) from 2021; close colour pairs:
   Open forest / Peatland (Argentina), Grassland / Pasture (all). The Paraguay T1 styles
   also hold 38 entries (likely the Brazil legend; not checked yet).
+
+## 2026-12-01 — plata-lulc: Plata basin LULC from the MapBiomas national maps
+- **Decision:** `plata-lulc/plata_lulc.py` merges the MapBiomas national maps (Brazil C10,
+  Argentina C02, Paraguay C02, Uruguay C03, Bolivia C03) into one 30 m map per year, cropped
+  to the basin polygon (outside = 0). All products share one 30 m grid, so pixels are copied,
+  not resampled; where national maps overlap, the first source in config order wins. Output
+  is a **single band** of native MapBiomas codes (no source band: the source of each pixel
+  goes only to the areas table / `.meta.json`), compressed with zstd level 19 (overviews too).
+- **Why:** Codes are the shared pan-MapBiomas list: the 2023 census found no code with
+  conflicting meanings across the five countries, only wording differences, so one band
+  plus one class table loses nothing. zstd 19 was ~24 % smaller than deflate 6 on a real
+  block (8192² px), as fast to read, slower to write; zstd 22 gained nothing, LZMA was larger
+  and slower to read. The user plans to keep these rasters in a new warehouse folder later.
+- **Impact:** First (two-band) 2023 build superseded. 2023 test: 8.4 min, basin 3.56 M km²
+  of which ~27k km² (0.8 %) covered by no source (to inspect). Rebuild fingerprint includes
+  the class table's codes/colours/labels (not notes/status).
+
+## 2026-12-01 — Harmonized MapBiomas class table and index membership
+- **Decision:** `plata-lulc/mapbiomas_classes.csv` gives each code one label (en/pt),
+  colour, the products using it, and 0/1 membership in the indices NAT, AGR, FOR, SIL, URB.
+  Codes of the Brazil C10 legend follow the BRAZIL_LULC-MB index spec, except 35 (Palm oil),
+  added to AGR. Codes outside that spec: natural formations 1, 13, 63, 66, 73, 77, 81, 82,
+  and natural bare/ice 34, 61, 68, 92 → NAT (1 also FOR); 14 (farming parent) and 72
+  (Bolivia other crops) → AGR. 22 (non-vegetated parent), 25 (other non-vegetated) and 75
+  (photovoltaic plant, anthropic) are in no index. 27 (not observed) counts as a valid 0,
+  as in the Brazil spec.
+- **Why:** User decisions; keep the Brazilian part as close as possible to the published
+  product while covering the classes of the other countries.
+- **Impact:** Code 75 is in the BR C10 maps but neither in `brasil_c10.csv` nor in the
+  official C10 style.qml; its colour is unverified. Uruguay has no own legend table.
+
+## 2026-12-01 — lulc-index/: LULC index rasters through the external lulc_index.py
+- **Decision:** `lulc-index/lulc_index_run.py` builds the JSON spec of the external
+  `lulc_index.py` (lulc-index project, given by path in the config: a dependency, not
+  copied) from a TOML config and the class table (class lists = codes flagged 1 in the
+  index column), writes it next to the outputs and runs the script with the project venv.
+  It checks that every expected output exists (the script exits 0 on failures) and records
+  per year the source stamp, spec fingerprint and script hash (`<spec_id>.run.json`); a year
+  whose record differs is recomputed. Names follow the Brazil product
+  (`<spec_id>_<IDX>_01K_X1C_<year>.tif`, spec_id `PLATA_LULC-MB-INDEX`), styles copied from
+  the BRAZIL-LULC-MB-INDEX product. Resolution: 01K only for now (01C optional).
+- **Why:** The goal is the Brazil index system for the Plata and the Amazonia. Grids are
+  **not** snapped to the Brazil product: the areas are independent, and the fractions are
+  meant for sampling with coarser polygons (basins).
+- **Impact:** One local config per region (e.g. `plata.local.toml`); Amazonia to follow.
+  (Update: `lulc_index.py --overwrite` patches `Path.exists` to always return False for the
+  whole run, which also hides the source files of a spec with a `years` list (run fails:
+  "No source files found"). The runner passes `--overwrite` only for years that already
+  have outputs; a proper fix belongs in the lulc-index project. 2023 Plata check: area-
+  weighted 01K fractions match the 30 m class areas within 0.02 points (NAT 55.3 %,
+  AGR 40.8 %, FOR 33.3 %, SIL 2.3 %, URB 0.85 %); ~1 min and ~1.6 MB per index-year.)

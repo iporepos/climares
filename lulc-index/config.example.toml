@@ -1,0 +1,77 @@
+# =====================================================================
+# config.example.toml — template for lulc_index_run.py
+# Copy to <region>.local.toml (git-ignored, e.g. plata.local.toml) and edit the copy.
+#
+#   python lulc_index_run.py --config plata.local.toml
+# =====================================================================
+
+# External dependency: lulc_index.py of the lulc-index project (computes the rasters).
+# Its hash is recorded with every run; a new version recomputes every year.
+lulc_index_script = "/path/to/lulc-index/lulc_index.py"
+
+# Python that runs it (needs rasterio, numpy); empty = the one running this tool
+python = ""
+
+# Identifier: first part of every output name and spec. A change of class membership
+# must come with a new spec_id (lulc-index rule): the old outputs stay traceable.
+spec_id = "PLATA_LULC-MB-INDEX"
+description = "LULC index fractions of the Plata basin from the merged MapBiomas maps (plata-lulc)"
+notes = "Fractions of the valid 30 m pixels of each cell (outside the basin = nodata). Resolution labels are nominal (0.01 deg ~ 1.1 km at the equator)."
+
+# Harmonized class table (CSV, relative to this config): each index takes the codes
+# flagged 1 in the column of its name
+classes = "../plata-lulc/mapbiomas_classes.csv"
+
+# Years (inclusive); years without a source file are skipped
+years = [1985, 2023]
+
+[source]
+# Yearly classified rasters (single band, MapBiomas codes), e.g. the plata-lulc outputs
+dir = "/path/to/outputs/plata_lulc"
+pattern = "PLATA_LULC_MAPBIOMAS_{year}.tif"
+nodata = 0
+crs = "EPSG:4326"
+
+[output]
+dir = "/path/to/outputs/plata_lulc_index"
+# Tokens: {spec_id}, {alias}, {resolution} (label below), {year}. "X1C" = values are
+# percent (fraction x 100), as in the BRAZIL-LULC-MB-INDEX product
+naming = "{spec_id}_{alias}_{resolution}_X1C_{year}.tif"
+dtype = "uint8"
+scale_factor = 100
+nodata = 255
+
+# Target resolutions: label = degrees. 01K = 0.01 deg (~1 km), 01C = 0.001 deg (~1 ha)
+[resolutions]
+01K = 0.01
+# 01C = 0.001
+
+# Tiled processing (needed for large areas): tile_size in cells of the coarsest
+# resolution (100 x 0.01 deg = 1 deg tiles); workers = processes computing tiles
+[processing]
+tile_size = 100
+workers = 8
+
+# Indices: the key is the alias (output names) and the class-table column.
+#   name  index name (raster metadata)
+#   qml   QGIS style copied next to every output (optional; e.g. the styles of the
+#         BRAZIL-LULC-MB-INDEX product, so both products look the same)
+[indices.NAT]
+name = "Natural Cover"
+qml = "/path/to/warehouse/ZENODO/BRAZIL-LULC-MB-INDEX/V100/T1/ASSETS/NAT_01K/BRAZIL_LULC-MB-INDEX_NAT_01K_X1C_2023.qml"
+
+[indices.AGR]
+name = "Agricultural Cover"
+qml = "/path/to/warehouse/ZENODO/BRAZIL-LULC-MB-INDEX/V100/T1/ASSETS/AGR_01K/BRAZIL_LULC-MB-INDEX_AGR_01K_X1C_2023.qml"
+
+[indices.FOR]
+name = "Forest Cover"
+qml = "/path/to/warehouse/ZENODO/BRAZIL-LULC-MB-INDEX/V100/T1/ASSETS/FOR_01K/BRAZIL_LULC-MB-INDEX_FOR_01K_X1C_2023.qml"
+
+[indices.SIL]
+name = "Silviculture"
+qml = "/path/to/warehouse/ZENODO/BRAZIL-LULC-MB-INDEX/V100/T1/ASSETS/SIL_01K/BRAZIL_LULC-MB-INDEX_SIL_01K_X1C_2023.qml"
+
+[indices.URB]
+name = "Urban Area"
+qml = "/path/to/warehouse/ZENODO/BRAZIL-LULC-MB-INDEX/V100/T1/ASSETS/URB_01K/BRAZIL_LULC-MB-INDEX_URB_01K_X1C_2023.qml"

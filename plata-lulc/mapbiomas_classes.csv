@@ -1,9 +1,10 @@
-# Harmonized MapBiomas class table (DRAFT, 2026-12-01): one row per pixel value of the merged
+# Harmonized MapBiomas class table (2026-12-01): one row per pixel value of the merged
 # single-band rasters (Plata, Amazonia). Codes are the shared pan-MapBiomas codes, kept as the
 # national products have them. color: Brazil C10 when the code exists there, else the source legend.
 # sources: products whose legend defines the code (BR C10, AR C3, PY C3, UY C3, BO C4, AM C6).
 # NAT/AGR/FOR/SIL/URB: 1 = class counts toward the index. Rows of the Brazil C10 legend follow the
-# BRAZIL_LULC-MB index spec exactly; status "new" = membership proposed here, "check" = open question.
+# BRAZIL_LULC-MB index spec exactly, except 35 (Palm oil, added to AGR); status "new" = membership set here
+# for codes outside that spec, "changed" = differs from it, "check" = open question.
 code,color,label,label_pt,sources,NAT,AGR,FOR,SIL,URB,status,notes
 1,#32a65e,Forest,Floresta,BR AR PY BO AM,1,0,1,0,0,new,parent class; not in the Brazil spec
 3,#1f8d49,Forest formation / Closed forest,Formação florestal / Floresta fechada,BR AR PY UY BO AM,1,0,1,0,0,,
@@ -37,16 +38,16 @@ code,color,label,label_pt,sources,NAT,AGR,FOR,SIL,URB,status,notes
 36,#d082de,Perennial crop,Lavoura perene,BR AR,0,1,0,0,0,,
 46,#d68fe2,Coffee,Café,BR,0,1,0,0,0,,
 47,#9932cc,Citrus,Citrus,BR,0,1,0,0,0,,
-35,#9065d0,Palm oil,Dendê,BR AM,0,0,0,0,0,check,not in any index of the Brazil spec (AGR?); absent from the Plata
+35,#9065d0,Palm oil,Dendê,BR AM,0,1,0,0,0,changed,agriculture; not in AGR of the Brazil spec; absent from the Plata
 48,#e6ccff,Other perennial crops,Outras lavouras perenes,BR,0,1,0,0,0,,
 9,#7a5900,Forest plantation,Silvicultura,BR AR PY UY AM,0,0,1,1,0,,
 21,#ffefc3,Mosaic of uses,Mosaico de usos,BR AR BO AM,0,1,0,0,0,,
-22,#d4271e,Non-vegetated area,Área não vegetada,BR AR PY UY BO AM,0,0,0,0,0,check,parent class mixing natural and anthropic; a map class in PY (3.4k km²) and UY (2.1k km²)
+22,#d4271e,Non-vegetated area,Área não vegetada,BR AR PY UY BO AM,0,0,0,0,0,,parent class mixing natural and anthropic; in no index (as in the Brazil spec); a map class in PY (3.4k km²) and UY (2.1k km²)
 23,#ffa07a,"Beach, dune and sand spot","Praia, duna e areal",BR BO AM,1,0,0,0,0,,
 24,#d4271e,Urban area,Área urbanizada,BR AR BO AM,0,0,0,0,1,,
 30,#9c0027,Mining,Mineração,BR BO AM,0,0,0,0,0,,
-75,#c12100,Photovoltaic power plant,Usina fotovoltaica,BR,0,0,0,0,0,check,in BR C10 maps (23 km² in the Plata) but missing from brasil_c10.csv; color to verify
-25,#db4d4f,Other non-vegetated area,Outras áreas não vegetadas,BR AR PY BO AM,0,0,0,0,0,check,anthropic in BO/AM; mixed in BR/AR/PY
+75,#c12100,Photovoltaic power plant,Usina fotovoltaica,BR,0,0,0,0,0,new,anthropic (in no index); in BR C10 maps (23 km² in the Plata) but not in the official C10 style.qml; colour not verified
+25,#db4d4f,Other non-vegetated area,Outras áreas não vegetadas,BR AR PY BO AM,0,0,0,0,0,,anthropic (in no index); anthropic in BO/AM; mixed in BR/AR/PY
 61,#f5d5d5,Salt flat,Salar,BO,1,0,0,0,0,new,
 68,#e97a7a,Other natural non-vegetated area,Outra área natural não vegetada,BO AM,1,0,0,0,0,new,
 92,#d98a45,Rocky surface,Superfície rochosa,BO,1,0,0,0,0,new,
@@ -54,4 +55,4 @@ code,color,label,label_pt,sources,NAT,AGR,FOR,SIL,URB,status,notes
 33,#2532e4,"River, lake and ocean","Rio, lago e oceano",BR AR PY UY BO AM,1,0,0,0,0,,
 31,#091077,Aquaculture,Aquicultura,BR BO,0,0,0,0,0,,
 34,#93dfe6,Glacier and perennial snow,Geleira e neve perene,AR BO AM,1,0,0,0,0,new,
-27,#ffffff,Not observed,Não observado,BR AR BO AM,0,0,0,0,0,check,counts as valid 0 in the Brazil spec (not nodata)
+27,#ffffff,Not observed,Não observado,BR AR BO AM,0,0,0,0,0,,counts as valid 0 (not nodata) as in the Brazil spec

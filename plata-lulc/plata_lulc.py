@@ -94,9 +94,10 @@ def stamp(path):
 def fingerprint(cfg, year, files):
     keep = {k: v for k, v in cfg.items() if not k.startswith("_") and k not in ("jobs",)}
     poly = rel(cfg, cfg["area"]["polygon"])
-    classes = rel(cfg, cfg["classes"])
+    # only what reaches the outputs (codes, colours, labels): notes/status edits do not rebuild
+    classes = read_classes(rel(cfg, cfg["classes"]))
     payload = {
-        "classes": hashlib.sha256(classes.read_bytes()).hexdigest(),
+        "classes": classes,
         "version": VERSION, "config": keep, "year": year,
         "sources": {k: [str(p), stamp(p)] for k, p in files.items()},
         "polygon": [str(poly), stamp(poly)],
