@@ -101,6 +101,17 @@ aoi_name = "Rio Grande do Sul"
 crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
 # Western Europe: "EPSG:3035"
 # Frame: "region" (square on the study region) or "bbox" (square on `bbox`)
+# Frame shape: "square" (default) or "bbox" (the frame's own rectangle, e.g. global
+# maps: [-180, -60, 180, 84] with an equal-area world crs such as "+proj=eqearth")
+shape = "square"
+# Boundary key (study region / country)
+key = true
+# World maps: outline = "globe" bounds the map by the projection's outline (use with
+# shape = "bbox", bbox = [-180, -90, 180, 90] and an equal-area world crs such as
+# "+proj=eqearth +datum=WGS84 +units=m +no_defs"); ticks along it every
+# graticule_steps = [lon, lat] degrees. "" = rectangular frame.
+outline = ""
+graticule_steps = [60, 30]
 frame = "region"
 # [lon_min, lat_min, lon_max, lat_max], used when frame = "bbox"
 bbox = [-82, -56, -34, 13]
@@ -123,12 +134,20 @@ veil_color = "white"
 # ---------------------------------------------------------------------
 [basemap]
 # Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+# home_iso3 = "" for no home country (e.g. world maps)
 home_iso3 = "BRA"
 file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
 units_layer = ""
 file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
 file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
 file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+# Lighter basemap for wide maps: rivers / lakes off, geometry simplified (map units, m)
+rivers = true
+lakes = true
+simplify_m = 0
+# Land polygons (coast line) on or off; for world maps use Natural Earth 110 m:
+# {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
+land = true
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
 
 # ---------------------------------------------------------------------

@@ -330,3 +330,41 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   `_pt` suffix.
 - **Impact:** 18 builds (9 figures × 2 languages) in 34 s with 4 jobs. Product terms:
   ETR / ETP for AET / PET, "Umidade do solo", "Precipitação", "Equador".
+
+## 2026-12-01 — Rectangular (global) frames; world-map fixes
+- **Decision:** `[view] shape = "bbox"` keeps the frame's own rectangle (default "square");
+  all layouts size maps by the frame's height/width (`fig_maps`, replaces the fixed square
+  layouts; square output unchanged). New global run `month_anomaly_ndvi_gl.local.toml`:
+  NDVI 10 km (6.5 M cells, source resolution), Equal Earth, bbox 60°S–84°N, graticule
+  60°, no region, `key = false`, basemap `rivers = false`, `lakes = false`,
+  `simplify_m = 10000`, alias GL.
+- **Why:** Author's request: global maps must be rectangles.
+- **Impact:** Two bugs fixed. (1) Lon/lat grids reaching past ±180° (NDVI 10 km to
+  180.04°E) wrapped once projected and drew full-width slivers (Fiji, Chukotka): corner
+  coordinates are now clamped to ±180°/±90°. (2) figstyle.frame_ticks drew meridians
+  beyond ±180° (240°W over 120°E): clamped (project change in figstyle.py, marked).
+
+## 2026-12-01 — World maps bounded by the projection outline
+- **Decision:** `[view] outline = "globe"`: the map is bounded by the projection's outline
+  (±180° meridians and the bounding parallels); ocean, data and layers clipped to it,
+  page white outside, outline drawn as the frame; inward ticks only (meridians on the
+  bottom pole line, parallels on both curves; `graticule_steps = [60, 30]`), labels
+  inside with a white buffer; no grid lines. Global NDVI: full globe, Equal Earth.
+  `home_iso3 = ""` turns the home country off; `[basemap] land` switches the coast layer.
+  The global run uses Natural Earth 110 m (land as fill and coast, lakes; rivers off).
+- **Why:** Author: the rectangle frame was wrong for Equal Earth; full globe, ticks only,
+  no Brazil highlight; 110 m layers added to the warehouse
+  (NATURALEARTH/110M/V1/T0/ASSETS; physical only, no country borders).
+- **Impact:** World maps need no geometry simplification with 110 m data.
+
+## 2026-12-01 — organize/: Natural Earth housekeeping tool
+- **Decision:** `organize/organize_naturalearth.py` extracts each `<scale>/<version>/SRC/*.zip`
+  flat into `T0/ASSETS/<cultural|physical|raster>/` (existing group folder reused,
+  whatever its case; a single wrapper folder inside a zip is stripped; loose root files
+  kept), verifies every file (CRC by default), deletes the zip once verified, and removes
+  clutter (`.DS_Store`, `._*`, `__MACOSX`). Dry run unless `--apply`; the author runs it.
+- **Why:** Author's request: one copy of the data, in T0.
+- **Impact:** Planned: 545 MB extracted (50M scale, 110m cultural, a few metadata files),
+  16 zips deleted, 2.0 GB freed. First dry runs caught that some zips wrap their files in
+  a folder (10m_cultural/, HYP_HR/): without stripping it, --apply would have duplicated
+  ~1.4 GB. The global NDVI config now reads 110 m layers from T0/ASSETS/PHYSICAL/.

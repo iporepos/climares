@@ -270,8 +270,12 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
     rows, cols = data.shape
     cc, rr = np.meshgrid(np.arange(cols + 1), np.arange(rows + 1))
     xs, ys = rasterio.transform.xy(transform, rr, cc, offset="ul")
-    X, Y = Transformer.from_crs(src_crs, crs, always_xy=True).transform(
-        np.asarray(xs).reshape(rr.shape), np.asarray(ys).reshape(rr.shape))
+    xs, ys = np.asarray(xs).reshape(rr.shape), np.asarray(ys).reshape(rr.shape)
+    if rasterio.crs.CRS.from_user_input(src_crs).is_geographic:
+        # grids reaching past the antimeridian (e.g. to 180.04°E) would wrap to -180°
+        # once projected, and draw slivers across the whole map: clamp to the globe
+        xs, ys = np.clip(xs, -180, 180), np.clip(ys, -90, 90)
+    X, Y = Transformer.from_crs(src_crs, crs, always_xy=True).transform(xs, ys)
 
     info = {"band": band, "time": when, "scale": scale, "src_res": res, "aggregate": k,
             "n_source": int(data.count()), "X": X, "Y": Y}
@@ -375,8 +379,9 @@ def read_layer(cfg, crs, bbox_ll=None):
 
 def frame_extent(view, crs, region):
     """
-    Square frame (x0, x1, y0, y1) in the map CRS around the region or the bbox, with
-    `pad` margin (spec: regional maps on the region's bounding box, 4 %).
+    Frame (x0, x1, y0, y1) in the map CRS around the region or the bbox, with `pad`
+    margin (spec: regional maps on the region's bounding box, 4 %). shape = "square"
+    (default) centres a square on it; "bbox" keeps its own rectangle (e.g. global maps).
     """
     if view.get("frame", "region") == "region" and region is not None:
         x0, y0, x1, y1 = region.bounds
@@ -384,9 +389,115 @@ def frame_extent(view, crs, region):
         lon0, lat0, lon1, lat1 = view["bbox"]
         x0, y0, x1, y1 = shape(transform_geom("EPSG:4326", crs, mapping(
             box(lon0, lat0, lon1, lat1).segmentize(0.5)))).bounds
-    half = (1 + view.get("pad", 0.04)) * max(x1 - x0, y1 - y0) / 2
+    pad = 1 + view.get("pad", 0.04)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    if view.get("shape", "square") == "bbox":
+        hx, hy = pad * (x1 - x0) / 2, pad * (y1 - y0) / 2
+        return cx - hx, cx + hx, cy - hy, cy + hy
+    half = pad * max(x1 - x0, y1 - y0) / 2
     return cx - half, cx + half, cy - half, cy + half
+
+
+def globe_outline(crs, lat0=-90.0, lat1=90.0, n=721):
+    """The projection's outline (±180° meridians between lat0 and lat1, closed by those
+    parallels), densified so curves stay smooth, as a polygon in the map CRS."""
+    from shapely.geometry import Polygon
+    from pyproj import Transformer
+    lon = np.linspace(-180, 180, n)
+    lat = np.linspace(lat0, lat1, n // 2)
+    ring = ([(-180, v) for v in lat] + [(u, lat1) for u in lon] +
+            [(180, v) for v in lat[::-1]] + [(u, lat0) for u in lon[::-1]])
+    x, y = Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform(*zip(*ring))
+    return Polygon(zip(x, y)).buffer(0)
+
+
+def globe_frame(ax, crs, view):
+    """
+    Bound a world map by the projection's outline: clip everything to it, fill the
+    ocean inside it (page white outside), draw it as the frame (0.5 pt grey), and mark
+    meridians and parallels with inward ticks where they meet it (no grid lines).
+    Meridians are marked on the bottom edge, parallels on the left and right edges;
+    labels inside. Steps: [view] graticule_steps = [lon, lat] (default [60, 30]).
+    """
+    import matplotlib.patches as mpatches
+    from matplotlib.path import Path as MPath
+    from pyproj import Transformer
+    lat0, lat1 = view.get("bbox", [-180, -90, 180, 90])[1::2]
+    outline = globe_outline(crs, lat0, lat1)
+    ring = np.asarray(outline.exterior.coords)
+    patch = mpatches.PathPatch(MPath(ring), transform=ax.transData, facecolor="none", edgecolor="none")
+    ax.add_patch(patch)
+    for artist in ax.collections + ax.patches + ax.lines + ax.images:
+        if artist is not patch:
+            artist.set_clip_path(patch)
+    ax.set_facecolor("white")  # outside the globe: page
+    ax.add_patch(mpatches.PathPatch(MPath(ring), facecolor=fs.OCEAN, edgecolor="none", zorder=0.1,
+                                    clip_path=patch))
+    ax.add_patch(mpatches.PathPatch(MPath(ring), facecolor="none", edgecolor=fs.INK_MUTED,
+                                    linewidth=0.5, zorder=9, clip_on=False))
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+    fwd = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    lon_step, lat_step = view.get("graticule_steps", [60, 30])
+    length = fs.TICK_MM * fs.PT_MM
+    to_axes = ax.transLimits.transform
+    kw = dict(xycoords="axes fraction", textcoords="offset points", fontsize=fs.GRATICULE_PT,
+              color=fs.INK_MUTED, zorder=9)
+    # meridians: ticks up from the bottom edge (lat0), labels above them
+    for lon in np.arange(-180 + lon_step, 180, lon_step):
+        x, y = to_axes(fwd.transform(lon, lat0))
+        ax.annotate("", (x, y), xytext=(0, length), arrowprops=dict(arrowstyle="-", color=fs.INK_MUTED,
+                    lw=0.5, shrinkA=0, shrinkB=0), **kw)
+        ax.annotate(graticule_fmt(lon, "lon"), (x, y), xytext=(0, length + 1), ha="center", va="bottom",
+                    path_effects=fs.halo(1.2), **kw)
+    # parallels: ticks inward from the left and right edges, labels on the left
+    for lat in np.arange(lat0 + lat_step, lat1, lat_step):
+        for side, sign in ((-180, 1), (180, -1)):
+            x, y = to_axes(fwd.transform(side, lat))
+            ax.annotate("", (x, y), xytext=(sign * length, 0), arrowprops=dict(arrowstyle="-",
+                        color=fs.INK_MUTED, lw=0.5, shrinkA=0, shrinkB=0), **kw)
+            if side == -180:
+                ax.annotate(graticule_fmt(lat, "lat"), (x, y), xytext=(length + 1, 0), ha="left",
+                            va="center", path_effects=fs.halo(1.2), **kw)  # buffer: labels may sit on land
+
+
+def frame_ratio(extent):
+    """Height / width of the frame (1 for square maps)."""
+    x0, x1, y0, y1 = extent
+    return (y1 - y0) / (x1 - x0)
+
+
+def fig_maps(n, details, ratio, below_details_in, below_clean_in, kind="double",
+             title_in=0.2, margin_in=0.1, gap_in=None):
+    """
+    n maps side by side, each `ratio` times as tall as wide (spec layouts A1/B1 with
+    non-square maps). kind "single": one map over the single-column width; "double":
+    n maps over the double-column width (n = 2: single-column-wide maps as in A1).
+    """
+    if kind == "single":
+        width = fs.WIDTH_SINGLE_MM * fs.MM
+        w = width - 2 * (margin_in / 2)
+        xs = [margin_in / 2]
+    else:
+        width = fs.WIDTH_DOUBLE_MM * fs.MM
+        if n == 2:  # A1: maps of the single-column width, the gap takes the rest
+            w = fs.WIDTH_SINGLE_MM * fs.MM
+            if 2 * w + 0.3 > width:
+                w = (width - 0.3) / 2
+            gap = width - 2 * w - 2 * margin_in
+        else:
+            gap = 0.12 if gap_in is None else gap_in
+            w = (width - 2 * margin_in - (n - 1) * gap) / n
+        xs = [margin_in + k * (w + gap) for k in range(n)]
+    h = w * ratio
+    below = below_details_in if details else below_clean_in
+    height = title_in + h + below
+    fig = plt.figure(figsize=(width, height))
+    axes = [fig.add_axes([x / width, below / height, w / width, h / height]) for x in xs]
+    return fig, axes
 
 
 def lonlat_box(extent, crs, margin=2.0):
@@ -509,11 +620,32 @@ def load_map_context(cfg):
     if cfg.get("region", {}).get("path"):
         region = read_layer(cfg["region"], crs).union_all()
     extent = frame_extent(view, crs, region)
-    home = read_layer({"path": bcfg["file_units"], "layer": bcfg.get("units_layer"),
-                       "where": f"adm0_a3 == '{bcfg['home_iso3']}'"}, crs)
-    base = fs.load_base(home, Path(bcfg["file_countries"]), Path(bcfg["file_rivers"]),
-                        Path(bcfg["file_lakes"]), Path(bcfg["file_land"]), crs=crs,
-                        home_iso3=bcfg["home_iso3"], clip=lonlat_box(extent, crs, margin=5.0))
+    clip = lonlat_box(extent, crs, margin=5.0)
+    if bcfg.get("home_iso3"):
+        home = read_layer({"path": bcfg["file_units"], "layer": bcfg.get("units_layer"),
+                           "where": f"adm0_a3 == '{bcfg['home_iso3']}'"}, crs)
+        base = fs.load_base(home, Path(bcfg["file_countries"]), Path(bcfg["file_rivers"]),
+                            Path(bcfg["file_lakes"]), Path(bcfg["file_land"]), crs=crs,
+                            home_iso3=bcfg["home_iso3"], clip=clip)
+    else:  # no home country (e.g. world maps): neighbours, water and coast only
+        none = gpd.GeoSeries([], crs=crs)
+        coast = (gpd.GeoSeries([fs.read_vector(Path(bcfg["file_land"]), crs, clip=clip).union_all()], crs=crs)
+                 if bcfg.get("land", True) else none)
+        base = {"crs": crs, "countries": fs.read_vector(Path(bcfg["file_countries"]), crs),
+                "coast": coast, "home": none, "units": gpd.GeoDataFrame(geometry=none),
+                "rivers": fs.read_vector(Path(bcfg["file_rivers"]), crs),
+                "lakes": fs.read_vector(Path(bcfg["file_lakes"]), crs), "extent": extent}
+    if not bcfg.get("land", True):  # land polygons (coast line) hidden
+        base["coast"] = gpd.GeoSeries([], crs=crs)
+    # lighter basemap for wide maps: layers off, geometry simplified (map units)
+    for layer in ("rivers", "lakes"):
+        if not bcfg.get(layer, True):
+            base[layer] = base[layer].iloc[0:0]
+    tol = bcfg.get("simplify_m", 0)
+    if tol:
+        for layer in ("countries", "coast", "rivers", "lakes", "units", "home"):
+            g = base[layer]
+            base[layer] = g.set_geometry(g.simplify(tol)) if hasattr(g, "set_geometry") else g.simplify(tol)
     return crs, region, extent, base
 
 
@@ -628,8 +760,11 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
 
     ax.set_xlabel("")  # geopandas names the CRS axes; the graticule labels say it all
     ax.set_ylabel("")
-    fs.frame_ticks(ax, crs, step=view.get("graticule_step", 5), fmt=graticule_fmt)
-    if panel.get("key", True):
+    if view.get("outline") == "globe":  # world map bounded by the projection's outline
+        globe_frame(ax, crs, view)
+    else:
+        fs.frame_ticks(ax, crs, step=view.get("graticule_step", 5), fmt=graticule_fmt)
+    if panel.get("key", True) and view.get("key", True):
         key = [(t("study_region"), region_color, 0.7)] if region is not None else []
         key.append((t("country"), fs.HOME_LINE, fs.BORDER_PT))
         lg = fs.boundary_key(ax, key)
@@ -721,7 +856,7 @@ def main():
     out_dir = output_dir(cfg)
     name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
-        fig, ax = fs.fig_single_map(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
+        fig, (ax,) = fig_maps(1, details, frame_ratio(ctx[2]), BELOW_DETAILS_IN, 0.55, kind="single")
         no_redraws(fig)
         draw_map_panel(ax, cfg, ctx, data, info, panel, details)
         print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")

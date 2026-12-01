@@ -56,3 +56,7 @@ config = "month_anomaly_ndvi_ec.local.toml"
 [[runs]]
 script = "normals_grid.py"
 config = "normals_grid.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_ndvi_gl.local.toml"

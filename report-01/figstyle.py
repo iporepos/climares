@@ -263,6 +263,9 @@ def frame_ticks(ax, crs=CRS, step=10, length_mm=TICK_MM, fontsize=GRATICULE_PT,
     by = np.r_[np.full_like(s, y0), y0 + s * (y1 - y0), np.full_like(s, y1), y1 - s * (y1 - y0)]
     lon, lat = inv.transform(bx, by)
     lon0, lon1 = math.floor(np.nanmin(lon) / step - 1) * step, math.ceil(np.nanmax(lon) / step + 1) * step
+    # climares change (2026-12-01): keep meridians on the globe; on global frames the
+    # extra step beyond ±180° (e.g. 240°W) projected onto 120°E and its label overlapped
+    lon0, lon1 = max(lon0, -180), min(lon1, 180)
     lat0 = max(math.floor(np.nanmin(lat) / step - 1) * step, -89.0)
     lat1 = min(math.ceil(np.nanmax(lat) / step + 1) * step, 89.0)
     lines = []

@@ -1,0 +1,31 @@
+# =====================================================================
+# organize_naturalearth.py — configuration template
+# Copy to organize_naturalearth.local.toml (git-ignored), edit, then run:
+#   python organize_naturalearth.py --config organize_naturalearth.local.toml          (plan)
+#   python organize_naturalearth.py --config organize_naturalearth.local.toml --apply  (act)
+# Dry run unless --apply. Deletions cannot be undone: read the plan first.
+# =====================================================================
+
+# Natural Earth folder of the warehouse (holds 10M/, 50M/, 110M/ ...)
+root = "/path/to/planalto/NATURALEARTH"
+
+# Zips to process, relative to root: <scale>/<version>/SRC/*.zip
+zip_glob = "*/*/SRC/*.zip"
+
+# Check of extracted files against each zip before it is deleted:
+# "size" (fast) or "crc" (reads every file; safest)
+verify = "crc"
+
+# Delete each zip once all its files are verified in T0 (T0 then holds the data)
+delete_zips = true
+
+# Clutter removed anywhere under root (file or folder names, shell patterns).
+# Optional: "*.aux.xml" (GDAL statistics caches, rebuilt on demand).
+remove_patterns = [".DS_Store", "._*", "__MACOSX"]
+
+# Zip name -> group folder under T0/ASSETS/ (first key found in the lower-case zip
+# name; "*" for the rest). An existing group folder is reused whatever its case.
+[groups]
+cultural = "cultural"
+physical = "physical"
+"*" = "raster"

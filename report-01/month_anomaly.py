@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import figstyle as fs
-from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, get_lang, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
+from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, frame_ratio, get_lang, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
@@ -118,18 +118,6 @@ def normal_token(path):
     if not m:
         raise ValueError(f"No normal period in {Path(path).name}")
     return m.group(1)
-
-
-def fig_three_maps(details):
-    """Double column, three square maps edge to edge (EDGE_IN margins, GAP_IN apart)."""
-    width = fs.WIDTH_DOUBLE_MM * fs.MM
-    w = (width - 2 * EDGE_IN - 2 * GAP_IN) / 3
-    below = BELOW_DETAILS_3_IN if details else BELOW_CLEAN_3_IN
-    height = TITLE_IN + w + below
-    fig = plt.figure(figsize=(width, height))
-    axes = [fig.add_axes([(EDGE_IN + k * (w + GAP_IN)) / width, below / height, w / width, w / height])
-            for k in range(3)]
-    return fig, axes
 
 
 def main():
@@ -257,10 +245,12 @@ def main():
     tag = "_vs_normal_ANM-" if three else "_vs_ANM-"
     out_name = (cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}") + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
+        ratio = frame_ratio(extent)  # 1 for square frames; e.g. ~0.45 for a global map
         if three:
-            fig, axes = fig_three_maps(details)
+            fig, axes = fig_maps(3, details, ratio, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN,
+                                 margin_in=EDGE_IN, gap_in=GAP_IN)
         else:
-            fig, axes = fs.fig_two_maps(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
+            fig, axes = fig_maps(2, details, ratio, BELOW_DETAILS_IN, 0.55)
         no_redraws(fig)
         for ax, key, panel in zip(axes, show, order):
             draw_map_panel(ax, cfg, ctx, *data[key], panel, details)
