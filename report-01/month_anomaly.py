@@ -120,6 +120,25 @@ def normal_token(path):
     return m.group(1)
 
 
+def anomaly_style(style, kind):
+    """
+    Colours of an anomaly map: diverging, blue = positive, red = negative (all products),
+    symmetric. Limits: explicit vmin/vmax win; else ±limit; standardized kinds default to
+    ±3 with a tick every 1, so periods compare; relative anomalies cannot fall below -100 %.
+    """
+    acfg = dict(style)
+    acfg.setdefault("cmap", "anomaly")
+    acfg["symmetric"] = True
+    limit = acfg.pop("limit", 3.0 if kind in STANDARDIZED else None)
+    if limit and "vmin" not in acfg and "vmax" not in acfg:
+        acfg["vmin"], acfg["vmax"] = -float(limit), float(limit)
+    if kind == "R":
+        acfg.setdefault("lower_bound", -100.0)
+    if kind in STANDARDIZED and (acfg.get("vmin"), acfg.get("vmax")) == (-3.0, 3.0):
+        acfg.setdefault("ticks", [-3, -2, -1, 0, 1, 2, 3])  # z bar reads -3 to +3
+    return acfg
+
+
 def main():
     parser = argparse.ArgumentParser(description="Value, normal and anomaly maps of one period.")
     add_common_args(parser)
@@ -190,18 +209,7 @@ def main():
         lo, hi = vstyle.get("auto_percentiles", [2, 98])
         vstyle["vmin"], vstyle["vmax"] = (float(v) for v in np.percentile(both, [lo, hi]))
 
-    # anomaly colours: diverging, blue = positive, red = negative (all products), symmetric
-    acfg = dict(cfg.get("anomaly_style", {}))
-    acfg.setdefault("cmap", "anomaly")
-    acfg["symmetric"] = True
-    # limits: explicit vmin/vmax win; else ±limit; z-scores default to ±3 so periods compare
-    limit = acfg.pop("limit", 3.0 if kind in STANDARDIZED else None)
-    if limit and "vmin" not in acfg and "vmax" not in acfg:
-        acfg["vmin"], acfg["vmax"] = -float(limit), float(limit)
-    if kind == "R":  # a relative anomaly cannot fall below -100 %
-        acfg.setdefault("lower_bound", -100.0)
-    if kind in STANDARDIZED and (acfg.get("vmin"), acfg.get("vmax")) == (-3.0, 3.0):
-        acfg.setdefault("ticks", [-3, -2, -1, 0, 1, 2, 3])  # z bar reads -3 to +3
+    acfg = anomaly_style(cfg.get("anomaly_style", {}), kind)
 
     a_unit = unit if spec["unit"] == "product" else spec["unit"]
     source, statistic = prod.get("source", ""), prod.get("statistic", "monthly value")

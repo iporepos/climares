@@ -417,3 +417,16 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   (2 maps) and AET RS (3 maps), en + pt.
 - **Why:** Author's request: versions for social media posts.
 - **Impact:** 24 builds in total now.
+
+## 2026-12-01 — Comparison figures
+- **Decision:** `report-01/compare_maps.py`: 2–3 panels, each = product + period + kind
+  (value | normal | anomaly), side by side or stacked; products defined inside the config
+  (`[products.<id>]`, same keys as month_anomaly's [product] plus `style` /
+  `anomaly_style`). Panels of the same product and kind share one colour scale (dates
+  compare); different variables keep their own; `scale` groups by hand. Anomaly panels
+  are titled "Z-score anomaly of NDVI, 2024-05" (i18n `title_anomaly_of`). The anomaly
+  colour setup moved to `month_anomaly.anomaly_style()` (shared, behaviour unchanged).
+  Examples (en + pt, in rebuild_all): NDVI RS 2023-05 vs 2024-05 (shared scale; region
+  means 0.63 vs 0.64); CHIRPS rain vs SMAP soil moisture, RS, 2024-05.
+- **Why:** Author's request; a product catalogue (`products.toml`) was proposed and
+  deferred: products stay inside each config for now.

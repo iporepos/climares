@@ -1,0 +1,172 @@
+"""
+compare_maps.py
+---------------
+Side-by-side (or stacked) maps of chosen panels: the same variable on different dates,
+or different variables, each panel = one product + one period + one kind:
+
+    kind = "value"    the map of that period (MONTHLY / ANNUAL)
+    kind = "normal"   its normal (MONTHLY_NORMALS / ANNUAL_NORMALS)
+    kind = "anomaly"  its anomaly (MONTHLY_ANOMALY-<K> / ANNUAL_ANOMALY-<K>)
+
+Products are defined in the config ([products.<id>]), with the same keys as [product]
+in month_anomaly configs, plus their colours (`style`, `anomaly_style`).
+
+Colour scales: panels of the same product and kind share one scale (e.g. NDVI May 2023
+vs May 2024), so their colours compare; different variables keep their own. Set a
+panel's `scale` to group panels by hand ("" = own scale).
+
+Layout: 2 panels as month_anomaly's two maps, 3 as its three maps; `stacked = true`
+puts them in one column. Map drawing, languages, --set, area alias: as the other scripts.
+
+Run::
+
+    python compare_maps.py --config compare_maps.local.toml [--lang pt] [--svg]
+"""
+
+import argparse
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+import figstyle as fs
+from month_anomaly import (ANOMALY, BELOW_CLEAN_3_IN, BELOW_DETAILS_3_IN, EDGE_IN, GAP_IN, anomaly_style,
+                           normal_token, resolve_files, resolve_patterns)
+from view_map import (BELOW_DETAILS_IN, add_common_args, aoi_suffix, draw_map_panel, fig_maps, fig_stacked,
+                      frame_ratio, get_lang, lang_suffix, load_config, load_map_context, log_values,
+                      no_redraws, output_dir, outside_room, read_source, save_config_copy, t, tr, use_style)
+
+KINDS = ("value", "normal", "anomaly")
+
+
+def panel_inputs(prod, period, kind_map, iso):
+    """File of the panel and its date labels: when ("2024-05"), normal label."""
+    akind = prod.get("anomaly", "Z").upper()
+    if prod.get("files"):
+        v, n, a, when, season = resolve_patterns(prod["root"], period, prod["files"])
+    else:
+        v, n, a, when, season = resolve_files(prod["root"], period, akind)
+    path = {"value": v, "normal": n, "anomaly": a}[kind_map]
+    if path is None:
+        raise FileNotFoundError(f"No {kind_map} file for {period} in {prod['root']}")
+    try:
+        span = normal_token(a).replace("U", "–")
+    except (ValueError, TypeError):
+        span = prod.get("normal_period", "")
+    if iso:
+        when = period
+        season = period.split("-")[1] if "-" in period else ""
+        normal_label = f"{span} ({season})" if season else span
+    else:
+        if "-" in period:
+            month_name = t("months_long")[int(period.split("-")[1]) - 1]
+            when, season = f"{month_name} {period[:4]}", month_name
+        normal_label = f"{season} {span}".strip()
+    return path, when, span, normal_label, akind
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Maps of chosen products, periods and kinds, side by side.")
+    add_common_args(parser)
+    args = parser.parse_args()
+    cfg = load_config(args.config, args.set)
+    use_style(cfg.get("page", {}), get_lang(args, cfg))
+    fig_cfg, view = cfg.get("figure", {}), cfg.get("view", {})
+    iso = fig_cfg.get("date_format", "iso") == "iso"
+    stacked = bool(fig_cfg.get("stacked", False))
+    specs = cfg["panels"]
+    if not 2 <= len(specs) <= 3:
+        raise ValueError("compare_maps draws 2 or 3 panels")
+
+    ctx = load_map_context(cfg)
+    crs, _, extent, _ = ctx
+    grid = (view.get("aggregate", 1), view.get("max_cells", 4_000_000))
+
+    panels, data = [], []
+    for k, p in enumerate(specs):
+        prod = cfg["products"][p["product"]]
+        kind = p.get("kind", "value")
+        if kind not in KINDS:
+            raise ValueError(f"panel kind must be one of {KINDS}, got {kind!r}")
+        path, when, span, normal_label, akind = panel_inputs(prod, str(p["period"]), kind, iso)
+        data.append(read_source({"path": str(path)}, crs, extent, *grid))
+        name, unit = tr(prod["name"]), tr(prod.get("unit", ""))
+        short = tr(prod.get("short_name")) or name
+        if stacked or len(specs) == 3:  # narrower or one-column titles: short name
+            name = short
+        src = f" ({prod['source_short']})" if prod.get("source_short") else ""
+        spec = dict(ANOMALY[akind], title=t(f"anomaly_{akind}"), label=t(f"anomaly_{akind}_label"))
+        if prod.get("anomaly_name"):
+            spec.update(title=tr(prod["anomaly_name"]), label=tr(prod["anomaly_name"]))
+        if kind == "anomaly":
+            style = anomaly_style(prod.get("anomaly_style", {}), akind)
+            src_a = src if spec.get("shipped") else ""
+            title = t("title_anomaly_of", anomaly=spec["title"] + src_a, name=name, when=when)
+            a_unit = unit if spec["unit"] == "product" else spec["unit"]
+            bar = spec["label"] + (f" ({a_unit})" if a_unit else "")
+            statistic = f"{spec['statistic']}; normal {normal_label}"
+        else:
+            style = dict(prod.get("style", {}))
+            for key in ("lower_bound", "upper_bound"):
+                if key in prod:
+                    style.setdefault(key, prod[key])
+            title = (t("title_value", name=name, src=src, when=when) if kind == "value"
+                     else t("title_normal", name=name, src=src, normal=normal_label))
+            bar = f"{name} ({unit})" if unit else name
+            statistic = prod.get("statistic", "monthly value") if kind == "value" else f"mean of {normal_label}"
+        style.update(p.get("style", {}))  # per-panel overrides
+        panels.append({
+            "style": style, "path": str(path), "letter": "abc"[k],
+            "title": tr(p["title"]) if p.get("title") else title, "colorbar_title": bar,
+            "key": k == 0, "scale": p.get("scale", f"{p['product']}/{kind}"),
+            "details": {"source": prod.get("source", ""), "statistic": statistic,
+                        "period": when if kind != "normal" else normal_label}})
+
+    # shared colour scales: panels of one group share auto limits (explicit ones win)
+    groups = {}
+    for panel, (d, _) in zip(panels, data):
+        if panel["scale"]:
+            groups.setdefault(panel["scale"], []).append((panel, d))
+    for members in groups.values():
+        styles = [p["style"] for p, _ in members]
+        if len(members) < 2 or any("vmin" in s or "vmax" in s or s.get("cmap") == "qml" for s in styles):
+            continue
+        values = np.concatenate([d.compressed() for _, d in members])
+        if styles[0].get("symmetric"):
+            lim = float(np.percentile(np.abs(values), 95))
+            lo, hi = -lim, lim
+        else:
+            lo, hi = (float(v) for v in np.percentile(values, styles[0].get("auto_percentiles", [2, 98])))
+        for s in styles:
+            s["vmin"], s["vmax"] = lo, hi
+
+    out_dir = output_dir(cfg)
+    default = "compare_" + "_".join(f"{p['product']}-{p.get('kind', 'value')}-{p['period']}" for p in specs)
+    out_name = ((cfg.get("output", {}).get("name") or default)
+                + ("_stacked" if stacked else "") + aoi_suffix(cfg) + lang_suffix())
+    n = len(panels)
+    for details in (True, False):
+        ratio = frame_ratio(extent)
+        room = outside_room(view)
+        if stacked:
+            fig, axes = fig_stacked(n, details, ratio, BELOW_DETAILS_IN, 0.55, room=room)
+        elif n == 3:
+            fig, axes = fig_maps(3, details, ratio, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN,
+                                 margin_in=EDGE_IN, gap_in=GAP_IN, room=room)
+        else:
+            fig, axes = fig_maps(2, details, ratio, BELOW_DETAILS_IN, 0.55, room=room)
+        no_redraws(fig)
+        for ax, panel, (d, info) in zip(axes, panels, data):
+            if n == 3 and not stacked:  # narrow panels: compact details
+                dt = panel["details"]
+                panel = dict(panel, info_lines=[f"{dt['source']}", f"{dt['statistic']}, {dt['period']}"])
+            draw_map_panel(ax, cfg, ctx, d, info, panel, details)
+        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
+        plt.close(fig)
+    save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
+    for panel, (d, info) in zip(panels, data):
+        log_values(panel["letter"], d, info, panel.get("_stats"))
+
+
+if __name__ == "__main__":
+    main()

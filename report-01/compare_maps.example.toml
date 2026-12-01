@@ -1,0 +1,143 @@
+# =====================================================================
+# compare_maps.py — configuration template
+# Copy to <name>.local.toml (git-ignored), edit, then run:
+#   python compare_maps.py --config <name>.local.toml [--lang pt] [--svg]
+# 2 or 3 map panels side by side (or stacked): the same variable on different dates,
+# or different variables. Each panel = one product + one period + one kind.
+# Texts shown in figures can be translated: name = { en = "...", pt = "..." }.
+# =====================================================================
+
+[figure]
+# Dates in titles: "iso" (2024-05) or "long" (May 2024)
+date_format = "iso"
+# Panels one below the other in a single column (file names get "_stacked")
+stacked = false
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+# Products used by the panels: same keys as [product] in month_anomaly configs, plus
+# `style` (colours of value and normal maps) and `anomaly_style` (anomaly maps).
+[products.ndvi]
+root = "{warehouse}/NASA/MODIS-NDVI-01K/V100/T1/ASSETS"
+anomaly = "Z"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "NASA MODIS NDVI, 1 km (V100)"
+source_short = "MODIS"
+statistic = "monthly mean"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2, 98] }
+
+# ---------------------------------------------------------------------
+# Panels, in order (a, b[, c]). Keys:
+#   product  id of a [products.<id>] table
+#   period   "YYYY-MM" or "YYYY"
+#   kind     "value", "normal" or "anomaly"
+#   title    optional override; style: optional colour overrides for this panel
+#   scale    panels with the same `scale` share one colour range (default: same
+#            product and kind share it, so dates compare); "" = own range
+[[panels]]
+product = "ndvi"
+period = "2023-05"
+kind = "value"
+
+[[panels]]
+product = "ndvi"
+period = "2024-05"
+kind = "value"
+
+# ---------------------------------------------------------------------
+[view]
+# Short name of the area shown (region or bbox): suffix of every output file name,
+# so runs for different areas never overwrite each other (letters, digits, '-')
+aoi_alias = "RS"
+# Readable name of the area (region or bbox), used in titles
+aoi_name = "Rio Grande do Sul"
+# Map projection (equal-area). South America Albers:
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# Western Europe: "EPSG:3035"
+# Frame: "region" (square on the study region) or "bbox" (square on `bbox`)
+# Frame shape: "square" (default) or "bbox" (the frame's own rectangle, e.g. global
+# maps: [-180, -60, 180, 84] with an equal-area world crs such as "+proj=eqearth")
+shape = "square"
+# Boundary key (study region / country)
+key = true
+# World maps: outline = "globe" bounds the map by the projection's outline (use with
+# shape = "bbox", bbox = [-180, -90, 180, 90] and an equal-area world crs such as
+# "+proj=eqearth +datum=WGS84 +units=m +no_defs"); ticks along it every
+# graticule_steps = [lon, lat] degrees. "" = rectangular frame.
+outline = ""
+graticule_steps = [60, 30]
+frame = "region"
+# [lon_min, lat_min, lon_max, lat_max], used when frame = "bbox"
+bbox = [-82, -56, -34, 13]
+# Margin around the region or bbox (0.04 = 4 %)
+pad = 0.04
+# Maps always draw the source cells (each cell projected as its own shape).
+# aggregate = k draws the mean of k x k source cells instead (stated in the details);
+# needed when the frame holds more than max_cells source cells (e.g. 1 km data
+# over a continent). 1 = source grid.
+aggregate = 1
+max_cells = 4000000
+# Graticule tick step (degrees)
+graticule_step = 2
+# Veil over everything outside the study region, to focus attention on it (default on;
+# the region line turns to its darker `color_veil`). Opacity 0-1 and colour.
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+# ---------------------------------------------------------------------
+[basemap]
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+# home_iso3 = "" for no home country (e.g. world maps)
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+# Lighter basemap for wide maps: rivers / lakes off, geometry simplified (map units, m)
+rivers = true
+lakes = true
+simplify_m = 0
+# Land polygons (coast line) on or off; for world maps use Natural Earth 110 m:
+# {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
+land = true
+# Coast line width (pt); omit for the figstyle default 0.57 (0.2 mm)
+# coast_width = 0.3
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+layer = ""
+where = "name == 'Rio Grande do Sul'"
+# Outline colour, and the darker one used over the veil
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+# ---------------------------------------------------------------------
+# Place labels (5 pt). Keys: text, lon, lat, offset [x, y] in pt, ha
+[[places]]
+text = "Porto Alegre"
+lon = -51.23
+lat = -30.03
+
+# ---------------------------------------------------------------------
+[output]
+dir = "outputs/compare_maps"
+# File name without extension; "" = compare_<product>-<kind>-<period>_... (area alias added)
+name = ""

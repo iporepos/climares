@@ -17,7 +17,7 @@ state = "outputs/.rebuild_state.json"
 
 # Output folders deleted before a full rebuild (--force without --only) (relative to this file; must be inside
 # report-01/), so no stale figure survives
-clean = ["outputs/view_map", "outputs/month_anomaly", "outputs/normals_grid"]
+clean = ["outputs/view_map", "outputs/month_anomaly", "outputs/normals_grid", "outputs/compare_maps"]
 
 # One [[runs]] per figure: script and its config (relative to this file).
 # Add a run for every config you want rebuilt (e.g. one per month or product).
@@ -71,3 +71,11 @@ set = ["figure.stacked=true"]
 script = "month_anomaly.py"
 config = "month_anomaly_aet3.local.toml"
 set = ["figure.stacked=true"]
+
+[[runs]]
+script = "compare_maps.py"
+config = "compare_ndvi_dates.local.toml"
+
+[[runs]]
+script = "compare_maps.py"
+config = "compare_rain_soil.local.toml"
