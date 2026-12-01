@@ -17,7 +17,7 @@ state = "outputs/.rebuild_state.json"
 
 # Output folders deleted before a full rebuild (--force without --only) (relative to this file; must be inside
 # report-01/), so no stale figure survives
-clean = ["outputs/view_map", "outputs/month_anomaly", "outputs/normals_grid", "outputs/compare_maps"]
+clean = ["outputs/view_map", "outputs/month_anomaly", "outputs/normals_grid", "outputs/compare_maps", "outputs/series_story"]
 
 # One [[runs]] per figure: script and its config (relative to this file).
 # Add a run for every config you want rebuilt (e.g. one per month or product).
@@ -79,3 +79,47 @@ config = "compare_ndvi_dates.local.toml"
 [[runs]]
 script = "compare_maps.py"
 config = "compare_rain_soil.local.toml"
+
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+set = ["story.short=true"]
+
+# Whole SMAP record (all months), long variant: same config, range and ticks overridden
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+# maps: 2017-01; a typical winter (2018-08) and the following summer (2019-02) of one
+# hydrological year, closest to their season's all-years mean; dry 2023-01; the record
+# maximum 2024-05
+set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
+       'story.dates=["2017-01", "2018-08", "2019-02", "2023-01", "2024-05"]']
+
+# Whole SMAP record with an anomaly row (c), and a comparison row with rain (CHIRPS)
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
+       'story.dates=["2017-01", "2018-08", "2019-02", "2023-01", "2024-05"]',
+       'rows=[{kind="value"}, {kind="anomaly"}]']
+
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
+       'story.dates=["2017-01", "2018-08", "2019-02", "2023-01", "2024-05"]',
+       'rows=[{kind="value"}, {product="rain", kind="value"}]']
+
+# Short story, Portuguese: soil moisture and its anomaly over the whole record; maps = a
+# regular May (2016-05, z +0.19), the driest May (2020-05, z -0.99), the wettest (2024-05)
+[[runs]]
+script = "series_story.py"
+config = "series_story_smap.local.toml"
+langs = ["pt"]
+set = ["story.short=true", 'story.start=""', 'story.end=""', "story.short_tick_months=24",
+       "style.vmin=0.0", "style.vmax=0.6", 'story.dates=["2016-05", "2020-05", "2024-05"]',
+       'rows=[{kind="value"}, {kind="anomaly"}]']

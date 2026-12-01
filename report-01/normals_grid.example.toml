@@ -78,7 +78,7 @@ jobs = 4
 #   month       integer 1-12                                required
 #   mean        region mean, area-weighted, product units   required (drawn in panel b)
 #   min, max    smallest / largest cell value in the region optional
-#   p10, p50, p90  cell percentiles in the region           optional
+#   p10, p25, p50, p75, p90  cell percentiles in the region optional
 #   n           cells with data in the region               optional
 #   coverage    share of the region area with data (0-1)    optional
 #   file        source file name                            optional (used by "auto")

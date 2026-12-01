@@ -430,3 +430,138 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   means 0.63 vs 0.64); CHIRPS rain vs SMAP soil moisture, RS, 2024-05.
 - **Why:** Author's request; a product catalogue (`products.toml`) was proposed and
   deferred: products stay inside each config for now.
+
+## 2026-12-01 — Series story figure
+- **Decision:** `report-01/series_story.py` (double column): a) monthly series of the area
+  mean (black) and the cells' interquartile range (p25–p75, band) over `[story] start` /
+  `end` (default: all months); the story months are marked with dashed lines, a
+  "YYYY-MM" label inside the chart top and a point on the mean; b) mini-maps of those
+  months (`dates`, default `n_maps = 5` evenly spaced), one colour scale and a bar
+  under them (leader lines dropped by the author). Area: region, else frame/bbox, else
+  globe. Series from the normals_grid cache, which now stores p25/p75 too (stats v2:
+  caches recomputed once) and works without a region. First run: SMAP soil moisture,
+  RS, 2023–2024 (values only; anomalies later).
+- **Why:** Author's request: a series told with maps.
+- **Impact:** SMAP RS months: 2023-01 0.18, 2023-07 0.38, 2024-01 0.24, 2024-06 0.41,
+  2024-12 0.24 m³/m³; SMAP has no data in 2024-02/03 (gap in the line). rebuild_all:
+  30 builds.
+
+## 2026-12-01 — Public details text; metadata sidecar (series story first)
+- **Decision:** Text printed in figures carries public facts only (source, statistic,
+  area, period, counts): no file names, paths or cache notes. Each figure gets a
+  `<name>.meta.json` sidecar: "public" (titles, variable, unit, source, area, statistic,
+  period incl. months without data, grid, story months with mean / cells / coverage,
+  colour scale) for captions; "private" (script, config, overrides, input files, cache,
+  outputs, build time) for reproduction. Implemented in series_story.py first.
+- **Why:** Author's rule: figures may be published; captions should be easy to write.
+- **Impact:** The other scripts still print file names in their details text; to be
+  aligned (author plans to reset outputs later). Correction: SMAP lacks only 2024-02 in
+  2023–2024 (not Feb–Mar).
+  (Update: chart 25 % then 10 % shorter (1.04 in, a timeline); the map row leaves a 0.62 in column
+  on its right for a vertical colour bar, so each future map row (e.g. anomalies) gets
+  its own bar there.)
+  (Update: "a" title simplified to "<variable> (<source>) | <area>"; a one-row legend in
+  the "a" band, right-aligned: Region / Area mean, Interquartile range (p25–p75), Months
+  shown in b; en + pt in i18n.toml.)
+  (Update: the map row's vertical colour bar moved to the left, under panel a's y axis:
+  its right edge on that axis line, ticks and labels on the left, its title rotated at
+  the figure's left edge like a's y label; the maps start after it and end at the
+  chart's right edge, so both rows share edges.)
+  (Update, alignment measured in pixels: panel b's map row spans exactly the chart
+  (first map frame = a's y-axis line, last map frame end = a's axis end); the vertical
+  colour bar sits in the shared left column (now 0.42 in) just left of that line, its
+  ticks and title to its left; both rotated labels start at the same x. Checked in en
+  and pt.)
+  (Update: the colour bar's tick axis (left edge) sits on panel a's y-axis line, with
+  a's tick style (length, width, pad), so tick labels line up under a's; the bar
+  extends right of the line and the maps follow it, ending with the chart. Left column
+  back to 0.34 in.)
+
+## 2026-12-01 — Series story: short variant
+- **Decision:** `[story] short = true` (or `--set story.short=true`): 120 mm wide,
+  `short_n_maps` (default 3) and `short_tick_months` (default 6), legend on its own line
+  above the chart (left-aligned), files end in `_short`; alignment rules unchanged.
+  Added as a rebuild run (en + pt). Colour-bar ticks use round steps (1, 2, 2.5, 5).
+- **Why:** Author's request: a compact version.
+- **Impact:** Evenly spaced, the 3 maps of 2023–2024 fall on dry months (2023-01,
+  2024-01, 2024-12) and miss the May 2024 peak; set `dates` for a story.
+
+## 2026-12-01 — Series story: whole SMAP record (long)
+- **Decision:** Rebuild run on the same SMAP config with overrides `story.start=""`,
+  `story.end=""` (all months: 2015-03 – 2025-12, 130 months) and `story.tick_months=12`;
+  5 evenly spaced maps. Mark labels near the chart's ends lean inward (left / right
+  aligned) so they stay inside.
+- **Why:** Author's request: a figure for the whole SMAP series, long variant.
+- **Impact:** Highest monthly region means: 2024-05 (~0.44) and 2020-07 (0.41); 2015-03
+  (first SMAP month) has a data gap on the west.
+  (Update: the whole-record run fixes the range at 0.0–0.6 (`style.vmin/vmax`
+  overrides). When both vmin and vmax are set, the chart's y axis uses the same range,
+  so panel a and the colour bar under its axis read on one scale; bar bottom flat
+  (0 = bound).)
+  (Update: whole-record story months set: 2017-01 (0.26); typical spring 2019-09 (0.32)
+  and fall 2020-05 (0.29), each the closest to its season's all-years mean (SON 0.317,
+  MAM 0.291; 2015-03 and 2024-10 were closer but skipped: first-month data gap / too near
+  2024-05); dry 2023-01 (0.18); record maximum 2024-05 (0.44).)
+  (Update: maps 2 and 3 are now a typical winter (2018-08, 0.371; JJA mean 0.372) and the
+  following summer (2019-02, 0.227; DJF mean 0.234) of one hydrological year, chosen as
+  the winter-then-summer pair closest to both season means (2017-08/2018-01 was as close
+  but crowded the start).)
+
+## 2026-12-01 — Series story: optional map rows (anomaly, comparison)
+- **Decision:** `series_story.py` takes optional `[[rows]]` (product: "main" or a
+  `[products.<id>]` id; kind: value | normal | anomaly; style; title). No rows = the
+  simple story, unchanged (same files). With rows, each row is a band (b, c, ...) with
+  its own colour scale and vertical bar under a's y axis; legend says "Months shown
+  below"; files get "_<rows>" (e.g. "_value-anomaly", "_value-rain+value": "+" joins
+  product and kind, a "." was read as a file extension and truncated names). Anomaly
+  rows: "<name> (<src>): Z-score anomaly (normal …)"; μ decimals follow the value
+  range (0 at 100s, 1 at 10s, else 2). Rebuild runs added on the whole SMAP record:
+  value + z-anomaly, and value + CHIRPS rain (`[products.rain]` in the SMAP config).
+- **Why:** Author's request: an anomaly row that also works as a comparison with
+  another variable, keeping the simpler story.
+- **Impact:** SMAP z: 2017-01 +0.83, 2018-08 +0.30, 2019-02 +0.16, 2023-01 −1.42,
+  2024-05 +1.91; CHIRPS rain (mm): 200, 88, 122, 56, 192. rebuild_all: 38 builds.
+
+## 2026-12-01 — Series story: one map grid, companion series, "/mo"
+- **Decision:** With rows, panel b is one grid (single "b" title "Selected months",
+  month titles over the first row only); each row's vertical colour bar names its
+  variable ("Soil moisture (m³/m³)", "Soil moisture: Z-score", "Precipitation (mm/mo)").
+  Every other variable shown in the rows gets its own series chart under panel a's,
+  sharing the time axis (clipped to the main series' months; cached like the main one:
+  `cache/<id>_series_<alias>.csv`); the "a" title names them all ("Soil moisture (SMAP)
+  and Precipitation (CHIRPS) | Rio Grande do Sul"); the legend moves to its own line.
+  A chart follows its variable's colour range when both ends are set. Colour-bar labels
+  abbreviate "/month" to "/mo" in all figures. The series cache follows a product's own
+  file pattern (CHIRPS PPT/MONTHLY).
+- **Why:** Author's fine-tuning of the anomaly / comparison story.
+- **Impact:** CHIRPS rain series cached for 1981–2025 (540 months). Simple story unchanged.
+  (Update: series mean line thinner: 0.75 pt (was 1.1), `MEAN_LW` in series_story.py;
+  legend follows.)
+  (Update: stacked series charts 1 mm further apart: gap 0.08 in + 1 mm.)
+  (Update: rain in the SMAP story configs: BuPu (from 10 %), range 0–450 mm/mo so the
+  series is not clipped (2015–2025 mean max 331, IQR top 430, both 2016-04).)
+  (Update: every map row now has its series in panel a, not only other variables: an
+  anomaly row of the main product adds a z-score chart (region mean of the
+  MONTHLY_ANOMALY-Z maps, cached as `cache/main-anomaly_series_<alias>.csv`), on its
+  row's colour scale (±3), with a zero line and signed ticks; its y label is the row's
+  bar label ("Soil moisture: Z-score"). The "a" title names each variable once.)
+  (Update: anomaly series charts have no IQR band; the area between the line and zero is
+  filled light blue above / light red below (#9ec5f4 / #f2a3a0, the light ends of the
+  anomaly scale). Anomaly chart and colour-bar label: "Anomaly (Z-Score)" (pt "Anomalia
+  (escore-Z)"); A: "Anomaly (<unit>)", R: "Anomaly (%)", SPI: "Anomaly (SPI-1)".)
+  (Update: anomaly series line 0.45 pt (`ANOM_LW`); value mean line stays 0.75 pt.)
+  (Update: story-month points 30 % smaller: 2.1 pt (`MARK_MS`), legend included.)
+  (Update: anomaly line coloured by sign: muted blue #4f7cad above zero, muted red
+  #c0605e below, split exactly at the zero crossings (interpolated); data gaps kept.)
+
+## 2026-12-01 — Series story: three Mays (pt, short)
+- **Decision:** Rebuild run (Portuguese only): short story of soil moisture + z-score
+  over the whole SMAP record, maps = a regular May (2016-05, z +0.19: closest to 0 of 11
+  Mays), the driest May (2020-05, z −0.99), the wettest (2024-05, z +1.91); range 0–0.6.
+- **Why:** Author's request.
+- **Impact:** `…_story_2015-03_2025-12_value-anomaly_short_RS_pt.jpg`. Tick steps above
+  12 months fall back to yearly (MonthLocator); yearly ticks fit at 120 mm.
+  (Update: the story's details text is word-wrapped to the figure width (measured text
+  widths), so short (120 mm) versions are not clipped; the details band grows to fit.)
+  (Update: series time-axis labels: a tick step of 12 months or more labels years only
+  ("2016"; YearLocator, so 24 = every 2 years); finer steps keep "YYYY-MM".)

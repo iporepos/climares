@@ -516,6 +516,11 @@ def frame_geom(view, crs, extent):
     return box(x0, y0, x1, y1)
 
 
+def bar_unit(label):
+    """Colour-bar labels abbreviate per-month units: "mm/month" -> "mm/mo"."""
+    return label.replace("/month", "/mo") if isinstance(label, str) else label
+
+
 def tr_en(value):
     """English form of a config text (details are in English)."""
     if isinstance(value, dict):
@@ -814,7 +819,7 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     hi_tip = not (hi_b is not None and norm.vmax >= hi_b)
     extend = {(True, True): "both", (True, False): "min",
               (False, True): "max", (False, False): "neither"}[(lo_tip, hi_tip)]
-    cb = fs.colorbar(ax, cmap, norm, title=panel.get("colorbar_title"), extend=extend,
+    cb = fs.colorbar(ax, cmap, norm, title=bar_unit(panel.get("colorbar_title")), extend=extend,
                      formatter=fs.SIGNED if symmetric else fs.PLAIN)
     place_colorbar(cb, ax, outside_room(view)[1])
     style = panel.get("style", {})

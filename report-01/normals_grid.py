@@ -49,7 +49,7 @@ import pandas as pd
 import shapely
 
 import figstyle as fs
-from view_map import (add_common_args, save_config_copy, BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
+from view_map import (add_common_args, save_config_copy, frame_geom, bar_unit, BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
                       REGION_LW, VEIL_ALPHA, aoi_suffix, area_mean, build_color, load_config,
                       dec, get_lang, lang_suffix, load_map_context, no_redraws, output_dir, read_source, t,
                       tr, use_style, veil_outside)
@@ -69,7 +69,7 @@ BAR_LABELS_IN = 0.2  # colour-bar tick labels under the bar, before the next ban
 INFO_GAP_IN, INFO_LINE_IN = 0.12, 0.095  # details band at the bottom: gap, line height
 HIST_GAP_IN = 0.2  # chart right edge to panel c's block (its y label)
 # columns of the cached region-statistics table
-SERIES_COLUMNS = ["date", "year", "month", "mean", "min", "max", "p10", "p50", "p90",
+SERIES_COLUMNS = ["date", "year", "month", "mean", "min", "max", "p10", "p25", "p50", "p75", "p90",
                   "n", "coverage", "file", "file_mtime"]
 
 
@@ -90,9 +90,16 @@ def find_normals(root, normal=""):
     return files
 
 
-def monthly_files(root):
-    """All monthly value files <root>/MONTHLY/*_<YYYY-MM>.tif, by date."""
-    return sorted(Path(root, "MONTHLY").glob("*_[0-9][0-9][0-9][0-9]-[0-9][0-9].tif"))
+def monthly_files(root, pattern=None):
+    """
+    All monthly value files, by date: <root>/MONTHLY/*_<YYYY-MM>.tif, or a product's own
+    pattern relative to root with {period} (e.g. CHIRPS "PPT/MONTHLY/*_{period}.tif").
+    """
+    month = "[0-9][0-9][0-9][0-9]-[0-9][0-9]"
+    if pattern:
+        rel = Path(pattern.format(period=month))
+        return sorted(Path(root, rel.parent).glob(rel.name))
+    return sorted(Path(root, "MONTHLY").glob(f"*_{month}.tif"))
 
 
 # CACHE: region statistics of every monthly file
@@ -119,11 +126,11 @@ def file_stats(path, crs, extent, grid, inside, area):
            "n": int(valid.sum()), "coverage": float(area[valid].sum() / area[inside].sum())}
     if valid.any():
         v, w = data.data[valid], area[valid]
-        p10, p50, p90 = np.percentile(v, [10, 50, 90])
+        p10, p25, p50, p75, p90 = np.percentile(v, [10, 25, 50, 75, 90])
         row |= {"mean": float(np.sum(w * v) / np.sum(w)), "min": float(v.min()), "max": float(v.max()),
-                "p10": float(p10), "p50": float(p50), "p90": float(p90)}
+                "p10": float(p10), "p25": float(p25), "p50": float(p50), "p75": float(p75), "p90": float(p90)}
     else:
-        row |= {k: np.nan for k in ("mean", "min", "max", "p10", "p50", "p90")}
+        row |= {k: np.nan for k in ("mean", "min", "max", "p10", "p25", "p50", "p75", "p90")}
     return row
 
 
@@ -157,14 +164,14 @@ def series_table(cfg, ctx, grid):
             raise FileNotFoundError(f"[series] file not found: {path}")
         return read_table(path), f"{path.name} (used as given)"
 
-    files = monthly_files(prod["root"])
+    files = monthly_files(prod["root"], prod.get("files", {}).get("value"))
     if not files:
         raise FileNotFoundError(f"No monthly files in {Path(prod['root'], 'MONTHLY')}")
     # what the statistics depend on (not the list of files: new months are added)
     key = {"root": str(Path(prod["root"]).resolve()), "crs": crs,
            "region": {k: cfg.get("region", {}).get(k) for k in ("path", "layer", "where")},
            "extent": [round(v, 1) for v in extent], "aggregate": grid[0],
-           "stats": "area-weighted mean; cell min, max, p10, p50, p90; v1"}
+           "stats": "area-weighted mean; cell min, max, p10, p25, p50, p75, p90; v2"}
     fp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
     old = None
     if mode == "auto" and path.exists() and meta_path.exists():
@@ -183,8 +190,9 @@ def series_table(cfg, ctx, grid):
     # region cells and areas, from the first file's grid
     _, info = read_source({"path": str(files[0])}, crs, extent, *grid)
     area, cx, cy = cell_geometry(info["X"], info["Y"])
-    shapely.prepare(region)
-    inside = shapely.contains_xy(region, cx, cy)
+    area_geom = region if region is not None else frame_geom(cfg.get("view", {}), crs, extent)  # no region: area shown
+    shapely.prepare(area_geom)
+    inside = shapely.contains_xy(area_geom, cx, cy)
     t = time.perf_counter()
     with ThreadPoolExecutor(max_workers=int(scfg.get("jobs", 4))) as pool:
         rows = list(pool.map(lambda f: file_stats(f, crs, extent, grid, inside, area), todo))
@@ -308,7 +316,7 @@ def fig_layout(details, series, n_info_lines=0):
     return fig, axes, chart, bar_bottom, info_top
 
 
-def draw_mini(ax, cfg, ctx, data, info, cmap, norm, title):
+def draw_mini(ax, cfg, ctx, data, info, cmap, norm, title, nd=None):
     """One mini-map; returns the region statistics (or None)."""
     crs, region, extent, base = ctx
     view = cfg.get("view", {})
@@ -341,7 +349,7 @@ def draw_mini(ax, cfg, ctx, data, info, cmap, norm, title):
     ax.set_ylabel("")
     ax.set_title(title, loc="left", color=fs.INK, fontsize=fs.FONT_PT, pad=2)
     if stats and np.isfinite(stats["mean"]):  # region mean, small, lower right
-        nd = cfg.get("grid", {}).get("mean_decimals", 2)
+        nd = cfg.get("grid", {}).get("mean_decimals", 2) if nd is None else nd
         mean = dec(f"{stats['mean']:.{nd}f}".replace("-", "−"))
         ax.text(0.97, 0.04, rf"$\mu$ = {mean}", transform=ax.transAxes,
                 ha="right", va="bottom", fontsize=fs.INFO_PT, color=fs.INK,
@@ -444,7 +452,7 @@ def main():
         cb.outline.set_visible(False)
         cb.ax.tick_params(length=1.5, width=0.5, pad=1)
         cb.ax.xaxis.set_major_formatter(fs.PLAIN)
-        cax.set_title(label if show_series else f"{label}{src}, " + t("monthly_normal", span=span),
+        cax.set_title(bar_unit(label) if show_series else f"{bar_unit(label)}{src}, " + t("monthly_normal", span=span),
                       color=fs.INK, fontsize=fs.FONT_PT, pad=3)
 
         if show_series:

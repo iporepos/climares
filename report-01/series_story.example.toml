@@ -1,0 +1,211 @@
+# =====================================================================
+# series_story.py — configuration template
+# Copy to <name>.local.toml (git-ignored), edit, then run:
+#   python series_story.py --config <name>.local.toml [--lang pt] [--svg]
+# a) monthly series of the area mean and interquartile range; b) mini-maps of chosen
+# months, linked to the series. Area: study region, else bbox / frame, else globe.
+# Texts shown in figures can be translated: name = { en = "...", pt = "..." }.
+# =====================================================================
+
+[figure]
+# (dates are always YYYY-MM in this figure)
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+[product]
+# Product folder holding MONTHLY/ (files *_<YYYY-MM>.tif)
+root = "{warehouse}/NASA/SMAP/V100/T1/ASSETS/SM"
+name = { en = "Soil moisture", pt = "Umidade do solo" }
+unit = "m³/m³"
+# Theoretical range: a colour-bar end at a bound is flat; others are sharp tips
+lower_bound = 0
+upper_bound = 1
+source = "NASA SMAP (V100)"
+# Short source name, shown in titles: "Soil moisture (SMAP), ..."
+source_short = "SMAP"
+# Its anomaly kind (for an anomaly row): "Z", "A" or "R"
+anomaly = "Z"
+
+# ---------------------------------------------------------------------
+# The story: range of the series and the months shown as maps
+[story]
+# Range of the series (inclusive, "YYYY-MM"); omit for all available months
+start = "2023-01"
+end = "2024-12"
+# Months shown as maps (linked to the series); [] = n_maps evenly spaced over the range
+dates = []
+n_maps = 5
+# x ticks every n months; 12 or more = years only, labelled "2016" (24 = every 2 years);
+# fewer = "YYYY-MM" labels
+tick_months = 3
+# Short variant: 120 mm wide, legend on its own line; files end in "_short"
+# (or run with --set story.short=true). Its own map count and tick step:
+short = false
+short_n_maps = 3
+short_tick_months = 6
+
+# ---------------------------------------------------------------------
+# One colour scale for the maps (same keys as [style] in view_map.example.toml)
+[style]
+cmap = "gist_earth_r"
+cmap_range = [0.1, 1.0]
+# Range over the maps; omit vmin/vmax for percentiles of all maps together.
+# With both vmin and vmax set, the chart's y axis uses the same range.
+auto_percentiles = [2, 98]
+# vmin = 0
+# vmax = 1
+
+[grid]
+# Decimals of the region mean ("μ = 0.64") printed in each map
+mean_decimals = 2
+
+# ---------------------------------------------------------------------
+# Series cache (shared with normals_grid.py): region statistics of every monthly file.
+[series]
+# Table of region statistics, one row per monthly file (relative to this config file).
+# "" = cache/<product>_series_<aoi_alias>.csv. Extension .csv, or .parquet (needs pyarrow).
+file = "cache/SMAP-SM_series_RS.csv"
+# "auto"   compute it the first time; recompute when the product, region, projection or
+#          grid change (recorded in <file>.meta.json); otherwise only add months not yet
+#          in it (new or changed monthly files)
+# "always" recompute everything
+# "never"  use the file as given (e.g. computed elsewhere), no checks
+rebuild = "auto"
+# Files read in parallel while computing
+jobs = 4
+#
+# Expected structure of the table (one row per month; columns in any order):
+#   date        "YYYY-MM"                                   required (or year + month)
+#   year        integer, e.g. 2024                          required
+#   month       integer 1-12                                required
+#   mean        region mean, area-weighted, product units   required (drawn in panel b)
+#   min, max    smallest / largest cell value in the region optional
+#   p10, p25, p50, p75, p90  cell percentiles in the region optional
+#   n           cells with data in the region               optional
+#   coverage    share of the region area with data (0-1)    optional
+#   file        source file name                            optional (used by "auto")
+#   file_mtime  source file modification time (unix s)      optional (used by "auto")
+# Example rows:
+#   date,year,month,mean,min,max,p10,p50,p90,n,coverage,file,file_mtime
+#   2024-04,2024,4,0.6612,-0.18,0.94,0.48,0.68,0.83,310912,0.988,NASA_..._2024-04.tif,1761134400
+#   2024-05,2024,5,0.6391,-0.2,0.95,0.45,0.66,0.82,310958,0.988,NASA_..._2024-05.tif,1761134460
+
+# ---------------------------------------------------------------------
+# Map rows (optional). None = the simple story: one row of the variable itself (b).
+# Each [[rows]] adds a row (b, c, ...) of maps for the story months, with its own colour
+# scale and colour bar. Keys:
+#   product  "main" ([product], default) or an id of a [products.<id>] table below
+#   kind     "value", "normal" or "anomaly" (the product's anomaly, e.g. z-score)
+#   style    optional colour overrides; title: optional title override
+# Files of figures with rows end in "_<rows>" (e.g. "_value-anomaly", "_value-rain+value").
+# Examples (also usable as --set 'rows=[{kind="value"}, {kind="anomaly"}]'):
+#   [[rows]]
+#   kind = "value"
+#   [[rows]]
+#   kind = "anomaly"            # its anomaly
+#   [[rows]]
+#   product = "rain"            # another variable, same months (comparison)
+#   kind = "value"
+#
+# Other products for rows: same keys as [product] in month_anomaly configs, plus
+# `style` and `anomaly_style` (colours).
+[products.rain]
+root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
+files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_01M/*_{period}.tif" }
+anomaly = "SPI"
+anomaly_name = "SPI-1"
+name = { en = "Precipitation", pt = "Precipitação" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+source = "UCSB CHC CHIRPS v3"
+source_short = "CHIRPS"
+statistic = "monthly total"
+# Range holds the whole series (2015–2025 mean max 331, IQR top 430 mm/mo): no clipping
+style = { cmap = "BuPu", cmap_range = [0.1, 1.0], vmin = 0, vmax = 450 }
+
+# ---------------------------------------------------------------------
+[view]
+# Short name of the area shown (region or bbox): suffix of every output file name,
+# so runs for different areas never overwrite each other (letters, digits, '-')
+aoi_alias = "RS"
+# Readable name of the area (region or bbox), used in titles
+aoi_name = "Rio Grande do Sul"
+# Map projection (equal-area). South America Albers:
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# Western Europe: "EPSG:3035"
+# Frame: "region" (square on the study region) or "bbox" (square on `bbox`)
+# Frame shape: "square" (default) or "bbox" (the frame's own rectangle, e.g. global
+# maps: [-180, -60, 180, 84] with an equal-area world crs such as "+proj=eqearth")
+shape = "square"
+# Boundary key (study region / country)
+key = true
+# World maps: outline = "globe" bounds the map by the projection's outline (use with
+# shape = "bbox", bbox = [-180, -90, 180, 90] and an equal-area world crs such as
+# "+proj=eqearth +datum=WGS84 +units=m +no_defs"); ticks along it every
+# graticule_steps = [lon, lat] degrees. "" = rectangular frame.
+outline = ""
+graticule_steps = [60, 30]
+frame = "region"
+# [lon_min, lat_min, lon_max, lat_max], used when frame = "bbox"
+bbox = [-82, -56, -34, 13]
+# Margin around the region or bbox (0.04 = 4 %)
+pad = 0.04
+# Maps always draw the source cells (each cell projected as its own shape).
+# aggregate = k draws the mean of k x k source cells instead (stated in the details);
+# needed when the frame holds more than max_cells source cells (e.g. 1 km data
+# over a continent). 1 = source grid.
+aggregate = 1
+max_cells = 4000000
+# Graticule tick step (degrees)
+graticule_step = 2
+# Veil over everything outside the study region, to focus attention on it (default on;
+# the region line turns to its darker `color_veil`). Opacity 0-1 and colour.
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+# ---------------------------------------------------------------------
+[basemap]
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+# home_iso3 = "" for no home country (e.g. world maps)
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+# Lighter basemap for wide maps: rivers / lakes off, geometry simplified (map units, m)
+rivers = true
+lakes = true
+simplify_m = 0
+# Land polygons (coast line) on or off; for world maps use Natural Earth 110 m:
+# {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
+land = true
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+layer = ""
+where = "name == 'Rio Grande do Sul'"
+# Outline colour, and the darker one used over the veil
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+# ---------------------------------------------------------------------
+[output]
+# Relative to this config file
+dir = "outputs/series_story"
+# File name without extension; "" = <product>_story_<start>_<end> (area alias added)
+name = ""
