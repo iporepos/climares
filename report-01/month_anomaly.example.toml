@@ -6,6 +6,17 @@
 # Any string may use {warehouse}, replaced by [paths].warehouse.
 # =====================================================================
 
+[figure]
+# Dates in titles and details: "iso" (2024-05; normal "2001–2021 (05)") or
+# "long" (May 2024; normal "May 2001–2021")
+date_format = "iso"
+# Maps side by side (double column):
+#   ["value", "anomaly"]            a) value, b) anomaly
+#   ["value", "normal", "anomaly"]  a) value, b) its normal, c) anomaly
+#                                   (value and normal share one colour scale;
+#                                   short titles and compact details)
+panels = ["value", "anomaly"]
+
 [paths]
 # Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
 warehouse = "/path/to/planalto"
@@ -20,15 +31,24 @@ width_double_mm = 170
 [product]
 # Product folder holding MONTHLY/ and MONTHLY_ANOMALY-Z/, -A/, -R/
 root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET"
-# Month to show, "YYYY-MM"
-month = "2024-05"
+# Period: a month "YYYY-MM" (MONTHLY* folders) or a year "YYYY" (ANNUAL* folders:
+# the annual mean map, the annual normal and the annual anomaly)
+period = "2024-05"
 # Anomaly kind: "Z" z-score (default), "A" absolute (product unit), "R" relative (%)
 anomaly = "Z"
 # Name and unit as printed in titles and colour-bar titles
 name = "Actual evapotranspiration"
+# Short name for the narrow three-map titles ("AET, May 2024"); default: name
+short_name = "AET"
 unit = "mm/month"
+# Theoretical range of the product: a colour-bar end at a bound is flat (nothing
+# lies beyond); every other end is a sharp tip. Omit a bound if there is none.
+lower_bound = 0
 # Details text (details version only)
 source = "NASA MODIS MOD16A2 (V100)"
+# Short source name, shown in the panel titles: "Precipitation (CHIRPS), May 2024"
+source_short = "MODIS"
+# Statistic of the value map (for a year: e.g. "annual mean of monthly totals")
 statistic = "monthly total"
 
 # Optional panel title overrides
@@ -39,7 +59,9 @@ statistic = "monthly total"
 # ---------------------------------------------------------------------
 # Colours of map a (same keys as [style] in view_map.example.toml)
 [month_style]
-cmap = "YlGnBu"
+# gist_earth reversed (light = low), first 10 % dropped so the low tip is not white
+cmap = "gist_earth_r"
+cmap_range = [0.1, 1.0]
 auto_percentiles = [2, 98]
 # Colour-bar range (min, max) in physical units; omit for auto percentiles
 # vmin = 0
@@ -49,6 +71,9 @@ auto_percentiles = [2, 98]
 # Region mean: triangle on the colour bar, value as a tick label (1 decimal)
 region_mean = true
 
+# Clip the colour map: keep only [start, end] of it (fractions 0-1), e.g. [0.1, 1.0]
+# drops its first 10 % (applied before `reverse`)
+# cmap_range = [0.0, 1.0]
 # Colours of map b. Diverging; grey at 0.
 #   limit: range ±limit. Default 3 for Z (bar -3 to +3, ticks every 1, so months
 #          compare); A and R default to the 95th percentile of |values|.
@@ -64,6 +89,9 @@ region_mean = true
 
 # ---------------------------------------------------------------------
 [view]
+# Short name of the area shown (region or bbox): suffix of every output file name,
+# so runs for different areas never overwrite each other (letters, digits, '-')
+aoi_alias = "RS"
 # Map projection (equal-area). South America Albers:
 crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
 # Western Europe: "EPSG:3035"
@@ -81,8 +109,11 @@ aggregate = 1
 max_cells = 4000000
 # Graticule tick step (degrees)
 graticule_step = 2
-# White veil (alpha 0.9) over everything outside the region
-veil = false
+# Veil over everything outside the study region, to focus attention on it (default on;
+# the region line turns to its darker `color_veil`). Opacity 0-1 and colour.
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
 
 # ---------------------------------------------------------------------
 [basemap]

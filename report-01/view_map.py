@@ -47,6 +47,14 @@ SCALE_TOKENS = {"010": 0.1, "01C": 0.01, "001": 1.0}
 REGION_GREY = "#4d4d4d"
 REGION_GREY_DARK = "#1f1f1f"
 REGION_LW = 0.7  # pt, as in figstyle.draw_top
+# Veil over the map outside the region (on by default): opacity 0-1 (spec: 0.9)
+VEIL_ALPHA = 0.75
+# White backing behind the boundary key, only when data lie under it (no frame line)
+KEY_BACKING_ALPHA = 0.85
+# Colour bar under each map, fixed in inches: figstyle's fractions of an 80 mm map
+# (top 9.2 % - 3.5 % below the frame, 3.5 % thick)
+BAR_THICK_IN = 0.035 * 80 / 25.4
+BAR_GAP_IN = (0.092 - 0.035) * 80 / 25.4
 # White buffer each side of the region line (pt), so it reads over any data colour
 REGION_BUFFER_PT = 0.6
 # Details text: 1 mm more space under the colour bar than the spec's -30 pt, and the
@@ -103,14 +111,21 @@ def use_style(page):
 # =======================================================================
 
 
-def resolve_scale(raster_cfg, path):
-    """Scale factor: a number, or "auto" (from the file-name code)."""
+def resolve_scale(raster_cfg, path, band_tags=None):
+    """
+    Scale factor: a number, or "auto": the file-name code (_010_, _01C_, _001_), else
+    the band tag SCALE_FACTOR (stored = physical x factor, e.g. CHIRPS SPI x 1000),
+    else 1.
+    """
     scale = raster_cfg.get("scale", "auto")
     if scale != "auto":
         return float(scale)
     for token in re.split(r"[_.]", Path(path).name):
         if token in SCALE_TOKENS:
             return SCALE_TOKENS[token]
+    factor = (band_tags or {}).get("SCALE_FACTOR")
+    if factor:
+        return 1.0 / float(factor)
     return 1.0
 
 
@@ -176,6 +191,7 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
         arr = arr * src.scales[band - 1] + src.offsets[band - 1]
         transform = src.window_transform(win)
         res = src.res
+        band_tags = src.tags(band)
 
     if k > 1:  # block mean on the source grid; trailing partial blocks dropped
         h, w = (arr.shape[0] // k) * k, (arr.shape[1] // k) * k
@@ -184,7 +200,7 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
             arr = np.nanmean(blocks, axis=(1, 3))
         transform = transform * rasterio.Affine.scale(k, k)
 
-    scale = resolve_scale(raster_cfg, path)
+    scale = resolve_scale(raster_cfg, path, band_tags)
     data = np.ma.masked_invalid(arr * scale)
 
     # cell corners: source coordinates -> map CRS
@@ -267,6 +283,10 @@ def build_color(style, data, raster_path, scale):
             p_lo, p_hi = style.get("auto_percentiles", [2, 98])
             vmin, vmax = np.percentile(values, [p_lo, p_hi]) if values.size else (0.0, 1.0)
     vmin, vmax = style.get("vmin", vmin), style.get("vmax", vmax)
+    if style.get("cmap_range"):  # keep only [start, end] of the colour map (0-1 each side)
+        a, b = (float(x) for x in style["cmap_range"])
+        cmap = mcolors.LinearSegmentedColormap.from_list(
+            f"{cmap.name}_{a:g}_{b:g}", cmap(np.linspace(a, b, 256)))
     if style.get("reverse", False):
         cmap = cmap.reversed()
     cmap = cmap.with_extremes(bad=(0, 0, 0, 0))
@@ -363,6 +383,44 @@ def text_width_pt(text, size):
     return TextPath((0, 0), text, size=size, prop=prop).get_extents().width
 
 
+def place_colorbar(cb, ax):
+    """
+    Fix the colour bar's gap and thickness in inches (those of an 80 mm map in figstyle),
+    so narrow panels get the same bar as wide ones; width stays 70 % of the panel.
+    """
+    fig = ax.figure
+    fw, fh = fig.get_figwidth(), fig.get_figheight()
+    p = ax.get_position()
+    cax = cb.ax
+    cax.set_axes_locator(None)
+    cax.set_position([p.x0 + 0.15 * p.width, p.y0 - (BAR_GAP_IN + BAR_THICK_IN) / fh,
+                      0.7 * p.width, BAR_THICK_IN / fh])
+
+
+def data_under_key(ax, legend, data, info):
+    """True if any valid source cell centre lies under the key's box."""
+    fig = ax.figure
+    fig.canvas.draw()  # the key's place is known after a draw
+    box = legend.get_window_extent().transformed(ax.transData.inverted())
+    X, Y = info["X"], info["Y"]
+    cx, cy = (X[:-1, :-1] + X[1:, 1:]) / 2, (Y[:-1, :-1] + Y[1:, 1:]) / 2
+    under = (cx >= box.x0) & (cx <= box.x1) & (cy >= box.y0) & (cy <= box.y1)
+    return bool((under & ~np.ma.getmaskarray(data)).any())
+
+
+def veil_outside(ax, region, crs, alpha, color="white"):
+    """
+    Semi-transparent veil over everything in the frame outside the region, so the eye
+    goes to the region (figstyle.veil_outside with a free colour; set the extent first).
+    Drawn above the data and below borders and the region line (zorder 2.4).
+    """
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    outside = box(x0, y0, x1, y1).difference(region)
+    gpd.GeoSeries([outside], crs=crs).plot(ax=ax, color=color, alpha=alpha, edgecolor="none",
+                                           zorder=2.4)
+
+
 def inner_marker(cb, value, color):
     """
     Downward triangle inside the colour bar at value, as tall as the bar is thick
@@ -426,11 +484,12 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
                   edgecolors="none", antialiased=False, rasterized=True, zorder=2)
 
     base["extent"] = extent  # draw_top sets the frame to base["extent"]
-    veil = view.get("veil", False) and region is not None
+    veil = view.get("veil", True) and region is not None
     if veil:
         ax.set_xlim(x0, x1)
         ax.set_ylim(y0, y1)
-        fs.veil_outside(ax, region, crs, alpha=0.9)
+        veil_outside(ax, region, crs, alpha=view.get("veil_alpha", VEIL_ALPHA),
+                     color=view.get("veil_color", "white"))
     rcfg = cfg.get("region", {})
     region_color = rcfg.get("color_veil", REGION_GREY_DARK) if veil else rcfg.get("color", REGION_GREY)
     fs.draw_top(ax, base, region, region_color=region_color)
@@ -457,16 +516,17 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
                     textcoords="offset points", fontsize=fs.INFO_PT, color=fs.INK,
                     ha=p.get("ha", "left"), va="bottom", path_effects=fs.halo(1.2), zorder=10)
 
-    # colour bar under the panel; extend arrows where data exceed the limits
-    values = data.compressed()
-    extend = "neither"
-    if values.size:
-        lo, hi = values.min() < norm.vmin, values.max() > norm.vmax
-        extend = "both" if lo and hi else "min" if lo else "max" if hi else "neither"
-    if symmetric:
-        extend = "both"
+    # colour bar under the panel: every end is a sharp tip, except where the limit sits
+    # at the variable's theoretical bound (lower_bound / upper_bound in the style)
+    pstyle = panel.get("style", {})
+    lo_b, hi_b = pstyle.get("lower_bound"), pstyle.get("upper_bound")
+    lo_tip = not (lo_b is not None and norm.vmin <= lo_b)
+    hi_tip = not (hi_b is not None and norm.vmax >= hi_b)
+    extend = {(True, True): "both", (True, False): "min",
+              (False, True): "max", (False, False): "neither"}[(lo_tip, hi_tip)]
     cb = fs.colorbar(ax, cmap, norm, title=panel.get("colorbar_title"), extend=extend,
                      formatter=fs.SIGNED if symmetric else fs.PLAIN)
+    place_colorbar(cb, ax)
     style = panel.get("style", {})
     if style.get("ticks"):
         ticks = [float(t) for t in style["ticks"]]
@@ -513,15 +573,50 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
         if region is not None:  # the key's region line carries the same buffer
             lg.get_lines()[0].set_path_effects(
                 [pe.Stroke(linewidth=REGION_LW + 2 * REGION_BUFFER_PT, foreground="white"), pe.Normal()])
+        if data_under_key(ax, lg, data, info):  # e.g. CHIRPS over the ocean: white backing
+            lg.set_frame_on(True)
+            lg.get_frame().set(facecolor="white", alpha=KEY_BACKING_ALPHA, edgecolor="none", linewidth=0)
     fs.panel_title(ax, panel.get("letter", ""), panel.get("title", ""))
     if details:
-        text = details_text(panel.get("details", {}), info, panel["path"])
-        if stats:
-            mean = f"{stats['mean']:.2f}".replace("-", "\u2212")
-            text += (f"\nRegion mean = {mean} (area-weighted, {stats['n']:,} cells, "
-                     f"{100 * stats['coverage']:.0f}% of the region with data)")
+        mean = f"{stats['mean']:.2f}".replace("-", "\u2212") if stats else None
+        if panel.get("info_lines"):  # compact: given lines + one short region line
+            lines = list(panel["info_lines"])
+            if stats:
+                lines.append(f"Region mean {mean} ({stats['n']:,} cells, "
+                             f"{100 * stats['coverage']:.0f}% with data)")
+            text = "\n".join(lines)
+        else:
+            text = details_text(panel.get("details", {}), info, panel["path"])
+            if stats:
+                text += (f"\nRegion mean = {mean} (area-weighted, {stats['n']:,} cells, "
+                         f"{100 * stats['coverage']:.0f}% of the region with data)")
         fs.info(ax, text, x=0.0, offset_pt=DETAILS_OFFSET_PT)
     return cb
+
+
+def no_redraws(fig):
+    """
+    Stop intermediate full redraws while a figure is built: geopandas .plot() calls
+    canvas.draw_idle(), which on the Agg backend redraws the whole figure at once, so
+    every layer re-rendered all maps drawn so far (quadratic; 296 s for a 12-map grid).
+    The figure is drawn once, when saved.
+    """
+    fig.canvas.draw_idle = lambda *args, **kwargs: None
+    return fig
+
+
+def aoi_suffix(cfg):
+    """
+    "_<aoi_alias>" for output names, so figures of different areas never overwrite each
+    other (e.g. ..._ANM-Z_RS.jpg, ..._ANM-Z_RS_clean.jpg). [view] aoi_alias is required.
+    """
+    alias = str(cfg.get("view", {}).get("aoi_alias", "")).strip()
+    if not alias:
+        raise ValueError("Set [view] aoi_alias (short name of the region or bbox, e.g. \"RS\"); "
+                         "it tags the output file names.")
+    if not re.fullmatch(r"[A-Za-z0-9-]+", alias):
+        raise ValueError(f"aoi_alias must be letters, digits or '-', got {alias!r}")
+    return f"_{alias}"
 
 
 def output_dir(cfg):
@@ -560,9 +655,10 @@ def main():
              "colorbar_title": cfg.get("colorbar", {}).get("title"),
              "details": cfg.get("details", {})}
     out_dir = output_dir(cfg)
-    name = cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem
+    name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg)
     for details in (True, False):
         fig, ax = fs.fig_single_map(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
+        no_redraws(fig)
         draw_map_panel(ax, cfg, ctx, data, info, panel, details)
         print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
         plt.close(fig)

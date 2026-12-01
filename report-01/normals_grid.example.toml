@@ -1,0 +1,110 @@
+# =====================================================================
+# normals_grid.py — configuration template
+# Copy to normals_grid.local.toml (git-ignored), edit, then run:
+#   python normals_grid.py --config normals_grid.local.toml [--svg]
+# The 12 monthly normals of a product: 2 rows x 6 mini-maps, one shared colour bar.
+# Any string may use {warehouse}, replaced by [paths].warehouse.
+# =====================================================================
+
+[figure]
+# Month titles: "iso" (01 | Jan ... 12 | Dec) or "long" (Jan ... Dec)
+date_format = "iso"
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+[product]
+# Product folder holding MONTHLY_NORMALS/ (files *_MEAN-01_* ... *_MEAN-12_*)
+root = "{warehouse}/NASA/MODIS-NDVI-01K/V100/T1/ASSETS"
+# Normal period token in the file names; "" when the folder holds only one
+normal = "2001U2021"
+name = "NDVI"
+unit = ""
+# Theoretical range: a colour-bar end at a bound is flat; others are sharp tips
+lower_bound = -1
+upper_bound = 1
+source = "NASA MODIS NDVI, 1 km (V100)"
+# Short source name, shown in the colour-bar title: "NDVI (MODIS), monthly normal ..."
+source_short = "MODIS"
+
+# ---------------------------------------------------------------------
+# One colour scale for all 12 maps (same keys as [style] in view_map.example.toml)
+[style]
+cmap = "gist_earth_r"
+cmap_range = [0.1, 0.75]
+# Range over all 12 maps; omit vmin/vmax for percentiles of all months together
+auto_percentiles = [2, 98]
+# vmin = 0
+# vmax = 1
+
+[grid]
+# Colour-bar width (mm); default 56 = 70 % of a single-column map, as in the other figures
+# bar_width_mm = 56
+# Decimals of the region mean ("μ = 0.64") printed in each map
+mean_decimals = 2
+
+# ---------------------------------------------------------------------
+[view]
+# Short name of the area shown (region or bbox): suffix of every output file name,
+# so runs for different areas never overwrite each other (letters, digits, '-')
+aoi_alias = "RS"
+# Map projection (equal-area). South America Albers:
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# Western Europe: "EPSG:3035"
+# Frame: "region" (square on the study region) or "bbox" (square on `bbox`)
+frame = "region"
+# [lon_min, lat_min, lon_max, lat_max], used when frame = "bbox"
+bbox = [-82, -56, -34, 13]
+# Margin around the region or bbox (0.04 = 4 %)
+pad = 0.04
+# Maps always draw the source cells (each cell projected as its own shape).
+# aggregate = k draws the mean of k x k source cells instead (stated in the details);
+# needed when the frame holds more than max_cells source cells (e.g. 1 km data
+# over a continent). 1 = source grid.
+aggregate = 1
+max_cells = 4000000
+# Graticule tick step (degrees)
+graticule_step = 2
+# Veil over everything outside the study region, to focus attention on it (default on;
+# the region line turns to its darker `color_veil`). Opacity 0-1 and colour.
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+# ---------------------------------------------------------------------
+[basemap]
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+layer = ""
+where = "name == 'Rio Grande do Sul'"
+# Outline colour, and the darker one used over the veil
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+# ---------------------------------------------------------------------
+[output]
+# Relative to this config file
+dir = "outputs/normals_grid"
+# File name without extension; "" = <first normal file, MEAN-01 -> MEAN-MM>_grid.
+# The area alias ([view] aoi_alias) is always appended.
+name = ""

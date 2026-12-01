@@ -14,5 +14,6 @@ Figures and tables presenting the recently collected project datasets.
 | Script | What it does |
 |---|---|
 | `view_map.py` | One raster map (GeoTIFF or NetCDF) as a single-column figure, drawn on its source cells (each projected as its own quadrilateral): equal-area projection, Natural Earth basemap, study region, colour bar below, details and clean JPGs at 600 dpi. |
-| `month_anomaly.py` | Two maps of one product and month, side by side (double column): a) the monthly value, b) its anomaly (Z by default; A or R). Files found by month in the product folder. |
-| `rebuild_all.py` | Deletes the output folders and reruns every listed (script, config) pair. Run it after any change. |
+| `month_anomaly.py` | Maps of one product and period, side by side (double column): value and anomaly (Z by default; A or R), or value, normal and anomaly (`panels`). Period is a month (`2024-05`) or a year (`2024`); files found in the MONTHLY* or ANNUAL* folders. |
+| `rebuild_all.py` | Rebuilds only the runs whose config or code changed (or whose outputs are missing). `--only <name>` for one figure, `--force` for a clean full rebuild, `--jobs N` in parallel. |
+| `normals_grid.py` | The 12 monthly normals of a product: 2 rows × 6 mini-maps ("01 \| Jan" …), one shared colour scale and bar, region mean (μ) in each map. |

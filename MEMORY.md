@@ -146,3 +146,125 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   saturated (full colour by ±1.5σ, near-black ends, white zero close to no-data grey).
 - **Why:** Author's choice.
 - **Impact:** Set in the NDVI config (`[month_style] cmap = "YlGn"`).
+
+## 2026-12-01 — Three maps (value, normal, anomaly); yearly periods
+- **Decision:** `month_anomaly.py` takes `[figure] panels`: [value, anomaly] (default) or
+  [value, normal, anomaly] (three 53 mm maps, double column). Value and normal share
+  one colour scale; titles are short (`short_name`); details are compact (two lines:
+  source or definition, then region mean). `[product] period` is "YYYY-MM" (MONTHLY*
+  folders) or "YYYY" (ANNUAL* folders, `MEAN` file of the year); `month` still works.
+- **Why:** Author's request: show each period against its own normal; the yearly case
+  is the same figure with other folders.
+- **Impact:** The normal shown is the one in the anomaly file name (e.g. 2001U2021).
+  Colour bars are now placed in inches (gap and thickness of an 80 mm map), so narrow
+  panels get the same bar as wide ones. First three-map run: AET May 2024 (normal
+  40.8 mm/month vs 29.8 observed). Annual AET 2024 tested: 77.3 vs normal 70.5, z +1.5.
+
+## 2026-12-01 — Colour-bar tips
+- **Decision:** Every colour-bar end is a sharp tip, except where the limit sits at the
+  variable's theoretical bound (`lower_bound` / `upper_bound`: 0 for AET, PET, rain,
+  soil moisture; soil moisture ≤ 1; NDVI −1…1; relative anomaly ≥ −100 %). Replaces
+  "tip only where data exceed the limit".
+- **Why:** Author's rule: a flat end means nothing can lie beyond it.
+- **Impact:** With auto percentile limits all current bars have two tips; a flat end
+  appears when a limit is set at a bound (e.g. `vmin = 0` for rain).
+
+## 2026-12-01 — Colour-map clipping
+- **Decision:** Any style table takes `cmap_range = [start, end]` (fractions 0–1) to keep
+  only part of a colour map (applied before `reverse`). Trial on the three-map AET:
+  `gist_earth_r` with [0.1, 1.0] (low tip not white).
+- **Why:** Author's request: trim unwanted ends of a colour map.
+- **Impact:** Default [0, 1] leaves other figures unchanged. With end 1.0 the gist_earth_r
+  top is pure black (spec rejects black ends; [0.1, 0.9] stops at navy).
+
+## 2026-12-01 — gist_earth_r for all value maps
+- **Decision:** Every value and normal map (AET, PET, soil moisture, NDVI, view_map) uses
+  `gist_earth_r` with `cmap_range = [0.1, 1.0]`; it is the template default. Anomaly maps
+  keep the `anomaly` scale. Replaces YlGnBu (and YlGn for NDVI).
+- **Why:** Author approved the three-map experiment: earth-tone ramp, light = low, no
+  white tip.
+- **Impact:** The top end is black (author accepted; spec would cut at 0.9).
+
+## 2026-12-01 — CHIRPS rain and SPI-1 (two maps)
+- **Decision:** `month_anomaly.py` handles products outside the NASA layout through
+  `[product] files` patterns (relative to root, with {period}); new anomaly kind `SPI`
+  (unitless, ±3 like Z; name and statistic from `anomaly_name` / `anomaly_statistic`).
+  Scale "auto" also reads the band tag `SCALE_FACTOR` (stored = physical x factor:
+  CHIRPS SPI x 1000). The boundary key gets a white backing (alpha 0.85, no frame line)
+  only when data lie under it (CHIRPS covers the ocean).
+- **Why:** Author's request: CHIRPS monthly rain with SPI-1; CHIRPS has no normals, so
+  two maps only (three maps raise an error).
+- **Impact:** May 2024 over the region: rain 192 mm (cells 23–452), SPI-1 +1.7 (CHC SPI,
+  6-pentad accumulation). Open question: the warehouse download config points to
+  CHIRP-v3.0 (satellite-only, no stations) at least for 2010–2019; confirm which
+  product the monthly files are before citing "CHIRPS".
+
+## 2026-12-01 — Incremental rebuild
+- **Decision:** `rebuild_all.py` rebuilds only runs whose fingerprint changed (content
+  hash of config + script + local modules it imports) or whose figure files are missing;
+  `--only`, `--force` (clean full rebuild), `--jobs N` (parallel). State in
+  `outputs/.rebuild_state.json`.
+- **Why:** Author's request: no waiting on every figure while iterating on one.
+- **Impact:** Editing one config rebuilds one figure (~10 s); editing `view_map.py` or
+  `figstyle.py` still rebuilds all. Full rebuild with 4 jobs: 28 s (was 78 s serial).
+  Warehouse data changes are not tracked: use `--force`.
+
+## 2026-12-01 — Veil outside the region (default on)
+- **Decision:** Every map veils everything outside the study region (`[view] veil = true`,
+  `veil_alpha` default 0.75, `veil_color` white); the region line turns to `color_veil`.
+  Was off by default (spec value 0.9).
+- **Why:** Author's request: focus attention on the region.
+- **Impact:** Alpha under iteration on the CHIRPS figure; other figures are stale until
+  the next rebuild (all configs now have veil = true).
+
+## 2026-12-01 — Source in panel titles; veil alpha kept
+- **Decision:** Panel titles name the source: `[product] source_short` ("MODIS", "SMAP",
+  "CHIRPS") → "Precipitation (CHIRPS), May 2024", "SPI-1 (CHIRPS), May 2024",
+  "Z-score anomaly (MODIS) vs 2001–2021 normal". view_map titles carry it in the config
+  text. Veil alpha 0.75 confirmed by the author.
+- **Why:** Author's request.
+- **Impact:** All figures rebuilt. The three-map normal title ("AET (MODIS), normal May
+  2001–2021") just fits its 53 mm panel; longer names need a shorter `short_name`.
+
+## 2026-12-01 — ISO dates in titles
+- **Decision:** `[figure] date_format = "iso"` (default): titles and details show
+  "2024-05" (year: "2024"); the normal reads "2001–2021 (05)". "long" keeps "May 2024".
+- **Why:** Author's request: sortable dates that suit frame-by-frame animations (GIFs).
+- **Impact:** All month_anomaly configs set "iso"; view_map title text changed to
+  "2024-01". All figures rebuilt.
+
+## 2026-12-01 — Area alias in output names
+- **Decision:** `[view] aoi_alias` (required; letters, digits, '-') is a suffix of every
+  output name, before `_clean`: `..._vs_ANM-Z_RS.jpg`, `..._vs_ANM-Z_RS_clean.jpg`.
+  Current runs use "RS" (Rio Grande do Sul).
+- **Why:** Author noticed that runs for another region or bbox would overwrite figures.
+- **Impact:** A config without the alias stops with a message. Outputs cleaned and fully
+  rebuilt (`--force`), so no un-tagged files remain.
+
+## 2026-12-01 — Second area: Ecuador (EC), NDVI
+- **Decision:** New run `month_anomaly_ndvi_ec.local.toml`: NDVI 1 km 2024-05 over
+  mainland Ecuador (Natural Earth provinces except Galápagos, which would stretch the
+  frame ~1,000 km into the Pacific), Albers centred on Ecuador (lon_0 −78.1), home
+  country ECU, places Quito and Guayaquil, alias "EC".
+- **Why:** Author's request; first use of `aoi_alias` for a second area.
+- **Impact:** May 2024: region NDVI 0.79, z +0.05 (near normal); only 77 % of the region
+  has data (cloud gaps on the coast and the eastern Andes slope).
+
+## 2026-12-01 — Redraw bug fixed; normals grid; NDVI colour clip
+- **Decision:** (1) Figures no longer redraw while being built (`no_redraws`): geopandas
+  `.plot()` calls `canvas.draw_idle()`, which on Agg redrew the whole figure for every
+  layer, quadratic in the number of maps. (2) New `normals_grid.py`: 12 monthly normals
+  as 2 x 6 mini-maps ("01 | Jan" titles, "μ = 0.64" region mean, one shared scale and a
+  bar of the usual size, 56 mm). Prototype: NDVI 1 km, RS. (3) NDVI colour maps use
+  `cmap_range = [0.1, 0.75]` (top is aqua green, not deep blue).
+- **Why:** The grid took 296 s; author's iterations on the prototype.
+- **Impact:** Grid 296 s → 15 s; every other figure ~2x faster (3–6 s). NDVI RS normals:
+  μ from 0.59 (Nov) to 0.73 (Feb).
+
+## 2026-12-01 — Source only on shipped products' titles
+- **Decision:** Anomaly titles name the source only for indices shipped by the provider
+  (`SPI`, flagged `shipped`): "SPI-1 (CHIRPS), 2024-05". Anomalies computed in the
+  warehouse (Z, A, R) do not: "Z-score anomaly vs 2001–2021 normal". Value and normal
+  titles keep the source.
+- **Why:** Author's rule: a source in the title means the provider shipped that product.
+- **Impact:** All month_anomaly figures rebuilt.

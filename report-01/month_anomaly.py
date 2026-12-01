@@ -1,14 +1,21 @@
 """
 month_anomaly.py
 ----------------
-Two maps of one product for one month, side by side (double column, layout A1):
+Maps of one product for one period, side by side (double column):
 
-    a   the monthly value          b   its anomaly (default: z-score)
+    panels = ["value", "anomaly"]             a  value     b  anomaly        (default)
+    panels = ["value", "normal", "anomaly"]   a  value     b  normal     c  anomaly
 
-Files are found in the warehouse product folder by month:
-``<root>/MONTHLY/*_<YYYY-MM>.tif`` and ``<root>/MONTHLY_ANOMALY-<K>/*_<YYYY-MM>.tif``.
+The period is a month ("2024-05") or a year ("2024"); files come from the matching
+warehouse folders of the product:
 
-Anomaly kinds (checked against the monthly normals):
+    month   MONTHLY/*_<YYYY-MM>.tif   MONTHLY_NORMALS/*_MEAN-<MM>_*_<P>.tif   MONTHLY_ANOMALY-<K>/*_<YYYY-MM>.tif
+    year    ANNUAL/*_MEAN_*_<YYYY>.tif ANNUAL_NORMALS/*_MEAN_*_<P>.tif        ANNUAL_ANOMALY-<K>/*_<YYYY>.tif
+
+<P> is the normal period of the anomaly file (e.g. 2001U2021), so the normal shown
+is the one the anomaly was computed against. Value and normal share one colour scale.
+
+Anomaly kinds (checked against the normals):
     Z = (x - mean) / std          (z-score, no unit)
     A = x - mean                  (product unit)
     R = 100 (x - mean) / mean     (%)
@@ -27,39 +34,106 @@ import shutil
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 import figstyle as fs
-from view_map import BELOW_DETAILS_IN, draw_map_panel, load_config, load_map_context, log_values, output_dir, \
+from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, no_redraws, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
     "Z": {"title": "Z-score anomaly", "label": "z-score", "unit": None,
-          "statistic": "z-score, (x − mean) / std"},
+          "statistic": "z-score, (x − mean) / std", "short": "z = (x − mean) / std"},
     "A": {"title": "Anomaly", "label": "anomaly", "unit": "product",
-          "statistic": "absolute anomaly, x − mean"},
+          "statistic": "absolute anomaly, x − mean", "short": "x − mean"},
     "R": {"title": "Relative anomaly", "label": "relative anomaly", "unit": "%",
-          "statistic": "relative anomaly, 100 (x − mean) / mean"},
+          "statistic": "relative anomaly, 100 (x − mean) / mean", "short": "100 (x − mean) / mean"},
+    # standardized indices delivered by the data provider (e.g. CHIRPS SPI); title and
+    # statistic usually set in the config (anomaly_name, anomaly_statistic)
+    "SPI": {"title": "SPI", "label": "SPI", "unit": None,
+            "statistic": "standardized precipitation index", "short": "SPI",
+            "shipped": True},  # delivered by the data provider: its title names the source
 }
+STANDARDIZED = ("Z", "SPI")  # unitless, read on a fixed ±3 scale
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
+# three-panel layout (inches): edge margins and gap between maps, as in layout A1
+EDGE_IN, GAP_IN, TITLE_IN = 0.1, 0.12, 0.2
+BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN = 0.72, 0.5
 
 
-def find_one(folder, month):
-    """The single GeoTIFF in folder whose name ends with _<month>.tif."""
-    hits = sorted(Path(folder).glob(f"*_{month}.tif"))
+def find_one(folder, pattern):
+    """The single GeoTIFF in folder matching pattern."""
+    hits = sorted(Path(folder).glob(pattern))
     if len(hits) != 1:
-        raise FileNotFoundError(f"Expected one file for {month} in {folder}, found {len(hits)}.")
+        raise FileNotFoundError(f"Expected one file {pattern} in {folder}, found {len(hits)}.")
     return hits[0]
 
 
-def normal_period(path):
-    """'2001–2021' from a name like ..._ANM-Z-2001U2021_..."""
-    m = re.search(r"ANM-[AZR]-(\d{4})U(\d{4})", Path(path).name)
-    return f"{m.group(1)}–{m.group(2)}" if m else "unknown"
+def resolve_patterns(root, period, files):
+    """
+    Value, normal and anomaly files from explicit patterns (relative to root, with
+    {period}; normal optional), for products outside the NASA folder layout.
+    """
+    root = Path(root)
+
+    def one(key):
+        if not files.get(key):
+            return None
+        pat = root / files[key].format(period=period)
+        return find_one(pat.parent, pat.name)
+
+    when = period
+    if re.fullmatch(r"\d{4}-\d{2}", period):
+        year, mm = period.split("-")
+        when = f"{MONTHS[int(mm) - 1]} {year}"
+    return one("value"), one("normal"), one("anomaly"), when, when.split(" ")[0] if " " in when else ""
+
+
+def resolve_files(root, period, kind):
+    """
+    Value, normal and anomaly files for a month ("YYYY-MM") or a year ("YYYY"), plus
+    labels: when ("May 2024" / "2024"), base ("May" / "" for the normal's season).
+    """
+    root = Path(root)
+    if re.fullmatch(r"\d{4}-\d{2}", period):
+        year, mm = period.split("-")
+        anomaly = find_one(root / f"MONTHLY_ANOMALY-{kind}", f"*_{period}.tif")
+        p = normal_token(anomaly)
+        value = find_one(root / "MONTHLY", f"*_{period}.tif")
+        normal = find_one(root / "MONTHLY_NORMALS", f"*_MEAN-{mm}_*_{p}.tif")
+        month = MONTHS[int(mm) - 1]
+        return value, normal, anomaly, f"{month} {year}", month
+    if re.fullmatch(r"\d{4}", period):
+        anomaly = find_one(root / f"ANNUAL_ANOMALY-{kind}", f"*_{period}.tif")
+        p = normal_token(anomaly)
+        value = find_one(root / "ANNUAL", f"*_MEAN_*_{period}.tif")  # ANNUAL also holds STD
+        normal = find_one(root / "ANNUAL_NORMALS", f"*_MEAN_*_{p}.tif")
+        return value, normal, anomaly, period, ""
+    raise ValueError(f"period must be 'YYYY-MM' or 'YYYY', got {period!r}")
+
+
+def normal_token(path):
+    """'2001U2021' from a name like ..._ANM-Z-2001U2021_..."""
+    m = re.search(r"ANM-[AZR]-(\d{4}U\d{4})", Path(path).name)
+    if not m:
+        raise ValueError(f"No normal period in {Path(path).name}")
+    return m.group(1)
+
+
+def fig_three_maps(details):
+    """Double column, three square maps edge to edge (EDGE_IN margins, GAP_IN apart)."""
+    width = fs.WIDTH_DOUBLE_MM * fs.MM
+    w = (width - 2 * EDGE_IN - 2 * GAP_IN) / 3
+    below = BELOW_DETAILS_3_IN if details else BELOW_CLEAN_3_IN
+    height = TITLE_IN + w + below
+    fig = plt.figure(figsize=(width, height))
+    axes = [fig.add_axes([(EDGE_IN + k * (w + GAP_IN)) / width, below / height, w / width, w / height])
+            for k in range(3)]
+    return fig, axes
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Monthly map and its anomaly, side by side.")
+    parser = argparse.ArgumentParser(description="Value, normal and anomaly maps of one period.")
     parser.add_argument("--config", required=True, help="TOML config file")
     parser.add_argument("--svg", action="store_true", help="also export SVG")
     args = parser.parse_args()
@@ -67,68 +141,127 @@ def main():
     cfg = load_config(args.config)
     use_style(cfg.get("page", {}))
     prod = cfg["product"]
-    month, kind = prod["month"], prod.get("anomaly", "Z").upper()
+    period = str(prod.get("period") or prod["month"])  # `month` kept for older configs
+    kind = prod.get("anomaly", "Z").upper()
     if kind not in ANOMALY:
         raise ValueError(f"anomaly must be one of {list(ANOMALY)}, got {kind!r}")
     spec = ANOMALY[kind]
-    root = Path(prod["root"])
-    path_month = find_one(root / "MONTHLY", month)
-    path_anom = find_one(root / f"MONTHLY_ANOMALY-{kind}", month)
-    year, mm = month.split("-")
-    when = f"{MONTHS[int(mm) - 1]} {year}"
-    period = normal_period(path_anom)
-    unit = prod.get("unit", "")
+    show = cfg.get("figure", {}).get("panels", ["value", "anomaly"])
+    if show not in (["value", "anomaly"], ["value", "normal", "anomaly"]):
+        raise ValueError(f"panels must be [value, anomaly] or [value, normal, anomaly], got {show}")
+    three = len(show) == 3
+
+    if prod.get("files"):  # explicit patterns (e.g. CHIRPS)
+        path_v, path_n, path_a, when, season = resolve_patterns(prod["root"], period, prod["files"])
+    else:
+        path_v, path_n, path_a, when, season = resolve_files(prod["root"], period, kind)
+    if three and path_n is None:
+        raise ValueError("Three maps need a normal; this product has none (use two panels).")
+    try:
+        span = normal_token(path_a).replace("U", "–")
+    except ValueError:  # provider index without a normal period in its name
+        span = prod.get("normal_period", "")
+    if cfg.get("figure", {}).get("date_format", "iso") == "iso":
+        # "2024-05" / "2024": sortable, fits frame-by-frame animations
+        when = period
+        season = period.split("-")[1] if "-" in period else ""
+        normal_label = f"{span} ({season})" if season else span  # "2001–2021 (05)"
+    else:  # "long": "May 2024", "May 2001–2021"
+        normal_label = f"{season} {span}".strip()
+    if prod.get("anomaly_name"):  # e.g. "SPI-1"
+        spec = dict(spec, title=prod["anomaly_name"], label=prod["anomaly_name"])
+    if prod.get("anomaly_statistic"):
+        spec = dict(spec, statistic=prod["anomaly_statistic"], short=prod["anomaly_statistic"])
+    unit, name = prod.get("unit", ""), prod["name"]
+    short = prod.get("short_name") or name
+    src = f" ({prod['source_short']})" if prod.get("source_short") else ""  # e.g. " (CHIRPS)"
+    # anomalies computed in the warehouse (Z, A, R) are ours, not the provider's: no source
+    # in their title; indices shipped by the provider (SPI) keep it
+    src_a = src if spec.get("shipped") else ""
 
     ctx = load_map_context(cfg)
     crs, _, extent, _ = ctx
     view = cfg.get("view", {})
     grid = (view.get("aggregate", 1), view.get("max_cells", 4_000_000))
-    data_m, info_m = read_source({"path": str(path_month)}, crs, extent, *grid)
-    data_a, info_a = read_source({"path": str(path_anom)}, crs, extent, *grid)
+    data = {"value": read_source({"path": str(path_v)}, crs, extent, *grid),
+            "anomaly": read_source({"path": str(path_a)}, crs, extent, *grid)}
+    if three:
+        data["normal"] = read_source({"path": str(path_n)}, crs, extent, *grid)
+
+    # value and normal share one colour scale (unless set in the config)
+    vstyle = dict(cfg.get("month_style", {}))
+    for key in ("lower_bound", "upper_bound"):  # theoretical range of the product
+        if key in prod:
+            vstyle.setdefault(key, prod[key])
+    if three and "vmin" not in vstyle and "vmax" not in vstyle and vstyle.get("cmap") != "qml":
+        both = np.concatenate([data["value"][0].compressed(), data["normal"][0].compressed()])
+        lo, hi = vstyle.get("auto_percentiles", [2, 98])
+        vstyle["vmin"], vstyle["vmax"] = (float(v) for v in np.percentile(both, [lo, hi]))
 
     # anomaly colours: diverging, blue = positive, red = negative (all products), symmetric
     acfg = dict(cfg.get("anomaly_style", {}))
     acfg.setdefault("cmap", "anomaly")
     acfg["symmetric"] = True
-    # limits: explicit vmin/vmax win; else ±limit; z-scores default to ±3 so months compare
-    limit = acfg.pop("limit", 3.0 if kind == "Z" else None)
+    # limits: explicit vmin/vmax win; else ±limit; z-scores default to ±3 so periods compare
+    limit = acfg.pop("limit", 3.0 if kind in STANDARDIZED else None)
     if limit and "vmin" not in acfg and "vmax" not in acfg:
         acfg["vmin"], acfg["vmax"] = -float(limit), float(limit)
-    if kind == "Z" and (acfg.get("vmin"), acfg.get("vmax")) == (-3.0, 3.0):
+    if kind == "R":  # a relative anomaly cannot fall below -100 %
+        acfg.setdefault("lower_bound", -100.0)
+    if kind in STANDARDIZED and (acfg.get("vmin"), acfg.get("vmax")) == (-3.0, 3.0):
         acfg.setdefault("ticks", [-3, -2, -1, 0, 1, 2, 3])  # z bar reads -3 to +3
 
     a_unit = unit if spec["unit"] == "product" else spec["unit"]
-    source = prod.get("source", "")
-    panels = [
-        {"style": cfg.get("month_style", {}), "path": str(path_month), "letter": "a",
-         "title": f"{prod['name']}, {when}",
-         "colorbar_title": f"{prod['name']} ({unit})" if unit else prod["name"],
-         "details": {"source": source, "statistic": prod.get("statistic", "monthly value"),
-                     "period": when},
-         "key": True},
-        {"style": acfg, "path": str(path_anom), "letter": "b",
-         "title": f"{spec['title']} vs {period} normal",
-         "colorbar_title": f"{spec['label'].capitalize()}" + (f" ({a_unit})" if a_unit else ""),
-         "details": {"source": source, "statistic": spec["statistic"],
-                     "period": f"{when}; normal {period} ({MONTHS[int(mm) - 1]})"},
-         "key": False},  # one key per figure: same lines in both maps
-    ]
-    for p in panels:  # optional title overrides from the config
-        override = cfg.get("titles", {}).get(p["letter"])
+    source, statistic = prod.get("source", ""), prod.get("statistic", "monthly value")
+    v_bar = f"{name} ({unit})" if unit else name
+    a_bar = spec["label"][:1].upper() + spec["label"][1:] + (f" ({a_unit})" if a_unit else "")
+    if three:  # narrow panels: short titles, compact details
+        panels = {
+            "value": {"style": vstyle, "path": str(path_v), "title": f"{short}{src}, {when}",
+                      "colorbar_title": v_bar, "key": True,
+                      "info_lines": [f"{source}, {statistic}"]},
+            "normal": {"style": vstyle, "path": str(path_n), "title": f"{short}{src}, normal {normal_label}",
+                       "colorbar_title": v_bar, "key": False,
+                       "info_lines": [f"Mean of {normal_label}"]},
+            "anomaly": {"style": acfg, "path": str(path_a), "title": f"{spec['title']}{src_a}",
+                        "colorbar_title": a_bar, "key": False,
+                        "info_lines": [f"{spec['short']}, normal {normal_label}"]},
+        }
+    else:
+        panels = {
+            "value": {"style": vstyle, "path": str(path_v), "title": f"{name}{src}, {when}",
+                      "colorbar_title": v_bar, "key": True,
+                      "details": {"source": source, "statistic": statistic, "period": when}},
+            "anomaly": {"style": acfg, "path": str(path_a),
+                        "title": f"{spec['title']}{src_a} vs {span} normal" if span else f"{spec['title']}{src_a}, {when}",
+                        "colorbar_title": a_bar, "key": False,  # one key per figure
+                        "details": {"source": prod.get("anomaly_source", source),
+                                    "statistic": spec["statistic"],
+                                    "period": f"{when}; normal {normal_label}" if span else when}},
+        }
+    order = [panels[k] for k in show]
+    for letter, p in zip("abc", order):
+        p["letter"] = letter
+        override = cfg.get("titles", {}).get(letter)  # optional title overrides
         if override:
             p["title"] = override
 
     out_dir = output_dir(cfg)
-    name = cfg.get("output", {}).get("name") or f"{path_month.stem}_vs_ANM-{kind}"
+    tag = "_vs_normal_ANM-" if three else "_vs_ANM-"
+    out_name = (cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}") + aoi_suffix(cfg)
     for details in (True, False):
-        fig, axes = fs.fig_two_maps(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
-        for ax, data, info, panel in zip(axes, (data_m, data_a), (info_m, info_a), panels):
-            draw_map_panel(ax, cfg, ctx, data, info, panel, details)
-        print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
+        if three:
+            fig, axes = fig_three_maps(details)
+        else:
+            fig, axes = fs.fig_two_maps(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
+        no_redraws(fig)
+        for ax, key, panel in zip(axes, show, order):
+            draw_map_panel(ax, cfg, ctx, *data[key], panel, details)
+        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
         plt.close(fig)
-    shutil.copyfile(cfg["_config_path"], out_dir / f"{name}.config.toml")
-    log_values("month", data_m, info_m, panels[0].get("_stats"))
-    log_values(f"anomaly-{kind}", data_a, info_a, panels[1].get("_stats"))
+    shutil.copyfile(cfg["_config_path"], out_dir / f"{out_name}.config.toml")
+    for key, panel in zip(show, order):
+        log_values(key if key != "anomaly" else f"anomaly-{kind}", *data[key], panel.get("_stats"))
 
 
 if __name__ == "__main__":

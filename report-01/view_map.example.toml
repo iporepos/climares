@@ -32,6 +32,9 @@ scale = "auto"
 
 # ---------------------------------------------------------------------
 [view]
+# Short name of the area shown (region or bbox): suffix of every output file name,
+# so runs for different areas never overwrite each other (letters, digits, '-')
+aoi_alias = "RS"
 # Map projection (equal-area). South America Albers:
 crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
 # Western Europe: "EPSG:3035"
@@ -49,8 +52,11 @@ aggregate = 1
 max_cells = 4000000
 # Graticule tick step (degrees)
 graticule_step = 2
-# White veil (alpha 0.9) over everything outside the region
-veil = false
+# Veil over everything outside the study region, to focus attention on it (default on;
+# the region line turns to its darker `color_veil`). Opacity 0-1 and colour.
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
 
 # ---------------------------------------------------------------------
 [style]
@@ -59,7 +65,7 @@ veil = false
 # anomalies), "diverging_up_adverse" (high = red), "diverging_down_adverse"
 # (low = red), "plasma_cut", "squeezed", "ordinal_blue",
 # or any matplotlib name ("YlGnBu", "Blues" ...)
-cmap = "YlGnBu"
+cmap = "gist_earth_r"
 # Optional explicit QML file (cmap = "qml")
 # qml = "{warehouse}/.../style.qml"
 # Colour-bar range (min, max) in physical units; omit for QML range or auto percentiles
@@ -69,10 +75,16 @@ cmap = "YlGnBu"
 # ticks = [0, 50, 100, 150, 200]
 # Region mean: triangle on the colour bar, value as a tick label (1 decimal)
 region_mean = true
+# Theoretical range of the variable: a colour-bar end at a bound is flat;
+# every other end is a sharp tip. Omit a bound if there is none.
+lower_bound = 0
 auto_percentiles = [2, 98]
 # Symmetric limits at the 95th percentile of |values|, signed ticks (anomalies)
 symmetric = false
 reverse = false
+# Clip the colour map: keep only [start, end] of it (fractions 0-1), e.g. [0.1, 1.0]
+# drops its first 10 % (applied before `reverse`)
+cmap_range = [0.1, 1.0]
 
 [colorbar]
 # Title above the bar, in plain words with the unit
@@ -82,13 +94,13 @@ title = "Actual evapotranspiration (mm/month)"
 [figure]
 # Panel letter ("" for a one-panel figure) and a short title (~40 characters)
 letter = ""
-title = "Evapotranspiration, January 2024"
+title = "Evapotranspiration (MODIS), 2024-01"
 
 # Details text (details version only); grid, n and file name are added
 [details]
 source = "NASA MODIS MOD16A2 (V100)"
 statistic = "monthly total"
-period = "January 2024"
+period = "2024-01"
 
 # ---------------------------------------------------------------------
 [basemap]
