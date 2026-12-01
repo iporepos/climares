@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import figstyle as fs
-from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, no_redraws, load_config, load_map_context, log_values, output_dir, \
+from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, get_lang, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
@@ -136,10 +136,11 @@ def main():
     parser = argparse.ArgumentParser(description="Value, normal and anomaly maps of one period.")
     parser.add_argument("--config", required=True, help="TOML config file")
     parser.add_argument("--svg", action="store_true", help="also export SVG")
+    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    use_style(cfg.get("page", {}))
+    use_style(cfg.get("page", {}), get_lang(args, cfg))
     prod = cfg["product"]
     period = str(prod.get("period") or prod["month"])  # `month` kept for older configs
     kind = prod.get("anomaly", "Z").upper()
@@ -166,14 +167,19 @@ def main():
         when = period
         season = period.split("-")[1] if "-" in period else ""
         normal_label = f"{span} ({season})" if season else span  # "2001–2021 (05)"
-    else:  # "long": "May 2024", "May 2001–2021"
+    else:  # "long": "May 2024" / "maio 2024", "May 2001–2021"
+        if "-" in period:
+            month_name = t("months_long")[int(period.split("-")[1]) - 1]
+            when, season = f"{month_name} {period[:4]}", month_name
         normal_label = f"{season} {span}".strip()
+    # anomaly title and colour-bar label in the figure's language
+    spec = dict(spec, title=t(f"anomaly_{kind}"), label=t(f"anomaly_{kind}_label"))
     if prod.get("anomaly_name"):  # e.g. "SPI-1"
-        spec = dict(spec, title=prod["anomaly_name"], label=prod["anomaly_name"])
+        spec = dict(spec, title=tr(prod["anomaly_name"]), label=tr(prod["anomaly_name"]))
     if prod.get("anomaly_statistic"):
         spec = dict(spec, statistic=prod["anomaly_statistic"], short=prod["anomaly_statistic"])
-    unit, name = prod.get("unit", ""), prod["name"]
-    short = prod.get("short_name") or name
+    unit, name = tr(prod.get("unit", "")), tr(prod["name"])
+    short = tr(prod.get("short_name")) or name
     src = f" ({prod['source_short']})" if prod.get("source_short") else ""  # e.g. " (CHIRPS)"
     # anomalies computed in the warehouse (Z, A, R) are ours, not the provider's: no source
     # in their title; indices shipped by the provider (SPI) keep it
@@ -214,26 +220,27 @@ def main():
     a_unit = unit if spec["unit"] == "product" else spec["unit"]
     source, statistic = prod.get("source", ""), prod.get("statistic", "monthly value")
     v_bar = f"{name} ({unit})" if unit else name
-    a_bar = spec["label"][:1].upper() + spec["label"][1:] + (f" ({a_unit})" if a_unit else "")
+    a_bar = spec["label"] + (f" ({a_unit})" if a_unit else "")
     if three:  # narrow panels: short titles, compact details
         panels = {
-            "value": {"style": vstyle, "path": str(path_v), "title": f"{short}{src}, {when}",
+            "value": {"style": vstyle, "path": str(path_v), "title": t("title_value", name=short, src=src, when=when),
                       "colorbar_title": v_bar, "key": True,
                       "info_lines": [f"{source}, {statistic}"]},
-            "normal": {"style": vstyle, "path": str(path_n), "title": f"{short}{src}, normal {normal_label}",
+            "normal": {"style": vstyle, "path": str(path_n), "title": t("title_normal", name=short, src=src, normal=normal_label),
                        "colorbar_title": v_bar, "key": False,
                        "info_lines": [f"Mean of {normal_label}"]},
-            "anomaly": {"style": acfg, "path": str(path_a), "title": f"{spec['title']}{src_a}",
+            "anomaly": {"style": acfg, "path": str(path_a), "title": spec["title"] + src_a,
                         "colorbar_title": a_bar, "key": False,
                         "info_lines": [f"{spec['short']}, normal {normal_label}"]},
         }
     else:
         panels = {
-            "value": {"style": vstyle, "path": str(path_v), "title": f"{name}{src}, {when}",
+            "value": {"style": vstyle, "path": str(path_v), "title": t("title_value", name=name, src=src, when=when),
                       "colorbar_title": v_bar, "key": True,
                       "details": {"source": source, "statistic": statistic, "period": when}},
             "anomaly": {"style": acfg, "path": str(path_a),
-                        "title": f"{spec['title']}{src_a} vs {span} normal" if span else f"{spec['title']}{src_a}, {when}",
+                        "title": t("title_anomaly_vs", anomaly=spec["title"], src=src_a, span=span) if span
+                        else t("title_anomaly_when", anomaly=spec["title"], src=src_a, when=when),
                         "colorbar_title": a_bar, "key": False,  # one key per figure
                         "details": {"source": prod.get("anomaly_source", source),
                                     "statistic": spec["statistic"],
@@ -242,13 +249,13 @@ def main():
     order = [panels[k] for k in show]
     for letter, p in zip("abc", order):
         p["letter"] = letter
-        override = cfg.get("titles", {}).get(letter)  # optional title overrides
+        override = tr(cfg.get("titles", {}).get(letter))  # optional title overrides
         if override:
             p["title"] = override
 
     out_dir = output_dir(cfg)
     tag = "_vs_normal_ANM-" if three else "_vs_ANM-"
-    out_name = (cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}") + aoi_suffix(cfg)
+    out_name = (cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}") + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
         if three:
             fig, axes = fig_three_maps(details)

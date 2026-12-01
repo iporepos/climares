@@ -1,0 +1,73 @@
+# =====================================================================
+# i18n.toml — fixed figure texts in each language (report-01)
+# Used by view_map.py, month_anomaly.py and normals_grid.py with --lang (or [figure] lang).
+# English is the default; other languages write files with the suffix _<lang> (e.g. _pt).
+# Product texts (names, units, area names) are translated in each config instead:
+#   name = { en = "Precipitation", pt = "Precipitação" }
+# The details text (details version only) stays in English.
+# Number format: decimal separator per language; graticule hemisphere letters.
+# =====================================================================
+
+[en]
+decimal = "."
+west = "W"
+east = "E"
+south = "S"
+north = "N"
+months_short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+months_long = ["January", "February", "March", "April", "May", "June", "July", "August",
+               "September", "October", "November", "December"]
+# boundary key
+study_region = "Study region"
+country = "Country"
+# anomaly kinds: panel title / colour-bar label
+anomaly_Z = "Z-score anomaly"
+anomaly_Z_label = "Z-score"
+anomaly_A = "Anomaly"
+anomaly_A_label = "Anomaly"
+anomaly_R = "Relative anomaly"
+anomaly_R_label = "Relative anomaly"
+anomaly_SPI = "SPI"
+anomaly_SPI_label = "SPI"
+# title patterns ({...} filled by the scripts)
+title_value = "{name}{src}, {when}"
+title_anomaly_vs = "{anomaly}{src} vs {span} normal"
+title_anomaly_when = "{anomaly}{src}, {when}"
+title_normal = "{name}{src}, normal {normal}"
+# normals figure
+seasonal_normals = "{name}{src} Seasonal Normals"
+monthly_normal = "monthly normal {span}"
+normals_series = "Normal's series"
+normals_histogram = "Normal's histogram"
+month = "Month"
+frequency = "Frequency (%)"
+
+[pt]
+decimal = ","
+west = "O"
+east = "L"
+south = "S"
+north = "N"
+months_short = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+months_long = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+               "setembro", "outubro", "novembro", "dezembro"]
+study_region = "Região de estudo"
+country = "País"
+anomaly_Z = "Anomalia (escore-z)"
+anomaly_Z_label = "Escore-z"
+anomaly_A = "Anomalia"
+anomaly_A_label = "Anomalia"
+anomaly_R = "Anomalia relativa"
+anomaly_R_label = "Anomalia relativa"
+anomaly_SPI = "SPI"
+anomaly_SPI_label = "SPI"
+title_value = "{name}{src}, {when}"
+title_anomaly_vs = "{anomaly}{src} vs normal {span}"
+title_anomaly_when = "{anomaly}{src}, {when}"
+title_normal = "{name}{src}, normal {normal}"
+seasonal_normals = "Normais sazonais de {name}{src}"
+monthly_normal = "normal mensal {span}"
+normals_series = "Série da normal"
+normals_histogram = "Histograma da normal"
+month = "Mês"
+frequency = "Frequência (%)"

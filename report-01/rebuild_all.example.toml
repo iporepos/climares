@@ -5,6 +5,10 @@
 # Rebuilds the listed figures whose config or code changed (see rebuild_all.py).
 # =====================================================================
 
+# Languages built for every run (i18n.toml): "en" (no suffix), "pt" (files end in _pt).
+# A run can override it with its own `langs`.
+langs = ["en", "pt"]
+
 # Runs in parallel (overridden by --jobs). Each run uses ~1 CPU and a few hundred MB.
 jobs = 1
 

@@ -5,6 +5,9 @@
 # Any string may use {warehouse}, replaced by [paths].warehouse.
 # Style follows the house figure spec (FIGURES.md / figstyle.py).
 # =====================================================================
+# Texts shown in figures (names, units, titles, area names) can be translated:
+#   name = { en = "Precipitation", pt = "Precipitação" }   (a plain string = all languages)
+# Language: --lang pt, or `lang` under [figure]; fixed texts are in i18n.toml.
 
 [paths]
 # Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
@@ -35,6 +38,8 @@ scale = "auto"
 # Short name of the area shown (region or bbox): suffix of every output file name,
 # so runs for different areas never overwrite each other (letters, digits, '-')
 aoi_alias = "RS"
+# Readable name of the area (region or bbox), used in titles
+aoi_name = "Rio Grande do Sul"
 # Map projection (equal-area). South America Albers:
 crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
 # Western Europe: "EPSG:3035"
@@ -88,13 +93,13 @@ cmap_range = [0.1, 1.0]
 
 [colorbar]
 # Title above the bar, in plain words with the unit
-title = "Actual evapotranspiration (mm/month)"
+title = { en = "Actual evapotranspiration (mm/month)", pt = "Evapotranspiração real (mm/mês)" }
 
 # ---------------------------------------------------------------------
 [figure]
 # Panel letter ("" for a one-panel figure) and a short title (~40 characters)
 letter = ""
-title = "Evapotranspiration (MODIS), 2024-01"
+title = { en = "Evapotranspiration (MODIS), 2024-01", pt = "Evapotranspiração (MODIS), 2024-01" }
 
 # Details text (details version only); grid, n and file name are added
 [details]

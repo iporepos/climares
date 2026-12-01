@@ -268,3 +268,65 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   titles keep the source.
 - **Why:** Author's rule: a source in the title means the provider shipped that product.
 - **Impact:** All month_anomaly figures rebuilt.
+
+## 2026-12-01 — Normals figure with seasonal series; local cache
+- **Decision:** `normals_grid.py` adds panel b (below the maps, left, 4 maps wide): the
+  region mean of every monthly file as one grey line per year, and the normal as the
+  highlighted line with markers in the map colours (the maps' μ, so it matches them
+  exactly). Colour bar and details move to the right column. The per-file region
+  statistics (area-weighted mean; cell min, max, p10/p50/p90; n; coverage) are cached in
+  `report-01/cache/<product>_series_<alias>.csv` with a `.meta.json` fingerprint
+  (product, region, projection, grid). `rebuild = "auto"` recomputes on fingerprint
+  change and otherwise only adds new or changed months; "always"; "never" uses a
+  supplied table (columns documented in the template).
+- **Why:** Author's request; first step of the cache strategy for heavy data.
+- **Impact:** NDVI RS: 311 months computed in 22 s once; later runs 14 s. The series'
+  2001–2021 monthly means sit ~0.007 above μ (gaps weigh differently: per-cell temporal
+  mean vs per-month spatial mean). CSV by default (no pyarrow installed).
+
+## 2026-12-01 — Normals figure: crop-safe layout
+- **Decision:** Top to bottom: "a" title | maps | colour bar right under the maps | "b"
+  title (aligned with "a" at the figure's left edge) | chart (y label at the maps' left
+  edge) | details band at the very bottom (details version only). Chart y range = the
+  colour scale; normal line and markers black; direct labels in the chart's empty lower
+  left.
+- **Why:** Author's rule: cropping panel a or b must keep what it needs (the bar stays
+  with the maps; details never sit between panels).
+- **Impact:** With the colour range p2–p98 of all cells (~0.05–0.86), the series uses the
+  top quarter of the chart; tightening vmin/vmax would sharpen maps and chart together.
+  (Update: the chart's direct labels were dropped at the author's request.)
+
+## 2026-12-01 — Normals figure: panel c histogram (cached)
+- **Decision:** Panel c (right of b, same height and y range): horizontal histogram of the
+  region cells of the 12 normal maps, area-weighted per month, months weighted equally,
+  40 bins over the colour range (values beyond it in the end bins), bars in the map
+  colours. Cached as `cache/<product>_normals_hist_<alias>.csv` (month, bin, lo, hi,
+  area_share) with a `.meta.json` fingerprint (normal files + mtimes, region, grid,
+  colour range, bins); `[histogram] rebuild` auto / always / never.
+- **Why:** Author's request: fill the free area; histogram of the normals, cached.
+- **Impact:** NDVI RS: most of the region between 0.6 and 0.8; ~1.3 % of the area below
+  the colour range (water, urban) in the lowest bin.
+  (Update: panel c has its own y tick labels and y label, laid out like panel b, so a
+  crop of c stands alone; the "c" title starts at its block's left edge; still
+  right-aligned.)
+
+## 2026-12-01 — Area name; normals titles
+- **Decision:** `[view] aoi_name` (readable name of the region or bbox; e.g. "Rio Grande do
+  Sul", "Ecuador") added to every config, next to `aoi_alias` (file-name code). Normals
+  figure titles: a "NDVI (MODIS) Seasonal Normals | Rio Grande do Sul | monthly normal
+  2001–2021", b "Normal's Series", c "Normal's histogram" with x label "Frequency (%)".
+- **Why:** Author's request.
+- **Impact:** Only the normals figure uses `aoi_name` so far. All figures rebuilt.
+
+## 2026-12-01 — Translations: English and Portuguese
+- **Decision:** All figures exist in English and Portuguese. `--lang en|pt` (or
+  `[figure] lang`); fixed texts in `report-01/i18n.toml` (tracked); config texts as
+  `{ en = "...", pt = "..." }` (plain string = all languages). Portuguese: decimal comma,
+  O/L graticule letters, Portuguese month abbreviations, files end in `_pt` (after the
+  area alias, before `_clean`). The details text stays in English. `rebuild_all.py`
+  builds each run in every language of `langs` (default ["en", "pt"]); `--lang`
+  narrows it; the fingerprint includes i18n.toml.
+- **Why:** Author's decisions: en + pt only, details in English, TOML dictionary,
+  `_pt` suffix.
+- **Impact:** 18 builds (9 figures × 2 languages) in 34 s with 4 jobs. Product terms:
+  ETR / ETP for AET / PET, "Umidade do solo", "Precipitação", "Equador".

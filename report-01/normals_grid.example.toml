@@ -2,9 +2,13 @@
 # normals_grid.py — configuration template
 # Copy to normals_grid.local.toml (git-ignored), edit, then run:
 #   python normals_grid.py --config normals_grid.local.toml [--svg]
-# The 12 monthly normals of a product: 2 rows x 6 mini-maps, one shared colour bar.
+# The 12 monthly normals of a product: a) 2 rows x 6 mini-maps, one shared colour scale;
+# b) seasonal series of the region mean (ensemble of years + the normal).
 # Any string may use {warehouse}, replaced by [paths].warehouse.
 # =====================================================================
+# Texts shown in figures (names, units, titles, area names) can be translated:
+#   name = { en = "Precipitation", pt = "Precipitação" }   (a plain string = all languages)
+# Language: --lang pt, or `lang` under [figure]; fixed texts are in i18n.toml.
 
 [figure]
 # Month titles: "iso" (01 | Jan ... 12 | Dec) or "long" (Jan ... Dec)
@@ -52,10 +56,58 @@ auto_percentiles = [2, 98]
 mean_decimals = 2
 
 # ---------------------------------------------------------------------
+# Panel b: seasonal series of the region mean (below the maps, left, 4 maps wide):
+# one grey line per year and the normal highlighted (the maps' μ values).
+[series]
+show = true
+# Table of region statistics, one row per monthly file (relative to this config file).
+# "" = cache/<product>_series_<aoi_alias>.csv. Extension .csv, or .parquet (needs pyarrow).
+file = "cache/MODIS-NDVI-01K_series_RS.csv"
+# "auto"   compute it the first time; recompute when the product, region, projection or
+#          grid change (recorded in <file>.meta.json); otherwise only add months not yet
+#          in it (new or changed monthly files)
+# "always" recompute everything
+# "never"  use the file as given (e.g. computed elsewhere), no checks
+rebuild = "auto"
+# Files read in parallel while computing
+jobs = 4
+#
+# Expected structure of the table (one row per month; columns in any order):
+#   date        "YYYY-MM"                                   required (or year + month)
+#   year        integer, e.g. 2024                          required
+#   month       integer 1-12                                required
+#   mean        region mean, area-weighted, product units   required (drawn in panel b)
+#   min, max    smallest / largest cell value in the region optional
+#   p10, p50, p90  cell percentiles in the region           optional
+#   n           cells with data in the region               optional
+#   coverage    share of the region area with data (0-1)    optional
+#   file        source file name                            optional (used by "auto")
+#   file_mtime  source file modification time (unix s)      optional (used by "auto")
+# Example rows:
+#   date,year,month,mean,min,max,p10,p50,p90,n,coverage,file,file_mtime
+#   2024-04,2024,4,0.6612,-0.18,0.94,0.48,0.68,0.83,310912,0.988,NASA_..._2024-04.tif,1761134400
+#   2024-05,2024,5,0.6391,-0.2,0.95,0.45,0.66,0.82,310958,0.988,NASA_..._2024-05.tif,1761134460
+
+# ---------------------------------------------------------------------
+# Panel c: histogram of the region cells of the 12 normal maps (right of b), cached.
+[histogram]
+# Equal bins over the colour range
+bins = 40
+# Cached table ("" = cache/<product>_normals_hist_<aoi_alias>.csv); columns:
+#   month (1-12), bin (0..bins-1), lo, hi (bin edges, product units),
+#   area_share (share of that month's region area with data, 0-1)
+file = "cache/MODIS-NDVI-01K_normals_hist_RS.csv"
+# "auto" recompute when the normal files, region, grid, colour range or bins change;
+# "always"; "never" use the file as given
+rebuild = "auto"
+
+# ---------------------------------------------------------------------
 [view]
 # Short name of the area shown (region or bbox): suffix of every output file name,
 # so runs for different areas never overwrite each other (letters, digits, '-')
 aoi_alias = "RS"
+# Readable name of the area (region or bbox), used in titles
+aoi_name = "Rio Grande do Sul"
 # Map projection (equal-area). South America Albers:
 crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
 # Western Europe: "EPSG:3035"

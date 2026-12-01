@@ -95,8 +95,71 @@ def load_config(path):
     return cfg
 
 
-def use_style(page):
-    """House style; Arial replaced by a metric-compatible font if missing."""
+# LANGUAGE (fixed texts in i18n.toml; config values as {en = "...", pt = "..."})
+# =======================================================================
+
+I18N_FILE = Path(__file__).resolve().parent / "i18n.toml"
+LANG = "en"
+I18N = {}
+
+
+def set_lang(lang):
+    """Load the dictionary, pick the language, and make the number formatters use its
+    decimal separator (decimal comma in Portuguese)."""
+    global LANG, I18N
+    with open(I18N_FILE, "rb") as f:
+        I18N = tomllib.load(f)
+    if lang not in I18N:
+        raise ValueError(f"Language {lang!r} not in {I18N_FILE.name} (has {sorted(I18N)})")
+    LANG = lang
+    import matplotlib.ticker as mticker
+    fs.PLAIN = mticker.FuncFormatter(lambda v, _: dec(f"{v:g}"))
+    fs.SIGNED = mticker.FuncFormatter(lambda v, _: "0" if v == 0 else dec(f"{v:+g}".replace("-", "\u2212")))
+
+
+def t(key, **fields):
+    """A fixed text in the current language (English if missing), with {fields} filled."""
+    text = I18N.get(LANG, {}).get(key, I18N.get("en", {}).get(key, key))
+    return text.format(**fields) if fields and isinstance(text, str) else text
+
+
+def tr(value):
+    """A config value in the current language: a {en = ..., pt = ...} table or a plain string."""
+    if isinstance(value, dict):
+        return value.get(LANG) or value.get("en") or next(iter(value.values()), "")
+    return value if value is not None else ""
+
+
+def dec(text):
+    """Numbers in text with the language's decimal separator."""
+    sep = t("decimal")
+    return text.replace(".", sep) if sep != "." else text
+
+
+def lang_suffix():
+    """File-name suffix of the language: "" for English, "_pt" for Portuguese."""
+    return "" if LANG == "en" else f"_{LANG}"
+
+
+def graticule_fmt(v, kind):
+    """10°S, 50°O: hemisphere letters of the current language."""
+    if v == 0:
+        hemi = ""
+    elif kind == "lat":
+        hemi = t("south") if v < 0 else t("north")
+    else:
+        hemi = t("west") if v < 0 else t("east")
+    return f"{dec(f'{abs(v):g}')}°{hemi}"
+
+
+def get_lang(args, cfg):
+    """Language from --lang, else [figure] lang, else English."""
+    return getattr(args, "lang", None) or cfg.get("figure", {}).get("lang", "en")
+
+
+def use_style(page, lang="en"):
+    """House style; Arial replaced by a metric-compatible font if missing; language."""
+    set_lang(lang)
     fs.use()
     fs.set_page(page.get("width_double_mm"), page.get("width_single_mm"))
     installed = {f.name for f in font_manager.fontManager.ttflist}
@@ -369,8 +432,8 @@ def mean_label_text(value, tick_labels, signed):
             text = f"{0:.{nd}f}" if round(value, nd) == 0 else f"{value:+.{nd}f}"
         else:
             text = f"{value:.{nd}f}"
-        text = text.replace("-", "\u2212")
-        if text not in tick_labels and text.rstrip("0").rstrip(".") not in tick_labels:
+        text = dec(text.replace("-", "\u2212"))
+        if text not in tick_labels and text.rstrip("0").rstrip(t("decimal")) not in tick_labels:
             return text
     return text
 
@@ -512,7 +575,7 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     for p in cfg.get("places", []):
         px, py = shape(transform_geom("EPSG:4326", crs, {"type": "Point", "coordinates": (p["lon"], p["lat"])})).coords[0]
         ax.plot(px, py, marker="o", ms=1.6, color=fs.INK, mec="white", mew=0.2, ls="none", zorder=10)
-        ax.annotate(p["text"], (px, py), xytext=tuple(p.get("offset", [2.5, 1.5])),
+        ax.annotate(tr(p["text"]), (px, py), xytext=tuple(p.get("offset", [2.5, 1.5])),
                     textcoords="offset points", fontsize=fs.INFO_PT, color=fs.INK,
                     ha=p.get("ha", "left"), va="bottom", path_effects=fs.halo(1.2), zorder=10)
 
@@ -565,10 +628,10 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
 
     ax.set_xlabel("")  # geopandas names the CRS axes; the graticule labels say it all
     ax.set_ylabel("")
-    fs.frame_ticks(ax, crs, step=view.get("graticule_step", 5))
+    fs.frame_ticks(ax, crs, step=view.get("graticule_step", 5), fmt=graticule_fmt)
     if panel.get("key", True):
-        key = [("Study region", region_color, 0.7)] if region is not None else []
-        key.append(("Country", fs.HOME_LINE, fs.BORDER_PT))
+        key = [(t("study_region"), region_color, 0.7)] if region is not None else []
+        key.append((t("country"), fs.HOME_LINE, fs.BORDER_PT))
         lg = fs.boundary_key(ax, key)
         if region is not None:  # the key's region line carries the same buffer
             lg.get_lines()[0].set_path_effects(
@@ -639,10 +702,11 @@ def main():
     parser = argparse.ArgumentParser(description="Render one raster map in the house style.")
     parser.add_argument("--config", required=True, help="TOML config file")
     parser.add_argument("--svg", action="store_true", help="also export SVG")
+    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    use_style(cfg.get("page", {}))
+    use_style(cfg.get("page", {}), get_lang(args, cfg))
     ctx = load_map_context(cfg)
     crs, _, extent, _ = ctx
     view = cfg.get("view", {})
@@ -651,11 +715,11 @@ def main():
 
     panel = {"style": cfg.get("style", {}), "path": cfg["raster"]["path"],
              "letter": cfg.get("figure", {}).get("letter", ""),
-             "title": cfg.get("figure", {}).get("title", ""),
-             "colorbar_title": cfg.get("colorbar", {}).get("title"),
+             "title": tr(cfg.get("figure", {}).get("title", "")),
+             "colorbar_title": tr(cfg.get("colorbar", {}).get("title")),
              "details": cfg.get("details", {})}
     out_dir = output_dir(cfg)
-    name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg)
+    name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
         fig, ax = fs.fig_single_map(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
         no_redraws(fig)
