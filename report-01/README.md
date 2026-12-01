@@ -22,3 +22,5 @@ Figures and tables presenting the recently collected project datasets.
 Languages: every script takes `--lang en|pt` (or `[figure] lang`); fixed texts in `i18n.toml`, config texts as `{ en = "...", pt = "..." }`; Portuguese outputs end in `_pt`. `rebuild_all.py` builds the languages in `langs`.
 
 All figure scripts accept `--set table.key=VALUE` (TOML value) to override one config setting for a run; the config copy next to each output records the overrides.
+
+Stacked versions (`[figure] stacked = true`, or `--set figure.stacked=true`): single-column, panels one below the other, files end in `_stacked` (month_anomaly only: maps 2 and 3). `rebuild_all` runs can carry `set = [...]` overrides, so stacked versions reuse the same configs.

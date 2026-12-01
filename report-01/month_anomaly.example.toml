@@ -19,6 +19,9 @@ date_format = "iso"
 #                                   (value and normal share one colour scale;
 #                                   short titles and compact details)
 panels = ["value", "anomaly"]
+# Stacked: single-column figure with the panels one below the other (e.g. social
+# media); file names get "_stacked"; titles use short_name
+stacked = false
 
 [paths]
 # Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)

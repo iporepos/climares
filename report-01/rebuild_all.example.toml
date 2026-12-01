@@ -60,3 +60,14 @@ config = "normals_grid.local.toml"
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_ndvi_gl.local.toml"
+
+# Stacked (single-column) versions, from the same configs: `set` = --set overrides
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_ndvi_gl.local.toml"
+set = ["figure.stacked=true"]
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_aet3.local.toml"
+set = ["figure.stacked=true"]

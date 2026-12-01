@@ -407,3 +407,13 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   "a" sits at the image's left margin like on every other figure.
 - **Why:** Author's rule: panel items and titles always left-aligned.
 - **Impact:** Only world maps changed; all figures rebuilt and the 2024 batch re-run.
+
+## 2026-12-01 — Stacked (single-column) figures
+- **Decision:** `[figure] stacked = true` (month_anomaly: maps 2 and 3) draws a
+  single-column figure (80 mm) with the panels one below the other, each with its own
+  title, colour bar and details (crop-safe); titles use `short_name`; file names gain
+  `_stacked` before the area alias. `rebuild_all` runs take `set = [...]` overrides
+  (fingerprinted), so stacked versions reuse the same configs: added for NDVI global
+  (2 maps) and AET RS (3 maps), en + pt.
+- **Why:** Author's request: versions for social media posts.
+- **Impact:** 24 builds in total now.

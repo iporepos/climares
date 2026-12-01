@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import figstyle as fs
-from view_map import add_common_args, save_config_copy, BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, frame_ratio, get_lang, outside_room, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
+from view_map import add_common_args, save_config_copy, BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, fig_stacked, frame_ratio, get_lang, outside_room, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
@@ -207,7 +207,10 @@ def main():
     source, statistic = prod.get("source", ""), prod.get("statistic", "monthly value")
     v_bar = f"{name} ({unit})" if unit else name
     a_bar = spec["label"] + (f" ({a_unit})" if a_unit else "")
-    if three:  # narrow panels: short titles, compact details
+    stacked = bool(cfg.get("figure", {}).get("stacked", False))  # one column, panels stacked
+    if stacked:  # single-column titles: the short product name keeps them on one line
+        name = short
+    if three and not stacked:  # narrow panels: short titles, compact details
         panels = {
             "value": {"style": vstyle, "path": str(path_v), "title": t("title_value", name=short, src=src, when=when),
                       "colorbar_title": v_bar, "key": True,
@@ -224,6 +227,11 @@ def main():
             "value": {"style": vstyle, "path": str(path_v), "title": t("title_value", name=name, src=src, when=when),
                       "colorbar_title": v_bar, "key": True,
                       "details": {"source": source, "statistic": statistic, "period": when}},
+            "normal": {"style": vstyle, "path": str(path_n) if path_n else "",
+                       "title": t("title_normal", name=name, src=src, normal=normal_label),
+                       "colorbar_title": v_bar, "key": False,
+                       "details": {"source": source, "statistic": f"mean of {normal_label}",
+                                   "period": normal_label}},
             "anomaly": {"style": acfg, "path": str(path_a),
                         "title": t("title_anomaly_vs", anomaly=spec["title"], src=src_a, span=span) if span
                         else t("title_anomaly_when", anomaly=spec["title"], src=src_a, when=when),
@@ -241,10 +249,14 @@ def main():
 
     out_dir = output_dir(cfg)
     tag = "_vs_normal_ANM-" if three else "_vs_ANM-"
-    out_name = (cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}") + aoi_suffix(cfg) + lang_suffix()
+    out_name = ((cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}")
+                + ("_stacked" if stacked else "") + aoi_suffix(cfg) + lang_suffix())
     for details in (True, False):
         ratio = frame_ratio(extent)  # 1 for square frames; e.g. ~0.45 for a global map
-        if three:
+        if stacked:
+            fig, axes = fig_stacked(len(show), details, ratio, BELOW_DETAILS_IN, 0.55,
+                                    room=outside_room(view))
+        elif three:
             fig, axes = fig_maps(3, details, ratio, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN,
                                  margin_in=EDGE_IN, gap_in=GAP_IN, room=outside_room(view))
         else:

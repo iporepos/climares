@@ -53,9 +53,10 @@ def local_deps(script, seen=None):
     return seen
 
 
-def fingerprint(script, config, lang):
-    """Hash of the config, all local code the run depends on, the dictionary and the language."""
-    h = hashlib.sha256(lang.encode())
+def fingerprint(script, config, lang, sets=()):
+    """Hash of the config, all local code the run depends on, the dictionary, the language
+    and the run's --set overrides."""
+    h = hashlib.sha256((lang + "|" + "|".join(sets)).encode())
     extra = [HERE / "i18n.toml"] if (HERE / "i18n.toml").exists() else []
     for f in sorted(local_deps(script)) + extra + [config]:
         h.update(f.name.encode())
@@ -63,10 +64,12 @@ def fingerprint(script, config, lang):
     return h.hexdigest()
 
 
-def run_one(script, config, base, lang):
+def run_one(script, config, base, lang, sets=()):
     t = time.perf_counter()
-    done = subprocess.run([sys.executable, str(script), "--config", str(config), "--lang", lang], cwd=base,
-                          capture_output=True, text=True)
+    cmd = [sys.executable, str(script), "--config", str(config), "--lang", lang]
+    for item in sets:
+        cmd += ["--set", item]
+    done = subprocess.run(cmd, cwd=base, capture_output=True, text=True)
     return done, time.perf_counter() - t
 
 
@@ -106,24 +109,25 @@ def main():
         script, config = (base / run["script"]).resolve(), (base / run["config"]).resolve()
         if args.only and not any(s in script.name or s in config.name for s in args.only):
             continue
+        sets = run.get("set", [])  # --set overrides, e.g. ["figure.stacked=true"]
         for lang in run.get("langs", cfg.get("langs", ["en"])):
-            key = f"{script.name} --config {config.name} --lang {lang}"
+            key = f"{script.name} --config {config.name} --lang {lang}" + "".join(f" --set {x}" for x in sets)
             if args.lang and lang not in args.lang:
                 continue
-            fp = fingerprint(script, config, lang)
+            fp = fingerprint(script, config, lang, sets)
             prev = state.get(key, {})
             outputs_ok = prev.get("outputs") and all(Path(p).exists() for p in prev["outputs"])
             if not args.force and prev.get("fingerprint") == fp and outputs_ok:
                 skipped += 1
                 print(f"skip   {key} (up to date)")
                 continue
-            todo.append((key, script, config, fp, lang))
+            todo.append((key, script, config, fp, lang, sets))
 
     t_all = time.perf_counter()
     failed = []
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = [(key, fp, pool.submit(run_one, script, config, base, lang))
-                   for key, script, config, fp, lang in todo]
+        futures = [(key, fp, pool.submit(run_one, script, config, base, lang, sets))
+                   for key, script, config, fp, lang, sets in todo]
         for k, (key, fp, fut) in enumerate(futures, 1):
             done, secs = fut.result()
             if done.returncode == 0:

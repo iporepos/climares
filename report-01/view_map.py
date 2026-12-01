@@ -568,6 +568,28 @@ def fig_maps(n, details, ratio, below_details_in, below_clean_in, kind="double",
     return fig, axes
 
 
+def fig_stacked(n, details, ratio, below_details_in, below_clean_in, title_in=0.2, margin_in=0.05,
+                room=(0.0, 0.0)):
+    """
+    n maps stacked in one column (single-column width, e.g. for social media): each
+    panel = title band + map (`ratio` tall) + its band below (colour bar, details), so
+    every panel crops on its own. Returns fig and axes, top to bottom.
+    """
+    width = fs.WIDTH_SINGLE_MM * fs.MM
+    left, bottom = room
+    w = width - 2 * margin_in - left
+    h = w * ratio
+    below = (below_details_in if details else below_clean_in) + bottom
+    block = title_in + h + below
+    height = n * block
+    fig = plt.figure(figsize=(width, height))
+    axes = []
+    for k in range(n):
+        y = height - k * block - title_in - h
+        axes.append(fig.add_axes([(margin_in + left) / width, y / height, w / width, h / height]))
+    return fig, axes
+
+
 def lonlat_box(extent, crs, margin=2.0):
     """Lon/lat box around the frame, for reading and clipping vectors."""
     x0, x1, y0, y1 = extent
