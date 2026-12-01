@@ -368,3 +368,42 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   16 zips deleted, 2.0 GB freed. First dry runs caught that some zips wrap their files in
   a folder (10m_cultural/, HYP_HR/): without stripping it, --apply would have duplicated
   ~1.4 GB. The global NDVI config now reads 110 m layers from T0/ASSETS/PHYSICAL/.
+
+## 2026-12-01 — World maps: labels outside, ticks inside; bar room; thin coast
+- **Decision:** On world maps (`outline = "globe"`) the graticule labels sit outside the
+  outline (latitudes left of the left curve, longitudes below the south pole line) and
+  the ticks point inward, as on all other maps. The layout reserves room for the labels
+  (left 0.26 in, bottom 0.13 in, taken from the map width); colour bar and details move
+  down by the same amount. `[basemap] coast_width` (pt) sets the coast line; the global
+  map uses 0.3 (figstyle default 0.57).
+- **Why:** Author: the whole world is the subject, so labels must not cover it; ticks
+  inside as elsewhere; clearer spacing to the bar; a lighter 110 m coast.
+- **Impact:** All figures rebuilt (20 builds); regional maps unchanged.
+
+## 2026-12-01 — Temporal batches and GIFs
+- **Decision:** All figure scripts accept `--set table.key=VALUE` (TOML value) to override
+  one config setting per run; the config copy next to each output appends the
+  overrides as comments. `report-01/batch_frames.py` runs view_map.py or
+  month_anomaly.py (maps 1–3, not the seasonal figure) once per period on an existing
+  config (only `period_key` and fixed `set` values change), writes the frames to its own
+  folder and assembles a GIF (clean frames, scaled, looped). First batch: NDVI global
+  (two maps), 2024-01…12, English, NDVI fixed at 0–0.9 so colours do not jump.
+- **Why:** Author's request: support animations; the batch tool calls the other tools.
+- **Impact:** 12 frames in 28 s (4 jobs); GIF 1600 px wide, 800 ms per frame, 2.5 MB,
+  in `report-01/outputs/batch/ndvi_gl_2024/`. GIF palettes (256 colours) show slight
+  banding in the colour bars. Batches are not in rebuild_all.
+
+## 2026-12-01 — Area mean when a map has no study region
+- **Decision:** Without a study region, the colour-bar marker and the details show the
+  area-weighted mean over the whole area shown (globe outline on world maps, else the
+  frame box), labelled "Area mean (<aoi_name>)"; maps with a region keep "Region mean".
+- **Why:** Author asked why the global maps had no marker (it required a region).
+- **Impact:** Global NDVI 2024-07: area mean 0.51, z +0.16 (NDVI exists on land only:
+  ~28 % of the globe's area has data). All figures rebuilt; the 2024 batch and GIF re-run.
+
+## 2026-12-01 — Panel titles at the panel block's left edge
+- **Decision:** Panel letter + title always start at the left edge of the panel's block;
+  on world maps (label room left of the map) the title is shifted left by that room, so
+  "a" sits at the image's left margin like on every other figure.
+- **Why:** Author's rule: panel items and titles always left-aligned.
+- **Impact:** Only world maps changed; all figures rebuilt and the 2024 batch re-run.

@@ -1,0 +1,50 @@
+# =====================================================================
+# batch_frames.py — configuration template
+# Copy to batch_frames.local.toml (git-ignored), edit, then run:
+#   python batch_frames.py --config batch_frames.local.toml [--gif-only]
+# Runs a figure script once per period on an existing config (only the period and the
+# `set` values change, via the script's --set option), then makes an animated GIF.
+# =====================================================================
+
+# Figure script: "view_map.py" or "month_anomaly.py" (maps 1, 2 and 3)
+script = "month_anomaly.py"
+# Its config (relative to this file); the batch never edits it
+config = "month_anomaly_ndvi_gl.local.toml"
+
+# Config key that holds the period, and how a period is written into it.
+# month_anomaly: product.period. view_map: e.g. raster.path with a pattern:
+#   period_key = "raster.path"
+#   period_format = "{warehouse}/NASA/.../NASA_MODIS_NDVI_10K_01C_{period}.tif"
+period_key = "product.period"
+period_format = "{period}"
+
+# Frames and GIF go here (relative to this file)
+frames_dir = "outputs/batch/ndvi_gl_2024"
+
+# Languages ("en", "pt"); one GIF per language (Portuguese: name ends in _pt)
+langs = ["en"]
+
+# Frames built in parallel
+jobs = 4
+
+# Periods: a range by month ("YYYY-MM") or year ("YYYY"), or an explicit list
+[periods]
+start = "2024-01"
+end = "2024-12"
+# list = ["2024-03", "2024-05"]
+
+# Fixed overrides for every frame (TOML values). Fix the colour ranges so colours do not
+# jump between frames (anomaly z-scores are already fixed at ±3).
+[set]
+"month_style.vmin" = 0.0
+"month_style.vmax" = 0.9
+
+[gif]
+make = true
+name = "ndvi_gl_2024"
+# Frames from the "clean" or "details" version
+version = "clean"
+# GIF width in pixels (frames are scaled down), time per frame (ms), 0 = loop forever
+width = 1600
+duration_ms = 200
+loop = 0

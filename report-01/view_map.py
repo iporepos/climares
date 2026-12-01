@@ -47,6 +47,8 @@ SCALE_TOKENS = {"010": 0.1, "01C": 0.01, "001": 1.0}
 REGION_GREY = "#4d4d4d"
 REGION_GREY_DARK = "#1f1f1f"
 REGION_LW = 0.7  # pt, as in figstyle.draw_top
+# World maps: room outside the outline for tick labels (inches: left, bottom)
+GLOBE_ROOM_IN = (0.26, 0.13)
 # Veil over the map outside the region (on by default): opacity 0-1 (spec: 0.9)
 VEIL_ALPHA = 0.75
 # White backing behind the boundary key, only when data lie under it (no frame line)
@@ -74,11 +76,50 @@ ARIAL_FALLBACKS = ["Liberation Sans", "Arimo", "Nimbus Sans"]
 # =======================================================================
 
 
-def load_config(path):
-    """Load the TOML config and expand ``{warehouse}`` in every string."""
+def apply_overrides(cfg, sets):
+    """
+    Command-line overrides --set table.key=VALUE (VALUE in TOML syntax: "2024-03", 0.9,
+    [0, 1], true; a bare word is taken as a string). Used by batch tools to vary one
+    setting (e.g. product.period) without copying configs.
+    """
+    for item in sets or []:
+        key, _, raw = item.partition("=")
+        try:
+            value = tomllib.loads(f"v = {raw}")["v"]
+        except tomllib.TOMLDecodeError:
+            value = raw
+        node = cfg
+        *parents, leaf = key.strip().split(".")
+        for name in parents:
+            node = node.setdefault(name, {})
+        node[leaf] = value
+    return cfg
+
+
+def save_config_copy(cfg, dest):
+    """Copy the config next to an output; command-line overrides are appended as comments."""
+    shutil.copyfile(cfg["_config_path"], dest)
+    if cfg.get("_overrides"):
+        with open(dest, "a", encoding="utf-8") as f:
+            f.write("\n# Command-line overrides applied to this output (--set):\n")
+            f.writelines(f"#   {item}\n" for item in cfg["_overrides"])
+
+
+def add_common_args(parser):
+    """Options shared by the figure scripts."""
+    parser.add_argument("--config", required=True, help="TOML config file")
+    parser.add_argument("--svg", action="store_true", help="also export SVG")
+    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                        help='override a config value, e.g. product.period="2024-03" (repeatable)')
+
+
+def load_config(path, sets=None):
+    """Load the TOML config, apply --set overrides, and expand ``{warehouse}`` in every string."""
     path = Path(path).resolve()
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
+    apply_overrides(cfg, sets)
     root = cfg.get("paths", {}).get("warehouse", "")
 
     def expand(obj):
@@ -92,6 +133,7 @@ def load_config(path):
 
     cfg = expand(cfg)
     cfg["_config_path"] = path
+    cfg["_overrides"] = list(sets or [])
     return cfg
 
 
@@ -417,7 +459,8 @@ def globe_frame(ax, crs, view):
     ocean inside it (page white outside), draw it as the frame (0.5 pt grey), and mark
     meridians and parallels with inward ticks where they meet it (no grid lines).
     Meridians are marked on the bottom edge, parallels on the left and right edges;
-    labels inside. Steps: [view] graticule_steps = [lon, lat] (default [60, 30]).
+    ticks inward, labels outside the outline (the whole world is the subject). Steps:
+    [view] graticule_steps = [lon, lat] (default [60, 30]).
     """
     import matplotlib.patches as mpatches
     from matplotlib.path import Path as MPath
@@ -445,23 +488,44 @@ def globe_frame(ax, crs, view):
     length = fs.TICK_MM * fs.PT_MM
     to_axes = ax.transLimits.transform
     kw = dict(xycoords="axes fraction", textcoords="offset points", fontsize=fs.GRATICULE_PT,
-              color=fs.INK_MUTED, zorder=9)
-    # meridians: ticks up from the bottom edge (lat0), labels above them
+              color=fs.INK_MUTED, zorder=9, annotation_clip=False)
+    tick = dict(arrowstyle="-", color=fs.INK_MUTED, lw=0.5, shrinkA=0, shrinkB=0)
+    # whole world shown: ticks point into the outline (as on other maps), labels sit
+    # outside it so they never cover data
+    # meridians: ticks up from the bottom (south) edge, labels below it
     for lon in np.arange(-180 + lon_step, 180, lon_step):
         x, y = to_axes(fwd.transform(lon, lat0))
-        ax.annotate("", (x, y), xytext=(0, length), arrowprops=dict(arrowstyle="-", color=fs.INK_MUTED,
-                    lw=0.5, shrinkA=0, shrinkB=0), **kw)
-        ax.annotate(graticule_fmt(lon, "lon"), (x, y), xytext=(0, length + 1), ha="center", va="bottom",
-                    path_effects=fs.halo(1.2), **kw)
-    # parallels: ticks inward from the left and right edges, labels on the left
+        ax.annotate("", (x, y), xytext=(0, length), arrowprops=tick, **kw)
+        ax.annotate(graticule_fmt(lon, "lon"), (x, y), xytext=(0, -1.5), ha="center", va="top", **kw)
+    # parallels: ticks into the left and right edges, labels left of the left edge
     for lat in np.arange(lat0 + lat_step, lat1, lat_step):
         for side, sign in ((-180, 1), (180, -1)):
             x, y = to_axes(fwd.transform(side, lat))
-            ax.annotate("", (x, y), xytext=(sign * length, 0), arrowprops=dict(arrowstyle="-",
-                        color=fs.INK_MUTED, lw=0.5, shrinkA=0, shrinkB=0), **kw)
+            ax.annotate("", (x, y), xytext=(sign * length, 0), arrowprops=tick, **kw)
             if side == -180:
-                ax.annotate(graticule_fmt(lat, "lat"), (x, y), xytext=(length + 1, 0), ha="left",
-                            va="center", path_effects=fs.halo(1.2), **kw)  # buffer: labels may sit on land
+                ax.annotate(graticule_fmt(lat, "lat"), (x, y), xytext=(-1.5, 0), ha="right",
+                            va="center", **kw)
+
+
+def frame_geom(view, crs, extent):
+    """The area shown, as a polygon in the map CRS: the globe outline or the frame box."""
+    if view.get("outline") == "globe":
+        lat0, lat1 = view.get("bbox", [-180, -90, 180, 90])[1::2]
+        return globe_outline(crs, lat0, lat1)
+    x0, x1, y0, y1 = extent
+    return box(x0, y0, x1, y1)
+
+
+def tr_en(value):
+    """English form of a config text (details are in English)."""
+    if isinstance(value, dict):
+        return value.get("en") or next(iter(value.values()), "")
+    return value or ""
+
+
+def outside_room(view):
+    """Room (inches: left, bottom) outside the map for labels: world maps only."""
+    return GLOBE_ROOM_IN if view.get("outline") == "globe" else (0.0, 0.0)
 
 
 def frame_ratio(extent):
@@ -471,7 +535,7 @@ def frame_ratio(extent):
 
 
 def fig_maps(n, details, ratio, below_details_in, below_clean_in, kind="double",
-             title_in=0.2, margin_in=0.1, gap_in=None):
+             title_in=0.2, margin_in=0.1, gap_in=None, room=(0.0, 0.0)):
     """
     n maps side by side, each `ratio` times as tall as wide (spec layouts A1/B1 with
     non-square maps). kind "single": one map over the single-column width; "double":
@@ -492,8 +556,12 @@ def fig_maps(n, details, ratio, below_details_in, below_clean_in, kind="double",
             gap = 0.12 if gap_in is None else gap_in
             w = (width - 2 * margin_in - (n - 1) * gap) / n
         xs = [margin_in + k * (w + gap) for k in range(n)]
+    # room outside each map for labels (world maps: left, bottom); taken from the map width
+    left, bottom = room
+    w -= left
+    xs = [x + left for x in xs]
     h = w * ratio
-    below = below_details_in if details else below_clean_in
+    below = (below_details_in if details else below_clean_in) + bottom
     height = title_in + h + below
     fig = plt.figure(figsize=(width, height))
     axes = [fig.add_axes([x / width, below / height, w / width, h / height]) for x in xs]
@@ -557,7 +625,7 @@ def text_width_pt(text, size):
     return TextPath((0, 0), text, size=size, prop=prop).get_extents().width
 
 
-def place_colorbar(cb, ax):
+def place_colorbar(cb, ax, extra_in=0.0):
     """
     Fix the colour bar's gap and thickness in inches (those of an 80 mm map in figstyle),
     so narrow panels get the same bar as wide ones; width stays 70 % of the panel.
@@ -567,7 +635,7 @@ def place_colorbar(cb, ax):
     p = ax.get_position()
     cax = cb.ax
     cax.set_axes_locator(None)
-    cax.set_position([p.x0 + 0.15 * p.width, p.y0 - (BAR_GAP_IN + BAR_THICK_IN) / fh,
+    cax.set_position([p.x0 + 0.15 * p.width, p.y0 - (BAR_GAP_IN + extra_in + BAR_THICK_IN) / fh,
                       0.7 * p.width, BAR_THICK_IN / fh])
 
 
@@ -687,7 +755,12 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
                      color=view.get("veil_color", "white"))
     rcfg = cfg.get("region", {})
     region_color = rcfg.get("color_veil", REGION_GREY_DARK) if veil else rcfg.get("color", REGION_GREY)
-    fs.draw_top(ax, base, region, region_color=region_color)
+    coast_w = cfg.get("basemap", {}).get("coast_width")  # pt; default figstyle 0.2 mm
+    if coast_w is not None:
+        fs.draw_top(ax, dict(base, coast=base["coast"].iloc[0:0]), region, region_color=region_color)
+        base["coast"].boundary.plot(ax=ax, color=fs.COAST_LINE, linewidth=coast_w, zorder=2.5)
+    else:
+        fs.draw_top(ax, base, region, region_color=region_color)
     if region is not None:  # white buffer under the region line, above everything else
         gpd.GeoSeries([region], crs=crs).simplify(fs.SIMPLIFY_M).boundary.plot(
             ax=ax, color="white", linewidth=REGION_LW + 2 * REGION_BUFFER_PT, zorder=2.58)
@@ -721,7 +794,7 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
               (False, True): "max", (False, False): "neither"}[(lo_tip, hi_tip)]
     cb = fs.colorbar(ax, cmap, norm, title=panel.get("colorbar_title"), extend=extend,
                      formatter=fs.SIGNED if symmetric else fs.PLAIN)
-    place_colorbar(cb, ax)
+    place_colorbar(cb, ax, outside_room(view)[1])
     style = panel.get("style", {})
     if style.get("ticks"):
         ticks = [float(t) for t in style["ticks"]]
@@ -731,8 +804,12 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
         ticks = [t for t in loc.tick_values(norm.vmin, norm.vmax) if norm.vmin <= t <= norm.vmax]
 
     stats = None
-    if style.get("region_mean", True) and region is not None:
-        stats = area_mean(data, info["X"], info["Y"], region)
+    if style.get("region_mean", True):
+        # the study region; without one, the whole area shown (frame or globe outline)
+        stats = area_mean(data, info["X"], info["Y"], region if region is not None else frame_geom(view, crs, extent))
+    aoi_en = tr_en(view.get("aoi_name", "")) or "frame"
+    mean_name = "Region mean" if region is not None else f"Area mean ({aoi_en})"
+    area_word = "the region" if region is not None else "the area"
     if stats and np.isfinite(stats["mean"]):
         m = float(np.clip(stats["mean"], norm.vmin, norm.vmax))  # marker stays on the bar
         inner_marker(cb, m, region_color)
@@ -775,20 +852,24 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
             lg.set_frame_on(True)
             lg.get_frame().set(facecolor="white", alpha=KEY_BACKING_ALPHA, edgecolor="none", linewidth=0)
     fs.panel_title(ax, panel.get("letter", ""), panel.get("title", ""))
+    left_room = outside_room(view)[0]
+    if left_room:  # title starts at the panel block's left edge (labels room included)
+        width_in = ax.get_position().width * ax.figure.get_figwidth()
+        ax._left_title.set_x(-left_room / width_in)
     if details:
         mean = f"{stats['mean']:.2f}".replace("-", "\u2212") if stats else None
         if panel.get("info_lines"):  # compact: given lines + one short region line
             lines = list(panel["info_lines"])
             if stats:
-                lines.append(f"Region mean {mean} ({stats['n']:,} cells, "
+                lines.append(f"{mean_name} {mean} ({stats['n']:,} cells, "
                              f"{100 * stats['coverage']:.0f}% with data)")
             text = "\n".join(lines)
         else:
             text = details_text(panel.get("details", {}), info, panel["path"])
             if stats:
-                text += (f"\nRegion mean = {mean} (area-weighted, {stats['n']:,} cells, "
-                         f"{100 * stats['coverage']:.0f}% of the region with data)")
-        fs.info(ax, text, x=0.0, offset_pt=DETAILS_OFFSET_PT)
+                text += (f"\n{mean_name} = {mean} (area-weighted, {stats['n']:,} cells, "
+                         f"{100 * stats['coverage']:.0f}% of {area_word} with data)")
+        fs.info(ax, text, x=0.0, offset_pt=DETAILS_OFFSET_PT - outside_room(view)[1] * 72)
     return cb
 
 
@@ -835,12 +916,10 @@ def log_values(label, data, info, stats=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Render one raster map in the house style.")
-    parser.add_argument("--config", required=True, help="TOML config file")
-    parser.add_argument("--svg", action="store_true", help="also export SVG")
-    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
+    add_common_args(parser)
     args = parser.parse_args()
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, args.set)
     use_style(cfg.get("page", {}), get_lang(args, cfg))
     ctx = load_map_context(cfg)
     crs, _, extent, _ = ctx
@@ -856,12 +935,13 @@ def main():
     out_dir = output_dir(cfg)
     name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
-        fig, (ax,) = fig_maps(1, details, frame_ratio(ctx[2]), BELOW_DETAILS_IN, 0.55, kind="single")
+        fig, (ax,) = fig_maps(1, details, frame_ratio(ctx[2]), BELOW_DETAILS_IN, 0.55, kind="single",
+                              room=outside_room(cfg.get("view", {})))
         no_redraws(fig)
         draw_map_panel(ax, cfg, ctx, data, info, panel, details)
         print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
         plt.close(fig)
-    shutil.copyfile(cfg["_config_path"], out_dir / f"{name}.config.toml")
+    save_config_copy(cfg, out_dir / f"{name}.config.toml")
     log_values("raster", data, info, panel.get("_stats"))
 
 

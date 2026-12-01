@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import figstyle as fs
-from view_map import BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, frame_ratio, get_lang, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
+from view_map import add_common_args, save_config_copy, BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, frame_ratio, get_lang, outside_room, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
@@ -122,12 +122,10 @@ def normal_token(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Value, normal and anomaly maps of one period.")
-    parser.add_argument("--config", required=True, help="TOML config file")
-    parser.add_argument("--svg", action="store_true", help="also export SVG")
-    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
+    add_common_args(parser)
     args = parser.parse_args()
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, args.set)
     use_style(cfg.get("page", {}), get_lang(args, cfg))
     prod = cfg["product"]
     period = str(prod.get("period") or prod["month"])  # `month` kept for older configs
@@ -248,15 +246,15 @@ def main():
         ratio = frame_ratio(extent)  # 1 for square frames; e.g. ~0.45 for a global map
         if three:
             fig, axes = fig_maps(3, details, ratio, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN,
-                                 margin_in=EDGE_IN, gap_in=GAP_IN)
+                                 margin_in=EDGE_IN, gap_in=GAP_IN, room=outside_room(view))
         else:
-            fig, axes = fig_maps(2, details, ratio, BELOW_DETAILS_IN, 0.55)
+            fig, axes = fig_maps(2, details, ratio, BELOW_DETAILS_IN, 0.55, room=outside_room(view))
         no_redraws(fig)
         for ax, key, panel in zip(axes, show, order):
             draw_map_panel(ax, cfg, ctx, *data[key], panel, details)
         print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
         plt.close(fig)
-    shutil.copyfile(cfg["_config_path"], out_dir / f"{out_name}.config.toml")
+    save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
     for key, panel in zip(show, order):
         log_values(key if key != "anomaly" else f"anomaly-{kind}", *data[key], panel.get("_stats"))
 

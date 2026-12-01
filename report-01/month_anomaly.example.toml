@@ -148,6 +148,8 @@ simplify_m = 0
 # Land polygons (coast line) on or off; for world maps use Natural Earth 110 m:
 # {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
 land = true
+# Coast line width (pt); omit for the figstyle default 0.57 (0.2 mm)
+# coast_width = 0.3
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
 
 # ---------------------------------------------------------------------

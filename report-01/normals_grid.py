@@ -49,7 +49,7 @@ import pandas as pd
 import shapely
 
 import figstyle as fs
-from view_map import (BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
+from view_map import (add_common_args, save_config_copy, BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
                       REGION_LW, VEIL_ALPHA, aoi_suffix, area_mean, build_color, load_config,
                       dec, get_lang, lang_suffix, load_map_context, no_redraws, output_dir, read_source, t,
                       tr, use_style, veil_outside)
@@ -376,12 +376,10 @@ def draw_series(ax, table, mu, cmap, norm, ylabel, span):
 
 def main():
     parser = argparse.ArgumentParser(description="Monthly normals: grid of maps and seasonal series.")
-    parser.add_argument("--config", required=True, help="TOML config file")
-    parser.add_argument("--svg", action="store_true", help="also export SVG")
-    parser.add_argument("--lang", help="figure language (i18n.toml): en (default), pt")
+    add_common_args(parser)
     args = parser.parse_args()
 
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, args.set)
     use_style(cfg.get("page", {}), get_lang(args, cfg))
     prod = cfg["product"]
     files = find_normals(prod["root"], prod.get("normal", ""))
@@ -474,7 +472,7 @@ def main():
                      fontsize=fs.INFO_PT, color=fs.INK_MUTED, linespacing=1.35)
         print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
         plt.close(fig)
-    shutil.copyfile(cfg["_config_path"], out_dir / f"{out_name}.config.toml")
+    save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
     print("region means 01..12: " + ", ".join(f"{v:.3g}" for v in mu))
     if table is not None:
         clim = table[table["year"].between(int(span[:4]), int(span[-4:]))].groupby("month")["mean"].mean()

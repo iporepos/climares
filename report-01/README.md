@@ -15,7 +15,10 @@ Figures and tables presenting the recently collected project datasets.
 |---|---|
 | `view_map.py` | One raster map (GeoTIFF or NetCDF) as a single-column figure, drawn on its source cells (each projected as its own quadrilateral): equal-area projection, Natural Earth basemap, study region, colour bar below, details and clean JPGs at 600 dpi. |
 | `month_anomaly.py` | Maps of one product and period, side by side (double column): value and anomaly (Z by default; A or R), or value, normal and anomaly (`panels`). Period is a month (`2024-05`) or a year (`2024`); files found in the MONTHLY* or ANNUAL* folders. |
+| `batch_frames.py` | Temporal batches (animation frames): runs `view_map.py` or `month_anomaly.py` once per period on an existing config (`--set` overrides only), then makes a GIF. |
 | `rebuild_all.py` | Rebuilds only the runs whose config or code changed (or whose outputs are missing). `--only <name>` for one figure, `--force` for a clean full rebuild, `--jobs N` in parallel. |
 | `normals_grid.py` | Monthly normals: a) 12 mini-maps (2 × 6, "01 \| Jan", μ = region mean, one shared scale); b) seasonal series of the region mean, one line per year plus the normal. Region statistics of every monthly file are cached in `cache/` (CSV/Parquet + `.meta.json`). |
 
 Languages: every script takes `--lang en|pt` (or `[figure] lang`); fixed texts in `i18n.toml`, config texts as `{ en = "...", pt = "..." }`; Portuguese outputs end in `_pt`. `rebuild_all.py` builds the languages in `langs`.
+
+All figure scripts accept `--set table.key=VALUE` (TOML value) to override one config setting for a run; the config copy next to each output records the overrides.
