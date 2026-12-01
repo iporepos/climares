@@ -1,0 +1,128 @@
+# =====================================================================
+# view_map.py — configuration template
+# Copy to config.local.toml (git-ignored), edit, then run:
+#   python view_map.py --config config.local.toml [--svg]
+# Any string may use {warehouse}, replaced by [paths].warehouse.
+# Style follows the house figure spec (FIGURES.md / figstyle.py).
+# =====================================================================
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+[raster]
+# GeoTIFF (.tif) or NetCDF (.nc) file
+path = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET/MONTHLY/NASA_MODIS_AET_10K_010_2024-01.tif"
+# Band (1-based). In daily NetCDF files each band is one day.
+band = 1
+# NetCDF only: pick the band by date "YYYY-MM-DD" (overrides `band`). "" otherwise.
+time = ""
+# NetCDF only: variable name if the file holds several. "" otherwise.
+variable = ""
+# Value scale. "auto" reads the file-name code: _010_ x0.1, _01C_ x0.01, _001_ x1;
+# or a number (e.g. 0.1)
+scale = "auto"
+
+# ---------------------------------------------------------------------
+[view]
+# Map projection (equal-area). South America Albers:
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# Western Europe: "EPSG:3035"
+# Frame: "region" (square on the study region) or "bbox" (square on `bbox`)
+frame = "region"
+# [lon_min, lat_min, lon_max, lat_max], used when frame = "bbox"
+bbox = [-82, -56, -34, 13]
+# Margin around the region or bbox (0.04 = 4 %)
+pad = 0.04
+# Display grid: pixels per side; the raster is averaged to this
+pixels = 900
+# Graticule tick step (degrees)
+graticule_step = 2
+# White veil (alpha 0.9) over everything outside the region
+veil = false
+
+# ---------------------------------------------------------------------
+[style]
+# Colour map: "qml" (the QGIS style next to the raster, same name .qml),
+# a house scale: "diverging_up_adverse" (high = red), "diverging_down_adverse"
+# (low = red), "plasma_cut", "squeezed", "ordinal_blue",
+# or any matplotlib name ("YlGnBu", "Blues" ...)
+cmap = "YlGnBu"
+# Optional explicit QML file (cmap = "qml")
+# qml = "{warehouse}/.../style.qml"
+# Limits in physical units; omit for QML range or auto percentiles
+# vmin = 0
+# vmax = 200
+auto_percentiles = [2, 98]
+# Symmetric limits at the 95th percentile of |values|, signed ticks (anomalies)
+symmetric = false
+reverse = false
+
+[colorbar]
+# Title above the bar, in plain words with the unit
+title = "Actual evapotranspiration (mm/month)"
+
+# ---------------------------------------------------------------------
+[figure]
+# Panel letter ("" for a one-panel figure) and a short title (~40 characters)
+letter = ""
+title = "Evapotranspiration, January 2024"
+
+# Details text (details version only); grid, n and file name are added
+[details]
+source = "NASA MODIS MOD16A2 (V100)"
+statistic = "monthly total"
+period = "January 2024"
+
+# ---------------------------------------------------------------------
+[basemap]
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+layer = ""
+where = "name == 'Rio Grande do Sul'"
+# Outline colour, and the darker one used over the veil
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+# ---------------------------------------------------------------------
+# Extra vector layers (optional), drawn above the borders.
+# Keys: path, layer, where, color, linewidth, zorder, marker, markersize
+# [[layers]]
+# path = "{warehouse}/.../basins.gpkg"
+# layer = "basins"
+# color = "#6b6b6b"
+# linewidth = 0.4
+
+# ---------------------------------------------------------------------
+# Place labels (5 pt). Keys: text, lon, lat, offset [x, y] in pt, ha
+[[places]]
+text = "Porto Alegre"
+lon = -51.23
+lat = -30.03
+
+# ---------------------------------------------------------------------
+[output]
+# Relative to this config file
+dir = "outputs/view_map"
+# File name without extension; "" = raster file name.
+# Writes <name>.jpg (details) and <name>_clean.jpg (clean), 600 dpi.
+name = ""
