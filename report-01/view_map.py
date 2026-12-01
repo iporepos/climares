@@ -29,13 +29,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.colors as mcolors
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import rasterio
 from matplotlib import font_manager
-from rasterio.enums import Resampling
-from rasterio.transform import from_bounds as transform_from_bounds
-from rasterio.warp import reproject, transform_bounds, transform_geom
+from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import from_bounds as window_from_bounds
 from shapely.geometry import box, mapping, shape
 
@@ -47,6 +46,18 @@ SCALE_TOKENS = {"010": 0.1, "01C": 0.01, "001": 1.0}
 # spec's green), darker than the country line; darker still over the veil
 REGION_GREY = "#4d4d4d"
 REGION_GREY_DARK = "#1f1f1f"
+REGION_LW = 0.7  # pt, as in figstyle.draw_top
+# White buffer each side of the region line (pt), so it reads over any data colour
+REGION_BUFFER_PT = 0.6
+# Details text: 1 mm more space under the colour bar than the spec's -30 pt, and the
+# band under the map 1 mm taller to hold it
+DETAILS_GAP_MM = 1.0
+DETAILS_OFFSET_PT = -30 - DETAILS_GAP_MM * fs.PT_MM
+BELOW_DETAILS_IN = 0.95 + DETAILS_GAP_MM * fs.MM
+# White buffer (halo width, pt) around the region-mean tick label, so it reads over
+# the regular tick labels next to it
+MEAN_LABEL_BUFFER = 2.5
+
 # Metric-compatible stand-ins when Arial is not installed
 ARIAL_FALLBACKS = ["Liberation Sans", "Arimo", "Nimbus Sans"]
 
@@ -122,17 +133,23 @@ def netcdf_band_for_time(src, when):
     return i + 1, times[i]
 
 
-def read_projected(raster_cfg, crs, extent, pixels):
+def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
     """
-    Raster resampled onto a square grid of ``pixels`` x ``pixels`` covering ``extent``
-    (x0, x1, y0, y1, in ``crs``), averaged to display resolution. Only the source
-    window under the frame is read. Returns a masked array in physical units and info.
+    Source cells under the frame, unchanged: no resampling. Returns the masked value
+    array (rows x cols, physical units), the corner coordinates of every cell in the
+    map CRS (X, Y with shape rows+1 x cols+1, for pcolormesh), and info.
+
+    aggregate: k > 1 takes the mean of k x k source cells (cells with no valid value
+    ignored), an explicit, reported choice. Without it, a window over max_cells stops
+    with the factor that would fit.
     """
+    from pyproj import Transformer
+
     path = raster_cfg["path"]
     variable = raster_cfg.get("variable", "")
     source = f'NETCDF:"{path}":{variable}' if variable else path
     x0, x1, y0, y1 = extent
-    dst_transform = transform_from_bounds(x0, y0, x1, y1, pixels, pixels)
+    k = int(aggregate)
 
     with rasterio.open(source) as src:
         band, when = int(raster_cfg.get("band", 1)), None
@@ -140,32 +157,45 @@ def read_projected(raster_cfg, crs, extent, pixels):
             band, when = netcdf_band_for_time(src, raster_cfg["time"])
         src_crs = src.crs or "EPSG:4326"  # ERA5 NetCDF carries no CRS: lon/lat
 
-        # source window under the frame, read at most ~2x the display resolution
+        # whole source cells covering the frame
         l, b, r, t = transform_bounds(crs, src_crs, x0, y0, x1, y1, densify_pts=64)
         sb = src.bounds
         l, b, r, t = max(l, sb.left), max(b, sb.bottom), min(r, sb.right), min(t, sb.top)
         if l >= r or b >= t:
             raise ValueError("The frame does not overlap the raster.")
-        win = window_from_bounds(l, b, r, t, transform=src.transform).round_offsets().round_lengths()
-        factor = max(1.0, max(win.width, win.height) / (2 * pixels))
-        shape_r = (max(1, int(win.height / factor)), max(1, int(win.width / factor)))
-        arr = src.read(band, window=win, out_shape=shape_r, masked=True,
-                       resampling=Resampling.average if factor > 1 else Resampling.nearest)
-        arr = np.ma.masked_invalid(arr.astype("float64")).filled(np.nan)
-        win_transform = src.window_transform(win) * rasterio.Affine.scale(
-            win.width / shape_r[1], win.height / shape_r[0])
-
-        data = np.full((pixels, pixels), np.nan)
-        reproject(arr, data, src_transform=win_transform, src_crs=src_crs, src_nodata=np.nan,
-                  dst_transform=dst_transform, dst_crs=crs, dst_nodata=np.nan,
-                  resampling=Resampling.average)
-        data = data * src.scales[band - 1] + src.offsets[band - 1]
-        scale = resolve_scale(raster_cfg, path)
+        win = window_from_bounds(l, b, r, t, transform=src.transform)
+        win = win.round_offsets(op="floor").round_lengths(op="ceil")
+        cells = win.width * win.height
+        if k == 1 and cells > max_cells:
+            need = int(np.ceil(np.sqrt(cells / max_cells)))
+            raise ValueError(f"{cells:,} source cells under the frame (limit {max_cells:,}). "
+                             f"Set [view] aggregate = {need} (or more) to draw {need}x{need} "
+                             f"block means, or raise max_cells.")
+        arr = src.read(band, window=win, masked=True).astype("float64")
+        arr = np.ma.masked_invalid(arr).filled(np.nan)
+        arr = arr * src.scales[band - 1] + src.offsets[band - 1]
+        transform = src.window_transform(win)
         res = src.res
-        n_source = int(np.isfinite(arr).sum() * factor**2)  # valid source cells in the window
-    data = np.ma.masked_invalid(data * scale)
-    info = {"band": band, "time": when, "scale": scale, "src_res": res, "n_source": n_source,
-            "display_km": (x1 - x0) / pixels / 1000}
+
+    if k > 1:  # block mean on the source grid; trailing partial blocks dropped
+        h, w = (arr.shape[0] // k) * k, (arr.shape[1] // k) * k
+        blocks = arr[:h, :w].reshape(h // k, k, w // k, k)
+        with np.errstate(invalid="ignore"):
+            arr = np.nanmean(blocks, axis=(1, 3))
+        transform = transform * rasterio.Affine.scale(k, k)
+
+    scale = resolve_scale(raster_cfg, path)
+    data = np.ma.masked_invalid(arr * scale)
+
+    # cell corners: source coordinates -> map CRS
+    rows, cols = data.shape
+    cc, rr = np.meshgrid(np.arange(cols + 1), np.arange(rows + 1))
+    xs, ys = rasterio.transform.xy(transform, rr, cc, offset="ul")
+    X, Y = Transformer.from_crs(src_crs, crs, always_xy=True).transform(
+        np.asarray(xs).reshape(rr.shape), np.asarray(ys).reshape(rr.shape))
+
+    info = {"band": band, "time": when, "scale": scale, "src_res": res, "aggregate": k,
+            "n_source": int(data.count()), "X": X, "Y": Y}
     return data, info
 
 
@@ -211,6 +241,8 @@ def named_cmap(name):
     house = {
         "diverging_up_adverse": fs.diverging(True),     # high values red
         "diverging_down_adverse": fs.diverging(False),  # low values red
+        # author's rule for anomalies: blue = positive, red = negative, whatever the product
+        "anomaly": fs.diverging(False),
         "plasma_cut": fs.PLASMA,
         "squeezed": fs.squeezed(),
         "ordinal_blue": mcolors.LinearSegmentedColormap.from_list("ordinal_blue", fs.ORDINAL_BLUE),
@@ -239,7 +271,10 @@ def build_color(style, data, raster_path, scale):
         cmap = cmap.reversed()
     cmap = cmap.with_extremes(bad=(0, 0, 0, 0))
     if norm is None or "vmin" in style or "vmax" in style:
-        norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
+        if symmetric and vmin < 0 < vmax and not np.isclose(-vmin, vmax):
+            norm = mcolors.TwoSlopeNorm(vcenter=0.0, vmin=vmin, vmax=vmax)  # grey stays at 0
+        else:
+            norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
     return cmap, norm, symmetric
 
 
@@ -278,20 +313,117 @@ def lonlat_box(extent, crs, margin=2.0):
     return (max(l - margin, -180), max(b - margin, -90), min(r + margin, 180), min(t + margin, 90))
 
 
+# REGION STATISTICS
+# =======================================================================
+
+
+def area_mean(data, X, Y, geom):
+    """
+    Area-weighted mean of the source cells whose centre lies in geom. Cell areas are
+    the projected quadrilateral areas (exact in an equal-area CRS). Returns mean,
+    n (valid cells), coverage (valid area / area of all cells inside).
+    """
+    import shapely
+
+    # corners of each cell: (r, c), (r, c+1), (r+1, c+1), (r+1, c)
+    xa, xb, xc, xd = X[:-1, :-1], X[:-1, 1:], X[1:, 1:], X[1:, :-1]
+    ya, yb, yc, yd = Y[:-1, :-1], Y[:-1, 1:], Y[1:, 1:], Y[1:, :-1]
+    area = 0.5 * np.abs((xa * yb - xb * ya) + (xb * yc - xc * yb) + (xc * yd - xd * yc) + (xd * ya - xa * yd))
+    cx, cy = (xa + xb + xc + xd) / 4, (ya + yb + yc + yd) / 4
+    inside = shapely.contains_xy(geom, cx, cy)
+    valid = inside & ~np.ma.getmaskarray(data)
+    if not valid.any():
+        return None
+    w = area[valid]
+    return {"mean": float(np.sum(w * data.data[valid]) / np.sum(w)),
+            "n": int(valid.sum()), "coverage": float(w.sum() / area[inside].sum())}
+
+
+def mean_label_text(value, tick_labels, signed):
+    """
+    Mean as a tick label: 1 decimal, or the fewest more decimals that make it differ
+    from every regular tick label (0.64, not 0.6, next to a 0.6 tick). True minus.
+    """
+    for nd in range(1, 5):
+        if signed:
+            text = f"{0:.{nd}f}" if round(value, nd) == 0 else f"{value:+.{nd}f}"
+        else:
+            text = f"{value:.{nd}f}"
+        text = text.replace("-", "\u2212")
+        if text not in tick_labels and text.rstrip("0").rstrip(".") not in tick_labels:
+            return text
+    return text
+
+
+def text_width_pt(text, size):
+    """Printed width (pt) of a label in the current font."""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.textpath import TextPath
+    prop = FontProperties(family=plt.rcParams["font.family"])
+    return TextPath((0, 0), text, size=size, prop=prop).get_extents().width
+
+
+def inner_marker(cb, value, color):
+    """
+    Downward triangle inside the colour bar at value, as tall as the bar is thick
+    (author's choice; replaces the spec's marker on the bar's top edge).
+    """
+    cax = cb.ax
+    fig = cax.figure
+    thick_pt = cax.get_position().height * fig.get_figheight() * 72  # bar thickness (pt)
+    # a 'v' marker spans exactly markersize points top to bottom; centred in the bar; no edge
+    cax.plot([value], [0.5], marker="v", ms=thick_pt, color=color, mec="none", mew=0,
+             transform=cax.get_xaxis_transform(), clip_on=False, zorder=5)
+
+
 # FIGURE
 # =======================================================================
 
 
-def build_figure(cfg, data, info, base, region, extent, details):
-    view, style = cfg.get("view", {}), cfg.get("style", {})
+def load_map_context(cfg):
+    """Projection, study region, square frame and basemap layers from the config."""
+    view, bcfg = cfg.get("view", {}), cfg["basemap"]
     crs = view["crs"]
-    fig, ax = fs.fig_single_map(details, below_clean_in=0.55)
+    region = None
+    if cfg.get("region", {}).get("path"):
+        region = read_layer(cfg["region"], crs).union_all()
+    extent = frame_extent(view, crs, region)
+    home = read_layer({"path": bcfg["file_units"], "layer": bcfg.get("units_layer"),
+                       "where": f"adm0_a3 == '{bcfg['home_iso3']}'"}, crs)
+    base = fs.load_base(home, Path(bcfg["file_countries"]), Path(bcfg["file_rivers"]),
+                        Path(bcfg["file_lakes"]), Path(bcfg["file_land"]), crs=crs,
+                        home_iso3=bcfg["home_iso3"], clip=lonlat_box(extent, crs, margin=5.0))
+    return crs, region, extent, base
 
+
+def details_text(d, info, path):
+    """Details lines: source, statistic, period from the config, then grid and file."""
+    lines = [f"Source: {d['source']}" if d.get("source") else None,
+             f"Statistic: {d['statistic']}" if d.get("statistic") else None,
+             f"Period: {d['period']}" if d.get("period") else None]
+    when = f", {info['time']:%Y-%m-%d}" if info["time"] else ""
+    agg = f", mean of {info['aggregate']}×{info['aggregate']} cells" if info["aggregate"] > 1 else ""
+    lines.append(f"Grid: source {abs(info['src_res'][0]):.4g}°{agg}{when}; "
+                 f"n = {info['n_source']:,} cells in the frame")
+    lines.append(f"File: {Path(path).name}")
+    return "\n".join(x for x in lines if x)
+
+
+def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
+    """
+    One map panel in the house style. ctx = (crs, region, extent, base) from
+    load_map_context. panel: dict with style (colour table), path (raster, for QML
+    lookup), letter, title, colorbar_title, details (dict), key (bool).
+    Returns the colour bar.
+    """
+    crs, region, extent, base = ctx
+    view = cfg.get("view", {})
     fs.draw_base(ax, base)
-    cmap, norm, symmetric = build_color(style, data, cfg["raster"]["path"], info["scale"])
+    cmap, norm, symmetric = build_color(panel.get("style", {}), data, panel["path"], info["scale"])
     x0, x1, y0, y1 = extent
-    ax.imshow(data, extent=(x0, x1, y0, y1), cmap=cmap, norm=norm, interpolation="nearest",
-              origin="upper", zorder=2)
+    # each source cell drawn as its own projected quadrilateral: no resampling
+    ax.pcolormesh(info["X"], info["Y"], data, cmap=cmap, norm=norm, shading="flat",
+                  edgecolors="none", antialiased=False, rasterized=True, zorder=2)
 
     base["extent"] = extent  # draw_top sets the frame to base["extent"]
     veil = view.get("veil", False) and region is not None
@@ -302,6 +434,9 @@ def build_figure(cfg, data, info, base, region, extent, details):
     rcfg = cfg.get("region", {})
     region_color = rcfg.get("color_veil", REGION_GREY_DARK) if veil else rcfg.get("color", REGION_GREY)
     fs.draw_top(ax, base, region, region_color=region_color)
+    if region is not None:  # white buffer under the region line, above everything else
+        gpd.GeoSeries([region], crs=crs).simplify(fs.SIMPLIFY_M).boundary.plot(
+            ax=ax, color="white", linewidth=REGION_LW + 2 * REGION_BUFFER_PT, zorder=2.58)
     fs.unit_borders(ax, base)
 
     for lay in cfg.get("layers", []):
@@ -330,30 +465,79 @@ def build_figure(cfg, data, info, base, region, extent, details):
         extend = "both" if lo and hi else "min" if lo else "max" if hi else "neither"
     if symmetric:
         extend = "both"
-    cb = fs.colorbar(ax, cmap, norm, title=cfg.get("colorbar", {}).get("title"), extend=extend,
+    cb = fs.colorbar(ax, cmap, norm, title=panel.get("colorbar_title"), extend=extend,
                      formatter=fs.SIGNED if symmetric else fs.PLAIN)
-    cb.ax.xaxis.set_major_locator(plt.MaxNLocator(5 if not symmetric else 4, symmetric=symmetric,
-                                                  steps=[1, 2, 2.5, 5, 10]))
+    style = panel.get("style", {})
+    if style.get("ticks"):
+        ticks = [float(t) for t in style["ticks"]]
+    else:
+        centred = symmetric and np.isclose(-norm.vmin, norm.vmax)  # asymmetric min/max: plain ticks
+        loc = plt.MaxNLocator(4 if centred else 5, symmetric=centred, steps=[1, 2, 2.5, 5, 10])
+        ticks = [t for t in loc.tick_values(norm.vmin, norm.vmax) if norm.vmin <= t <= norm.vmax]
+
+    stats = None
+    if style.get("region_mean", True) and region is not None:
+        stats = area_mean(data, info["X"], info["Y"], region)
+    if stats and np.isfinite(stats["mean"]):
+        m = float(np.clip(stats["mean"], norm.vmin, norm.vmax))  # marker stays on the bar
+        inner_marker(cb, m, region_color)
+        # the mean is a tick of its own (1 decimal, INK); regular ticks too close are dropped
+        base_fmt = fs.SIGNED if symmetric else fs.PLAIN
+        tick_labels = [base_fmt(t, None) for t in ticks]
+        mean_text = mean_label_text(stats["mean"], tick_labels, symmetric)
+        # keep regular ticks unless their label would touch the mean label on paper
+        bar_pt = cb.ax.get_position().width * cb.ax.figure.get_figwidth() * 72
+        size = plt.rcParams["xtick.labelsize"]
+        w_mean = text_width_pt(mean_text, size)
+        keep = [(t, lab) for t, lab in zip(ticks, tick_labels)
+                if abs(float(norm(t)) - float(norm(m))) * bar_pt
+                > (w_mean + text_width_pt(lab, size)) / 2 + MEAN_LABEL_BUFFER]
+        ticks, tick_labels = [t for t, _ in keep], [lab for _, lab in keep]
+        labels = tick_labels + [mean_text]
+        cb.set_ticks(ticks + [m], labels=labels)
+        mean_label = cb.ax.get_xticklabels()[-1]  # drawn last: on top of its neighbours
+        mean_label.set_color(fs.INK)
+        mean_label.set_path_effects(fs.halo(MEAN_LABEL_BUFFER))  # white buffer
+    else:
+        cb.set_ticks(ticks)
+        cb.ax.xaxis.set_major_formatter(fs.SIGNED if symmetric else fs.PLAIN)
+    panel["_stats"] = stats
 
     ax.set_xlabel("")  # geopandas names the CRS axes; the graticule labels say it all
     ax.set_ylabel("")
     fs.frame_ticks(ax, crs, step=view.get("graticule_step", 5))
-    key = [("Study region", region_color, 0.7)] if region is not None else []
-    key.append(("Country", fs.HOME_LINE, fs.BORDER_PT))
-    fs.boundary_key(ax, key)
-    fs.panel_title(ax, cfg.get("figure", {}).get("letter", ""), cfg.get("figure", {}).get("title", ""))
-
+    if panel.get("key", True):
+        key = [("Study region", region_color, 0.7)] if region is not None else []
+        key.append(("Country", fs.HOME_LINE, fs.BORDER_PT))
+        lg = fs.boundary_key(ax, key)
+        if region is not None:  # the key's region line carries the same buffer
+            lg.get_lines()[0].set_path_effects(
+                [pe.Stroke(linewidth=REGION_LW + 2 * REGION_BUFFER_PT, foreground="white"), pe.Normal()])
+    fs.panel_title(ax, panel.get("letter", ""), panel.get("title", ""))
     if details:
-        d = cfg.get("details", {})
-        lines = [f"Source: {d['source']}" if d.get("source") else None,
-                 f"Statistic: {d['statistic']}" if d.get("statistic") else None,
-                 f"Period: {d['period']}" if d.get("period") else None]
-        when = f", {info['time']:%Y-%m-%d}" if info["time"] else ""
-        lines.append(f"Grid: {abs(info['src_res'][0]):.4g}° source, shown on "
-                     f"{info['display_km']:.1f} km cells{when}; n = {info['n_source']:,} source cells")
-        lines.append(f"File: {Path(cfg['raster']['path']).name}")
-        fs.info(ax, "\n".join(x for x in lines if x), x=0.0, offset_pt=-30)
-    return fig
+        text = details_text(panel.get("details", {}), info, panel["path"])
+        if stats:
+            mean = f"{stats['mean']:.2f}".replace("-", "\u2212")
+            text += (f"\nRegion mean = {mean} (area-weighted, {stats['n']:,} cells, "
+                     f"{100 * stats['coverage']:.0f}% of the region with data)")
+        fs.info(ax, text, x=0.0, offset_pt=DETAILS_OFFSET_PT)
+    return cb
+
+
+def output_dir(cfg):
+    out_dir = Path(cfg.get("output", {}).get("dir", "outputs"))
+    return out_dir if out_dir.is_absolute() else cfg["_config_path"].parent / out_dir
+
+
+def log_values(label, data, info, stats=None):
+    v = data.compressed()
+    when = f" time={info['time']:%Y-%m-%d}" if info["time"] else ""
+    agg = f" aggregate={info['aggregate']}x{info['aggregate']}" if info["aggregate"] > 1 else ""
+    print(f"{label}: band={info['band']}{when} scale={info['scale']} cells={data.shape}{agg}")
+    if v.size:
+        print(f"{label}: min={v.min():.4g} p50={np.median(v):.4g} max={v.max():.4g} n={v.size:,}")
+    if stats:
+        print(f"{label}: region mean={stats['mean']:.4g} (n={stats['n']:,}, coverage={100 * stats['coverage']:.1f}%)")
 
 
 def main():
@@ -364,39 +548,26 @@ def main():
 
     cfg = load_config(args.config)
     use_style(cfg.get("page", {}))
-    view, bcfg = cfg.get("view", {}), cfg["basemap"]
-    crs = view["crs"]
+    ctx = load_map_context(cfg)
+    crs, _, extent, _ = ctx
+    view = cfg.get("view", {})
+    data, info = read_source(cfg["raster"], crs, extent, view.get("aggregate", 1),
+                             view.get("max_cells", 4_000_000))
 
-    region = None
-    if cfg.get("region", {}).get("path"):
-        region = read_layer(cfg["region"], crs).union_all()
-    extent = frame_extent(view, crs, region)
-    clip = lonlat_box(extent, crs, margin=5.0)
-
-    home = read_layer({"path": bcfg["file_units"], "layer": bcfg.get("units_layer"),
-                       "where": f"adm0_a3 == '{bcfg['home_iso3']}'"}, crs)
-    base = fs.load_base(home, Path(bcfg["file_countries"]), Path(bcfg["file_rivers"]),
-                        Path(bcfg["file_lakes"]), Path(bcfg["file_land"]), crs=crs,
-                        home_iso3=bcfg["home_iso3"], clip=clip)
-
-    data, info = read_projected(cfg["raster"], crs, extent, view.get("pixels", 900))
-
-    out = cfg.get("output", {})
-    out_dir = Path(out.get("dir", "outputs"))
-    if not out_dir.is_absolute():
-        out_dir = cfg["_config_path"].parent / out_dir
-    name = out.get("name") or Path(cfg["raster"]["path"]).stem
+    panel = {"style": cfg.get("style", {}), "path": cfg["raster"]["path"],
+             "letter": cfg.get("figure", {}).get("letter", ""),
+             "title": cfg.get("figure", {}).get("title", ""),
+             "colorbar_title": cfg.get("colorbar", {}).get("title"),
+             "details": cfg.get("details", {})}
+    out_dir = output_dir(cfg)
+    name = cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem
     for details in (True, False):
-        fig = build_figure(cfg, data, info, base, region, extent, details)
+        fig, ax = fs.fig_single_map(details, below_details_in=BELOW_DETAILS_IN, below_clean_in=0.55)
+        draw_map_panel(ax, cfg, ctx, data, info, panel, details)
         print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
         plt.close(fig)
     shutil.copyfile(cfg["_config_path"], out_dir / f"{name}.config.toml")
-
-    v = data.compressed()
-    when = f" time={info['time']:%Y-%m-%d}" if info["time"] else ""
-    print(f"raster band={info['band']}{when} scale={info['scale']} display={info['display_km']:.1f} km")
-    if v.size:
-        print(f"values min={v.min():.4g} p50={np.median(v):.4g} max={v.max():.4g} n={v.size:,}")
+    log_values("raster", data, info, panel.get("_stats"))
 
 
 if __name__ == "__main__":

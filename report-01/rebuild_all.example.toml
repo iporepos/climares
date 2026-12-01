@@ -1,0 +1,32 @@
+# =====================================================================
+# rebuild_all.py — configuration template
+# Copy to rebuild_all.local.toml (git-ignored), edit, then run:
+#   python rebuild_all.py --config rebuild_all.local.toml
+# Rebuilds every listed figure from scratch, in order.
+# =====================================================================
+
+# Output folders deleted before the rebuild (relative to this file; must be inside
+# report-01/), so no stale figure survives
+clean = ["outputs/view_map", "outputs/month_anomaly"]
+
+# One [[runs]] per figure: script and its config (relative to this file).
+# Add a run for every config you want rebuilt (e.g. one per month or product).
+[[runs]]
+script = "view_map.py"
+config = "view_map.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_pet.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_smap.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_ndvi.local.toml"
