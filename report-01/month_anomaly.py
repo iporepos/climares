@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import figstyle as fs
-from view_map import add_common_args, save_config_copy, BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, fig_stacked, frame_ratio, get_lang, outside_room, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
+from view_map import emit, passes, write_meta, add_common_args, save_config_copy, BELOW_DETAILS_IN, aoi_suffix, draw_map_panel, fig_maps, fig_stacked, frame_ratio, get_lang, outside_room, lang_suffix, no_redraws, t, tr, load_config, load_map_context, log_values, output_dir, \
     read_source, use_style
 
 ANOMALY = {
@@ -52,8 +52,10 @@ ANOMALY = {
     "SPI": {"title": "SPI", "label": "SPI", "unit": None,
             "statistic": "standardized precipitation index", "short": "SPI",
             "shipped": True},  # delivered by the data provider: its title names the source
+    "SRI": {"title": "SRI", "label": "SRI", "unit": None,
+            "statistic": "standardized runoff index", "short": "SRI", "shipped": True},
 }
-STANDARDIZED = ("Z", "SPI")  # unitless, read on a fixed ±3 scale
+STANDARDIZED = ("Z", "SPI", "SRI")  # unitless, read on a fixed ±3 scale
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
           "September", "October", "November", "December"]
 # three-panel layout (inches): edge margins and gap between maps, as in layout A1
@@ -210,6 +212,13 @@ def main():
             "anomaly": read_source(source_cfg(path_a, "anomaly"), crs, extent, *grid)}
     if three:
         data["normal"] = read_source(source_cfg(path_n, "normal"), crs, extent, *grid)
+    if prod.get("mask_like_anomaly"):  # e.g. ERA5 land fields stored as 0 over the sea
+        amask = np.ma.getmaskarray(data["anomaly"][0])
+        for key in [k for k in ("value", "normal") if k in data]:
+            arr, info = data[key]
+            if arr.shape != amask.shape:
+                raise ValueError(f"mask_like_anomaly: {key} grid {arr.shape} differs from the anomaly's {amask.shape}")
+            data[key] = (np.ma.masked_where(amask, arr), info)
 
     # value and normal share one colour scale (unless set in the config)
     vstyle = dict(cfg.get("month_style", {}))
@@ -271,7 +280,8 @@ def main():
     tag = "_vs_normal_ANM-" if three else "_vs_ANM-"
     out_name = ((cfg.get("output", {}).get("name") or f"{path_v.stem}{tag}{kind}")
                 + ("_stacked" if stacked else "") + aoi_suffix(cfg) + lang_suffix())
-    for details in (True, False):
+    collected, written = {}, []
+    for details in passes(cfg):
         ratio = frame_ratio(extent)  # 1 for square frames; e.g. ~0.45 for a global map
         if stacked:
             fig, axes = fig_stacked(len(show), details, ratio, BELOW_DETAILS_IN, 0.55,
@@ -284,9 +294,9 @@ def main():
         no_redraws(fig)
         for ax, key, panel in zip(axes, show, order):
             draw_map_panel(ax, cfg, ctx, *data[key], panel, details)
-        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
-        plt.close(fig)
+        written += emit(fig, cfg, out_dir / out_name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
+    write_meta(cfg, out_dir, out_name, collected, written, Path(__file__).name, [p["path"] for p in order])
     for key, panel in zip(show, order):
         log_values(key if key != "anomaly" else f"anomaly-{kind}", *data[key], panel.get("_stats"))
 

@@ -1,0 +1,17 @@
+{
+  "year": [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019],
+  "month": "all",
+  "output_dir": "/path/to/warehouse/UCSB/CHIRPS/V3/T1/ASSETS/PPT",
+  "bbox": null,
+  "flat_layout": true,
+  "prefix": "UCSB_CHIRPS-V3_PPT_05D_O",
+  "overwrite": false,
+  "timeout": 120,
+  "optimize": true,
+  "scale_factor": 1,
+  "style": "/path/to/warehouse/UCSB/CHIRPS/V3/chirps_001x_pentadal.qml",
+  "monthly": true,
+  "style_monthly": "/path/to/warehouse/UCSB/CHIRPS/V3/chirps_001x_monthly.qml",
+  "prefix_monthly": "UCSB_CHIRPS-V3_PPT_30D_O",
+  "base_url": "https://data.chc.ucsb.edu/products/CHIRP-v3.0/pentads/global/tifs/chirp-v3.0.{year}.{month:02d}.{pentad}.tif"
+}

@@ -1077,6 +1077,87 @@ def finish_panel(ax, crs, view, panel, data, info, region, region_color, details
         fs.info(ax, text, x=0.0, offset_pt=offset)
 
 
+# OUTPUT VERSIONS AND METADATA
+# =======================================================================
+
+
+def wanted_versions(cfg):
+    """[output] versions: which files to write, "details" and/or "clean" (default both)."""
+    v = cfg.get("output", {}).get("versions", ["details", "clean"])
+    bad = set(v) - {"details", "clean"}
+    if bad or not v:
+        raise ValueError(f'[output] versions must list "details" and/or "clean", got {v!r}')
+    return set(v)
+
+
+def wants_meta(cfg):
+    """[output] meta: write <name>.meta.json (default: on when the details version is not written,
+    so its facts are kept)."""
+    return bool(cfg.get("output", {}).get("meta", "details" not in wanted_versions(cfg)))
+
+
+def passes(cfg):
+    """The figure passes to build: details (True) when written or needed for the metadata, then clean."""
+    v = wanted_versions(cfg)
+    return ([True] if ("details" in v or wants_meta(cfg)) else []) + ([False] if "clean" in v else [])
+
+
+def figure_notes(fig):
+    """Titles and details text of a figure (texts at the panel-title and details sizes)."""
+    titles, notes = [], []
+    for ax in fig.axes:
+        for loc in ("left", "center", "right"):
+            if ax.get_title(loc=loc):
+                titles.append(ax.get_title(loc=loc))
+    import matplotlib.colors as mc
+    muted = mc.to_rgba(fs.INK_MUTED)
+    texts = list(fig.texts) + [a for ax in fig.axes for a in ax.texts]
+    texts.sort(key=lambda x: -x.get_window_extent(fig.canvas.get_renderer()).y0)  # top first
+    for txt in texts:
+        s = txt.get_text().strip()
+        if not s:
+            continue
+        size = txt.get_fontsize()
+        if abs(size - fs.INFO_PT) < 0.01 and mc.to_rgba(txt.get_color()) == muted:  # details text
+            notes.append(s)
+        elif abs(size - fs.LETTER_PT) < 0.01:
+            titles.append(s)
+    clean = lambda t: re.sub(r"\$\\mathbf\{(.*?)\}\$", r"\1", t).replace("$\\quad$", "  ")
+    return {"titles": [clean(t) for t in titles], "details": notes}
+
+
+def emit(fig, cfg, stem, details, svg, collected):
+    """Save one pass if its version is wanted (printing the paths); keep the details pass's
+    titles and text for the metadata. Closes the figure; returns the written paths."""
+    if details:
+        collected.update(figure_notes(fig))
+    paths = []
+    if ("details" if details else "clean") in wanted_versions(cfg):
+        paths = fs.save(fig, fs.clean_name(stem, details), svg=svg)
+        print(*paths, sep="\n")
+    plt.close(fig)
+    return paths
+
+
+def write_meta(cfg, out_dir, name, collected, outputs, script, inputs=(), public=None):
+    """<name>.meta.json: "public" (titles, details text, language) for captions; "private"
+    (script, config, overrides, inputs, outputs, build time) for reproduction."""
+    import json
+    import time
+    if not wants_meta(cfg):
+        return None
+    meta = {"public": {"language": LANG, "titles": collected.get("titles", []),
+                       "details": collected.get("details", []), **(public or {})},
+            "private": {"script": script, "config": str(cfg["_config_path"]),
+                        "overrides": cfg.get("_overrides", []), "inputs": [str(p) for p in inputs],
+                        "outputs": [Path(p).name for p in outputs] + [f"{name}.config.toml"],
+                        "built": time.strftime("%Y-%m-%d %H:%M:%S")}}
+    path = out_dir / f"{name}.meta.json"
+    path.write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    print(path)
+    return path
+
+
 def no_redraws(fig):
     """
     Stop intermediate full redraws while a figure is built: geopandas .plot() calls
@@ -1150,7 +1231,8 @@ def main():
                                  style.get("legend_min_ncol", 2))
     out_dir = output_dir(cfg)
     name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg) + lang_suffix()
-    for details in (True, False):
+    collected, written = {}, []
+    for details in passes(cfg):
         below_d, below_c = BELOW_DETAILS_IN, 0.55
         if plan:
             below_d, below_c = legend_band_in(plan, True), legend_band_in(plan, False)
@@ -1160,9 +1242,9 @@ def main():
         draw_map_panel(ax, cfg, ctx, data, info, panel, details)
         if plan:
             draw_class_legend(fig, plan, [ax], room[1])
-        print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
-        plt.close(fig)
+        written += emit(fig, cfg, out_dir / name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{name}.config.toml")
+    write_meta(cfg, out_dir, name, collected, written, Path(__file__).name, [cfg["raster"]["path"]])
     log_values("raster", data, info, panel.get("_stats"))
 
 

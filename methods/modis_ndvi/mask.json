@@ -1,0 +1,24 @@
+{
+    "ndvi_dir": "/path/to/warehouse/NASA/MODIS-NDVI-1K/V1/T1/ASSETS/MONTHLY",
+    "output_dir": "/path/to/outputs/NDVI",
+    "landmask_vector": "/path/to/warehouse/NASA/MODIS-NDVI-1K/V1/masks.gpkg",
+    "landmask_layer": "land_buffered",
+    "nodata": 32767,
+    "glob_pattern": "*.tif",
+    "filename_replace": {
+        "old": "_01K_01K",
+        "new": "_01K_10K"
+    },
+    "compress": "zstd",
+    "predictor": 2,
+    "zstd_level": 15,
+    "tiled": true,
+    "blockxsize": 512,
+    "blockysize": 512,
+	"reclassify_nodata": [-3000],
+	"8bit": true,
+	"8bit_only": true,
+	"qml_style": "/path/to/inputs/ndvi_1k_v2.qml",
+    "qml_style_8bit": "/path/to/inputs/ndvi_1k_8bit.qml"
+	
+}

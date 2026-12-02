@@ -19,7 +19,7 @@ period_key = "product.period"
 period_format = "{period}"
 
 # Frames and GIF go here (relative to this file)
-frames_dir = "outputs/batch/ndvi_gl_2024"
+frames_dir = "outputs/yaku/batch/ndvi_gl_2024"
 
 # Languages ("en", "pt"); one GIF per language (Portuguese: name ends in _pt)
 langs = ["en"]

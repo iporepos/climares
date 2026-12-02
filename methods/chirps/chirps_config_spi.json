@@ -1,0 +1,18 @@
+{
+  "year": [1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989],
+  "month": "all",
+  "accum": [6, 12],
+  "output_dir": "/path/to/warehouse/UCSB/CHIRPS/V3/T1/ASSETS/SPI",
+  "flat_layout": true,
+  "bbox": null,
+  "overwrite": false,
+  "timeout": 120,
+  "allow_prelim": true,
+  "optimize": true,
+  "scale_factor": 1000,
+  "prefix": "UCSB_CHIRPS-V3_SPI_0{spi_n}M_O",
+  "style": "/path/to/warehouse/UCSB/CHIRPS/V3/chirps_01kx_spi.qml",
+  "base_url": "https://data.chc.ucsb.edu/products/SPI/CHIRPS3/{accum:02d}_pentad/SPI_{accum:02d}PentAccum_{year}_p{pentad:02d}.tif",
+  "prelim_base_url": "https://data.chc.ucsb.edu/products/SPI/CHIRPS3/{accum:02d}_pentad/prelim/SPI_{accum:02d}PentAccum_{year}_p{pentad:02d}_PRELIM.tif",
+  "prelim_provenance_url": "https://data.chc.ucsb.edu/products/SPI/CHIRPS3/{accum:02d}_pentad/prelim/SPI_{accum:02d}PentAccum_{year}_p{pentad:02d}_PRELIM_data_used.txt"
+}

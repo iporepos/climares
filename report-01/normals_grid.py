@@ -49,7 +49,7 @@ import pandas as pd
 import shapely
 
 import figstyle as fs
-from view_map import (add_common_args, save_config_copy, frame_geom, bar_unit, BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
+from view_map import (emit, passes, write_meta, add_common_args, save_config_copy, frame_geom, bar_unit, BAR_THICK_IN, BAR_GAP_IN, REGION_BUFFER_PT, REGION_GREY, REGION_GREY_DARK,
                       REGION_LW, VEIL_ALPHA, aoi_suffix, area_mean, build_color, load_config,
                       dec, get_lang, lang_suffix, load_map_context, no_redraws, output_dir, read_source, t,
                       tr, use_style, veil_outside)
@@ -424,7 +424,8 @@ def main():
     out_name = (cfg.get("output", {}).get("name") or f"{stem}_grid") + aoi_suffix(cfg) + lang_suffix()
 
     res = abs(layers[0][1]["src_res"][0])
-    for details in (True, False):
+    collected, written = {}, []
+    for details in passes(cfg):
         info_lines = []  # filled below; the band height needs the count first
         n_info = 4 if show_series else 1  # lines of the details band
         fig, axes, chart, bar_bottom, info_top = fig_layout(details, show_series, n_info)
@@ -478,9 +479,9 @@ def main():
         if details:  # details band at the very bottom, full width
             fig.text(EDGE_IN / fw, info_top / fh, "\n".join(info_lines), ha="left", va="top",
                      fontsize=fs.INFO_PT, color=fs.INK_MUTED, linespacing=1.35)
-        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
-        plt.close(fig)
+        written += emit(fig, cfg, out_dir / out_name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
+    write_meta(cfg, out_dir, out_name, collected, written, Path(__file__).name, [])
     print("region means 01..12: " + ", ".join(f"{v:.3g}" for v in mu))
     if table is not None:
         clim = table[table["year"].between(int(span[:4]), int(span[-4:]))].groupby("month")["mean"].mean()

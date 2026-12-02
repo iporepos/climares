@@ -17,6 +17,7 @@ Run::
 
     python rebuild_all.py --config rebuild_all.local.toml              # only what changed
     python rebuild_all.py --config rebuild_all.local.toml --only chirps  # these runs, if changed
+    python rebuild_all.py --config rebuild_all.local.toml --only yaku    # one group of runs
     python rebuild_all.py --config rebuild_all.local.toml --only chirps --force  # these, always
     python rebuild_all.py --config rebuild_all.local.toml --force      # clean + rebuild all
     python rebuild_all.py --config rebuild_all.local.toml --jobs 4     # runs in parallel
@@ -77,7 +78,8 @@ def main():
     parser = argparse.ArgumentParser(description="Rebuild report-01 outputs that are out of date.")
     parser.add_argument("--config", required=True, help="TOML config file")
     parser.add_argument("--only", action="append", default=[],
-                        help="only runs whose script or config name contains this text (repeatable)")
+                        help="only runs of this group (run `group`, e.g. yaku) or whose script or config name "
+                             "contains this text (repeatable)")
     parser.add_argument("--force", action="store_true",
                         help="rebuild regardless of changes; without --only, also clean the output folders")
     parser.add_argument("--jobs", type=int, help="runs in parallel (default: config `jobs`, else 1)")
@@ -107,7 +109,8 @@ def main():
     todo, skipped = [], 0
     for run in cfg.get("runs", []):
         script, config = (base / run["script"]).resolve(), (base / run["config"]).resolve()
-        if args.only and not any(s in script.name or s in config.name for s in args.only):
+        group = run.get("group", "")
+        if args.only and not any(s == group or s in script.name or s in config.name for s in args.only):
             continue
         sets = run.get("set", [])  # --set overrides, e.g. ["figure.stacked=true"]
         for lang in run.get("langs", cfg.get("langs", ["en"])):

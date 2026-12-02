@@ -1,0 +1,16 @@
+{
+  "year": [1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999],
+  "month": "all",
+  "accum": [1, 2, 9],
+  "output_dir": "/path/to/warehouse/UCSB/CHIRPS/V3/T1/ASSETS/SPEI",
+  "flat_layout": true,
+  "bbox": null,
+  "overwrite": false,
+  "timeout": 120,
+  "allow_prelim": false,
+  "optimize": true,
+  "scale_factor": 1000,
+  "prefix": "UCSB_CHIRPS-V3_SPEI_0{accum}M_O",
+  "style": "/path/to/warehouse/UCSB/CHIRPS/V3/chirps_01kx_spi.qml",
+  "base_url": "https://data.chc.ucsb.edu/products/SPEI/C3_FLDAS_SPEI/{accum:02d}_month/SPEI_C3_FLDAS_Global_{accum:02d}_{year}{month:02d}.tif"
+}

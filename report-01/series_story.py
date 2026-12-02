@@ -43,7 +43,7 @@ import figstyle as fs
 from compare_maps import panel_inputs
 from month_anomaly import ANOMALY, anomaly_style
 from normals_grid import draw_mini, series_table
-from view_map import (BAR_THICK_IN, add_common_args, bar_unit, text_width_pt, aoi_suffix, build_color, dec, get_lang,
+from view_map import (emit, passes, BAR_THICK_IN, add_common_args, bar_unit, text_width_pt, aoi_suffix, build_color, dec, get_lang,
                       lang_suffix, load_config, load_map_context, no_redraws, output_dir, read_source,
                       save_config_copy, t, tr, use_style)
 
@@ -378,7 +378,8 @@ def main():
     nd = cfg.get("grid", {}).get("mean_decimals", 2)
 
     row_stats = [[] for _ in rows]  # filled by the details pass
-    for details in (True, False):
+    collected, written = {}, []
+    for details in passes(cfg):
         info_lines = [f"a: {where} mean of each monthly map (area-weighted) and interquartile range of the "
                       f"cells (p25–p75), {span}: " + "; ".join(
                           f"{label_of(pid, kind, pr, rw)} ({pr.get('source', '')})" for pid, kind, pr, rw in charted) + "."]
@@ -431,8 +432,7 @@ def main():
         if details:
             fig.text(EDGE_IN / fw, pos["info"] / fh, "\n".join(info_lines), ha="left", va="top",
                      fontsize=fs.INFO_PT, color=fs.INK_MUTED, linespacing=1.35)
-        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
-        plt.close(fig)
+        written += emit(fig, cfg, out_dir / out_name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
 
     # sidecar metadata: public facts (captions, reports) and private provenance (reproduction)
@@ -462,7 +462,7 @@ def main():
         "private": {
             "script": Path(__file__).name, "config": str(cfg["_config_path"]), "overrides": cfg.get("_overrides", []),
             "inputs": [dict(zip(months, map(str, rw["paths"]))) for rw in rows], "series_cache": notes,
-            "outputs": [f"{out_name}.jpg", f"{out_name}_clean.jpg", f"{out_name}.config.toml"],
+            "outputs": [Path(p).name for p in written] + [f"{out_name}.config.toml"],
             "built": time.strftime("%Y-%m-%d %H:%M:%S"),
         },
     }

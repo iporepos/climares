@@ -175,7 +175,15 @@ color_veil = "#1f1f1f"
 # ---------------------------------------------------------------------
 [output]
 # Relative to this config file
-dir = "outputs/normals_grid"
+# Group folder first (yaku, brazil/brazil, brazil/rsh), then the product (yaku: era5, modis-ndvi, ...) and region (sa, euw, ec, gl), then the script's folder
+dir = "outputs/yaku/normals_grid"
 # File name without extension; "" = <first normal file, MEAN-01 -> MEAN-MM>_grid.
 # The area alias ([view] aoi_alias) is always appended.
 name = ""
+# Versions written: "details" (details text under the panels) and/or "clean" (for the
+# report). Default both.
+versions = ["details", "clean"]
+# <name>.meta.json next to the figure: titles and details text (for captions), and the
+# script, config, inputs and outputs (for reproduction). Default: on when "details" is not
+# written. series_story.py always writes it.
+# meta = true

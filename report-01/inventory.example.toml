@@ -1,0 +1,83 @@
+# =====================================================================
+# inventory.example.toml — template for inventory.py
+# Copy to inventory_<report>.local.toml and edit the copy.
+#   python inventory.py --config inventory_yaku.local.toml [--lang pt]
+# Facts (record, extent, grid, normals baseline) are read from the files; the config
+# only names things and adds what the files do not hold (variables, native time step).
+# =====================================================================
+
+[paths]
+# Root of the data warehouse; "{warehouse}" in any path below is replaced by it
+warehouse = "/path/to/warehouse"
+
+[page]
+width_double_mm = 170
+width_single_mm = 80
+
+[view]
+# Footprint map: equal-area world projection, bounded by its outline
+crs = "+proj=eqearth +datum=WGS84 +units=m +no_defs"
+bbox = [-180, -90, 180, 90]
+graticule_steps = [60, 30]
+
+[basemap]
+# Land polygons (Natural Earth 110 m)
+file_land = "{warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/PHYSICAL/ne_110m_land.shp"
+
+[figure]
+letter_map = "a"
+title_map = { en = "Where the data were computed", pt = "Onde os dados foram calculados" }
+letter_timeline = "b"
+title_timeline = { en = "Monthly records and normals baselines", pt = "Séries mensais e períodos das normais" }
+# figure width (mm; default: the page's double-column width) and timeline row height (in)
+width_mm = 150
+row_in = 0.24
+# x of both panel titles (inches from the left edge: titles align), gap between the panels
+title_x_in = 0.1
+gap_in = 0.12
+# footprint legend columns
+legend_ncol = 2
+# timeline: x range (years) and tick step; widths (inches) of the name column, the chart,
+# and the table columns' offsets right of the chart
+years = [1940, 2026]
+year_step = 20
+label_in = 0.75
+chart_in = 1.6
+table_cols_in = [0.0, 1.62, 2.42]
+
+# Study areas (vector files, any CRS), filled and named on the map
+[aois]
+dir = "/path/to/aois"
+legend = { en = "Study areas", pt = "Áreas de estudo" }
+# offset [x, y] of the name (pt) and its alignment, per area
+items = [
+    { file = "ecuador.fgb", name = { en = "Ecuador", pt = "Equador" }, offset = [-5, 0], ha = "right" },
+]
+
+# One [[products]] per row of the timeline.
+#   id         short id (table)
+#   name       row label;  short  name in the footprint legend
+#   variables  what it gives (plain words);  native  native time step and path to monthly
+#   folders    MONTHLY folders (one per computed domain): record, extent and grid
+#   normals    MONTHLY_NORMALS folder (baseline from its file names), or
+#   baseline   [first, last] year when no normals folder exists (optional)
+[[products]]
+id = "chirps"
+name = "CHIRPS v3"
+short = "CHIRPS"
+variables = { en = "Precipitation", pt = "Precipitação" }
+native = { en = "pentad → month", pt = "pêntada → mês" }
+folders = ["{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS/PPT/MONTHLY"]
+
+[output]
+# relative to this file
+dir = "outputs/yaku/inventory"
+# writes <name>.jpg (+ _clean): panel a over panel b; and <name>.csv
+name = "inventory"
+# Versions written: "details" (details text under the panels) and/or "clean" (for the
+# report). Default both.
+versions = ["details", "clean"]
+# <name>.meta.json next to the figure: titles and details text (for captions), and the
+# script, config, inputs and outputs (for reproduction). Default: on when "details" is not
+# written. series_story.py always writes it.
+# meta = true

@@ -32,7 +32,7 @@ import numpy as np
 import figstyle as fs
 from month_anomaly import (ANOMALY, BELOW_CLEAN_3_IN, BELOW_DETAILS_3_IN, EDGE_IN, GAP_IN, anomaly_style,
                            normal_token, resolve_files, resolve_patterns)
-from view_map import (BELOW_DETAILS_IN, LEGEND_GAP_IN, add_common_args, class_index, class_legend_plan,
+from view_map import (emit, passes, write_meta, BELOW_DETAILS_IN, LEGEND_GAP_IN, add_common_args, class_index, class_legend_plan,
                       draw_class_legend, is_categorical, legend_band_in, load_classes, aoi_suffix, draw_map_panel, fig_maps, fig_stacked,
                       frame_ratio, get_lang, lang_suffix, load_config, load_map_context, log_values,
                       no_redraws, output_dir, outside_room, read_source, save_config_copy, t, tr, use_style)
@@ -171,7 +171,8 @@ def main():
     out_name = ((cfg.get("output", {}).get("name") or default)
                 + ("_stacked" if stacked else "") + aoi_suffix(cfg) + lang_suffix())
     n = len(panels)
-    for details in (True, False):
+    collected, written = {}, []
+    for details in passes(cfg):
         ratio = frame_ratio(extent)
         room = outside_room(view)
         below_d2, below_c2, below_d3, below_c3 = BELOW_DETAILS_IN, 0.55, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN
@@ -195,9 +196,9 @@ def main():
             draw_map_panel(ax, cfg, ctx, d, info, panel, details)
         if plan:
             draw_class_legend(fig, plan, axes, room[1])
-        print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
-        plt.close(fig)
+        written += emit(fig, cfg, out_dir / out_name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
+    write_meta(cfg, out_dir, out_name, collected, written, Path(__file__).name, [p.get("path", "") for p in panels])
     for panel, (d, info) in zip(panels, data):
         log_values(panel["letter"], d, info, panel.get("_stats"))
 

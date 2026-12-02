@@ -40,7 +40,8 @@ root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET"
 # Period: a month "YYYY-MM" (MONTHLY* folders) or a year "YYYY" (ANNUAL* folders:
 # the annual mean map, the annual normal and the annual anomaly)
 period = "2024-05"
-# Anomaly kind: "Z" z-score (default), "A" absolute (product unit), "R" relative (%)
+# Anomaly kind: "Z" z-score (default), "A" absolute (product unit), "R" relative (%),
+# "SPI" / "SRI" standardized precipitation / runoff index files
 anomaly = "Z"
 # Name and unit as printed in titles and colour-bar titles
 name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
@@ -58,6 +59,9 @@ unit = { en = "mm/month", pt = "mm/mês" }
 # Theoretical range of the product: a colour-bar end at a bound is flat (nothing
 # lies beyond); every other end is a sharp tip. Omit a bound if there is none.
 lower_bound = 0
+# Mask the value (and normal) map wherever the anomaly has no data, e.g. ERA5 land
+# fields stored as 0 over the sea. Default false.
+# mask_like_anomaly = true
 # Details text (details version only)
 source = "NASA MODIS MOD16A2 (V100)"
 # Short source name, shown in the panel titles: "Precipitation (CHIRPS), May 2024"
@@ -184,6 +188,14 @@ lat = -30.03
 # ---------------------------------------------------------------------
 [output]
 # Relative to this config file
-dir = "outputs/month_anomaly"
+# Group folder first (yaku, brazil/brazil, brazil/rsh), then the product (yaku: era5, modis-ndvi, ...) and region (sa, euw, ec, gl), then the script's folder
+dir = "outputs/yaku/month_anomaly"
 # File name without extension; "" = <monthly file name>_vs_ANM-<kind>
 name = ""
+# Versions written: "details" (details text under the panels) and/or "clean" (for the
+# report). Default both.
+versions = ["details", "clean"]
+# <name>.meta.json next to the figure: titles and details text (for captions), and the
+# script, config, inputs and outputs (for reproduction). Default: on when "details" is not
+# written. series_story.py always writes it.
+# meta = true

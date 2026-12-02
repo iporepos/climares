@@ -806,3 +806,48 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
 - **Decision:** the Plata LULC maps become version V100 (v1.0.0), like the index deposits; supersedes the 0.0.1 / V001 naming of the same day. The warehouse folder and file names are renamed in place with `organize/rename_version.py` (run by the user). The deposit is held back for now (too large, ~17 GB); the method stays in `plata-lulc/` and the packaging config in `zenodo/`.
 - **Why:** one version scheme across the three datasets; renaming avoids a 17 GB re-copy.
 - **Impact:** `organize/rename_version.py` (+ template), to_warehouse configs, `zenodo/plata_lulc` config and the two report-01 LULC configs now point at V100; the V001 Zenodo package in the global outputs is stale.
+
+## 2026-12-02 — report-01 outputs split by study: yaku/, brazil/brazil/, brazil/rsh/
+- **Decision:** report-01 outputs go to `outputs/<group>/<script>/`: `yaku` (the multisite YAKU study and its world/continental showcases), `brazil/brazil` (Plata, Amazonia, Brazil LULC and indices), `brazil/rsh` (Rio Grande do Sul hydrologic zone). Each config's `[output] dir` names its group; `rebuild_all` cleans `outputs/yaku` and `outputs/brazil`. Earlier outputs were set aside in `outputs/_previous/`.
+- **Why:** two report branches share the scripts; their figures must not mix.
+- **Impact:** every report-01 local config, the templates, rebuild_all configs, Zenodo preview paths (`zenodo/*.local.toml`).
+
+## 2026-12-02 — YAKU Part 1 scope: assembled hydroclimatic data
+- **Decision:** Part 1 of the YAKU report (multisite: Chile, Ecuador, Peru, Morocco, Tunisia; AOI polygons in the global inputs folder) presents the intermediate hydroclimatic data: retrieval and computation at world / continental scale, one processing hierarchy for every product (source -> monthly -> normals -> anomalies). Lean: these data are not deliverables (an H3 database per AOI comes later). Teaching figures on small countries (Tunisia, Ecuador); the study links health and climate, so the figures stress the **seasonality of wetness**. Wind variables (ERA5 WDA, WDS) left out. Catchments of the study are not yet defined.
+- **Why:** show clients what was computed and that any site can be served from it.
+- **Impact:** new figures under `outputs/yaku/`.
+
+## 2026-12-02 — Data inventory figure (inventory.py)
+- **Decision:** `report-01/inventory.py` draws (a) a world footprint map of the extent each product was computed over, with the study areas, and (b) a timeline of monthly records and normals baselines with variables, grid and native step; plus a CSV. Record, extent, grid and baseline are read from the warehouse files; the config adds only names, variables and native steps.
+- **Why:** the inventory must stay true to the data as it changes.
+- **Impact:** `inventory.py`, `inventory.example.toml`, i18n keys `inv_*`, rebuild_all run.
+
+## 2026-12-02 — methods/gee: Earth Engine retrieval scripts kept as record
+- **Decision:** the Earth Engine scripts that retrieved MODIS ET (MOD16A2GF, 8-day → monthly sums), MODIS NDVI (MOD13A3, monthly as published) and SMAP (SPL3SMP_E 005/006, daily AM+PM → 7-day windows restarting each month) are kept verbatim in `methods/gee/`, with a README of what each exports. Not run from the repo.
+- **Why:** the warehouse does not record how these sources were built; the methods text needs it.
+- **Impact:** inventory native steps: MODIS ET "8-day → month", MODIS NDVI "month (MOD13A3)", SMAP "day → week → month".
+
+## 2026-12-02 — methods/: CHIRPS and NDVI retrieval scripts added
+- **Decision:** the CHIRPS download scripts (rainfall, SPI, SPEI) and the MODIS NDVI masking script, found next to their warehouse products, are kept in `methods/chirps/` and `methods/modis_ndvi/` (code verbatim; configs with local paths replaced by placeholders); `methods/README.md` indexes all retrieval scripts. CHC's own READMEs are cited by URL, not copied.
+- **Why:** record of how the sources were obtained, for the methods text.
+- **Impact:** facts found: the rainfall config downloads **CHIRP** v3.0 (no station blending) for its last batch (2010–2019), earlier batches unknown; SPI and SPEI are CHC products (not computed here) on the 1996–2025 climatology, so the inventory shows 1996–2025 as the CHIRPS baseline.
+
+## 2026-12-02 — Rainfall reported as CHIRP v3; YAKU figures: English, clean + meta.json
+- **Decision:** the rainfall record (warehouse `UCSB/CHIRPS/V3`) is taken as **CHIRP v3** (no station blending) for the whole record, as the last download config shows; labels and methods text say CHIRP. YAKU figures are built in English only, clean version only, each with a `<name>.meta.json` (titles and details text for captions; script, config, inputs, outputs for reproduction). New `[output] versions` (default both) and `meta` (default on when details are not written) options in every figure script, through shared helpers in `view_map.py` (`passes`, `emit`, `write_meta`); the details pass is still drawn, unsaved, to fill the metadata.
+- **Why:** the YAKU report is in English; the details text lives in the metadata instead of a second JPG.
+- **Impact:** all report-01 figure scripts and templates; YAKU configs set `versions = ["clean"]`; YAKU runs in `rebuild_all` have `langs = ["en"]`; Brazil runs unchanged (both versions, en + pt).
+
+## 2026-12-02 — Focus on YAKU; rebuild_all run groups
+- **Decision:** work now focuses on the YAKU figures; Brazil runs are left as they are. `rebuild_all` runs carry a `group` (yaku, brazil, rsh); `--only yaku` rebuilds the YAKU runs alone.
+- **Why:** author's focus; full rebuilds take ~5 min for figures not in use.
+- **Impact:** `rebuild_all.py`, both rebuild_all configs.
+
+## 2026-12-02 — YAKU outputs grouped by product
+- **Decision:** YAKU figures go to `outputs/yaku/<product>/<script>/` (`era5/`, `modis-ndvi/`, later `modis-et/`, `smap/`, `chirp/`); figures spanning all products (the inventory) stay at `outputs/yaku/<script>/`.
+- **Why:** the YAKU collection grows per product; one flat folder per script mixed them.
+- **Impact:** `[output] dir` of the YAKU month_anomaly configs and `batch_frames` `frames_dir`; existing files were moved (a rebuild then redrew them in place, same content).
+
+## 2026-12-02 — YAKU outputs: region level under the product
+- **Decision:** YAKU figures go to `outputs/yaku/<product>/<region>/<script>/`, the region folder being the lower-case `aoi_alias` (`sa`, `euw`, `ec`, `gl`). Supersedes the layout of the entry "YAKU outputs grouped by product" (same day).
+- **Why:** each product will be shown over several regions.
+- **Impact:** `[output] dir` of the YAKU month_anomaly configs, `batch_frames` `frames_dir` (`modis-ndvi/gl/batch/`); files moved and the rebuild state updated, nothing redrawn.

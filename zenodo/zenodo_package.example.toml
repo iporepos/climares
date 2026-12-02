@@ -49,7 +49,7 @@ label = "label"
 # made by report-01/compare_maps.py; build it first). One [[extras]] per file:
 #   file  path of the file;  name  name in the deposit (default: the file's);  text  its description
 [[extras]]
-file = "../report-01/outputs/compare_maps/PLATA-LULC-MB-INDEX_preview_NAT_1985-2020_PLATA_clean.jpg"
+file = "../report-01/outputs/brazil/brazil/compare_maps/PLATA-LULC-MB-INDEX_preview_NAT_1985-2020_PLATA_clean.jpg"
 name = "PLATA-LULC-MB-INDEX_preview.jpg"
 text = "preview: natural cover (NAT) in 1985 and 2020"
 

@@ -17,90 +17,110 @@ state = "outputs/.rebuild_state.json"
 
 # Output folders deleted before a full rebuild (--force without --only) (relative to this file; must be inside
 # report-01/), so no stale figure survives
-clean = ["outputs/view_map", "outputs/month_anomaly", "outputs/normals_grid", "outputs/compare_maps", "outputs/series_story"]
+clean = ["outputs/yaku", "outputs/brazil"]
 
-# One [[runs]] per figure: script and its config (relative to this file).
+# One [[runs]] per figure: script and its config (relative to this file); optional
+# `group` (yaku, brazil, rsh) selects runs with --only <group>; `langs`, `set` as below.
 # Add a run for every config you want rebuilt (e.g. one per month or product).
 [[runs]]
 script = "view_map.py"
 config = "view_map.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_pet.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_smap.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_ndvi.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_aet3.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_chirps.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_era5_sa.local.toml"
+group = "yaku"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_era5_euw.local.toml"
+group = "yaku"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_ndvi_ec.local.toml"
+group = "yaku"
 
 [[runs]]
 script = "normals_grid.py"
 config = "normals_grid.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_ndvi_gl.local.toml"
+group = "yaku"
 
 # Stacked (single-column) versions, from the same configs: `set` = --set overrides
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_ndvi_gl.local.toml"
+group = "yaku"
 set = ["figure.stacked=true"]
 
 [[runs]]
 script = "month_anomaly.py"
 config = "month_anomaly_aet3.local.toml"
+group = "rsh"
 set = ["figure.stacked=true"]
 
 [[runs]]
 script = "compare_maps.py"
 config = "compare_ndvi_dates.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "compare_maps.py"
 config = "compare_rain_soil.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 set = ["story.short=true"]
 
 # Whole SMAP record (all months), long variant: same config, range and ticks overridden
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 # maps: 2017-01; a typical winter (2018-08) and the following summer (2019-02) of one
 # hydrological year, closest to their season's all-years mean; dry 2023-01; the record
 # maximum 2024-05
@@ -111,6 +131,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
        'story.dates=["2017-01", "2018-08", "2019-02", "2023-01", "2024-05"]',
        'rows=[{kind="value"}, {kind="anomaly"}]']
@@ -118,6 +139,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
        'story.dates=["2017-01", "2018-08", "2019-02", "2023-01", "2024-05"]',
        'rows=[{kind="value"}, {product="rain", kind="value"}]']
@@ -127,6 +149,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
 [[runs]]
 script = "series_story.py"
 config = "series_story_smap.local.toml"
+group = "rsh"
 langs = ["pt"]
 set = ["story.short=true", 'story.start=""', 'story.end=""', "story.short_tick_months=24",
        "style.vmin=0.0", "style.vmax=0.6", 'story.dates=["2016-05", "2020-05", "2024-05"]',
@@ -137,16 +160,19 @@ set = ["story.short=true", 'story.start=""', 'story.end=""', "story.short_tick_m
 [[runs]]
 script = "compare_maps.py"
 config = "compare_nat_plata.local.toml"
+group = "brazil"
 langs = ["en"]
 
 [[runs]]
 script = "compare_maps.py"
 config = "compare_nat_amazonia.local.toml"
+group = "brazil"
 langs = ["en"]
 
 [[runs]]
 script = "compare_maps.py"
 config = "compare_nat_brazil.local.toml"
+group = "brazil"
 langs = ["en"]
 
 # Class maps (categorical style): Plata LULC 2020 (single map) and the Zenodo preview of the
@@ -154,9 +180,16 @@ langs = ["en"]
 [[runs]]
 script = "view_map.py"
 config = "view_lulc_plata.local.toml"
+group = "brazil"
 langs = ["en"]
 
 [[runs]]
 script = "compare_maps.py"
 config = "compare_lulc_plata.local.toml"
+group = "brazil"
 langs = ["en"]
+
+[[runs]]
+script = "inventory.py"
+config = "inventory_yaku.local.toml"
+group = "yaku"
