@@ -6,6 +6,7 @@ Tools that tidy the data warehouse. Each runs as a dry run (plan only) unless `-
 |---|---|
 | `organize_naturalearth.py` | Extracts the Natural Earth zips (`<scale>/<version>/SRC/`) flat into `T0/ASSETS/<cultural\|physical\|raster>/`, verifies every file (size or CRC), deletes each zip once verified, and removes clutter (`.DS_Store`, `__MACOSX`, ...). |
 | `organize_mapbiomas.py` | MapBiomas land-cover rasters: counts every class code in every raster (exact, cached in `cache/`), checks them against the legend tables in `mapbiomas_legends/` (transcribed from the official legend PDFs), moves the rasters from T0 to T1 under the warehouse naming, and writes a QGIS `.qml` style next to each one. Nothing is deleted. |
+| `to_warehouse.py` | Copies finished local outputs into the warehouse: each `[[transfers]]` block maps a source folder to warehouse paths with a token pattern (renames, sub-folders). Copy to `.part`, SHA-256 check against the source read back from the warehouse, rename; identical files skipped, differing ones reported as conflicts (kept unless `overwrite`); `manifest.csv` per destination folder. Refuses a source still being written (`*.tmp.tif`, `*.partial.tif`, `*.part`). Never deletes anything. `--only <group>` runs some blocks (`era5`, `plata`, `amazonia`). |
 
 Run from this folder:
 
@@ -14,4 +15,6 @@ python organize_naturalearth.py --config organize_naturalearth.local.toml       
 python organize_naturalearth.py --config organize_naturalearth.local.toml --apply  # act
 python organize_mapbiomas.py --config organize_mapbiomas.local.toml            # plan (+ class census)
 python organize_mapbiomas.py --config organize_mapbiomas.local.toml --apply    # act
+python to_warehouse.py --config to_warehouse.local.toml --only era5          # plan
+python to_warehouse.py --config to_warehouse.local.toml --only era5 --apply  # copy
 ```

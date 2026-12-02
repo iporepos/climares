@@ -1,0 +1,132 @@
+# =====================================================================
+# to_warehouse.example.toml — template for to_warehouse.py
+# Copy to to_warehouse.local.toml (git-ignored) and edit the copy.
+#
+#   python to_warehouse.py --config to_warehouse.local.toml                # plan
+#   python to_warehouse.py --config to_warehouse.local.toml --only era5    # plan, one group
+#   python to_warehouse.py --config to_warehouse.local.toml --apply        # copy
+# =====================================================================
+
+# Warehouse root (layout AGENCY/PRODUCT/VERSION/{SRC,T0,T1,T2}/ASSETS)
+warehouse_root = "/path/to/warehouse"
+
+# One [[transfers]] block per source folder and file pattern.
+#   id         short name (--only)
+#   group      blocks run together with --only <group>
+#   src        local source folder (absolute, or relative to this config)
+#   match      pattern of the file path relative to src; {year} = 4 digits, any other
+#              {token} = one path segment or part of one
+#   dest       destination path relative to warehouse_root, reusing the tokens
+#              (renames and sub-folders)
+#   overwrite  true = replace a destination that differs (default false: conflict, kept)
+# Never copied: *.aux.xml, *.tmp.tif, *.partial.tif, *.part. A block is refused while
+# its source holds files still being written.
+
+# ---- ERA5 monthly statistics, normals and anomalies (get-era5: era5_monthly.py, era5_anomaly.py)
+[[transfers]]
+id = "era5-sa"
+group = "era5"
+src = "/path/to/outputs/SA"
+match = "{var}/MONTHLY/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/SA/{var}/MONTHLY/{file}.nc"
+
+[[transfers]]
+id = "era5-euw"
+group = "era5"
+src = "/path/to/outputs/EUW"
+match = "{var}/MONTHLY/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/EUW/{var}/MONTHLY/{file}.nc"
+
+[[transfers]]
+id = "era5-sa-normals"
+group = "era5"
+src = "/path/to/outputs/SA"
+match = "{var}/MONTHLY_NORMALS/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/SA/{var}/MONTHLY_NORMALS/{file}.nc"
+
+[[transfers]]
+id = "era5-sa-anomalies"
+group = "era5"
+src = "/path/to/outputs/SA"
+match = "{var}/MONTHLY_ANOMALY-{kind}/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/SA/{var}/MONTHLY_ANOMALY-{kind}/{file}.nc"
+
+[[transfers]]
+id = "era5-euw-normals"
+group = "era5"
+src = "/path/to/outputs/EUW"
+match = "{var}/MONTHLY_NORMALS/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/EUW/{var}/MONTHLY_NORMALS/{file}.nc"
+
+[[transfers]]
+id = "era5-euw-anomalies"
+group = "era5"
+src = "/path/to/outputs/EUW"
+match = "{var}/MONTHLY_ANOMALY-{kind}/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/EUW/{var}/MONTHLY_ANOMALY-{kind}/{file}.nc"
+
+[[transfers]]
+id = "era5-sa-spi-sri"
+group = "era5"
+src = "/path/to/outputs/SA"
+match = "{var}/MONTHLY_S{k}I-{w}/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/SA/{var}/MONTHLY_S{k}I-{w}/{file}.nc"
+
+[[transfers]]
+id = "era5-euw-spi-sri"
+group = "era5"
+src = "/path/to/outputs/EUW"
+match = "{var}/MONTHLY_S{k}I-{w}/{file}.nc"
+dest = "COPERNICUS/ERA5/V1/T1/ASSETS/EUW/{var}/MONTHLY_S{k}I-{w}/{file}.nc"
+
+# ---- Plata basin LULC maps (plata-lulc), renamed to the warehouse naming
+[[transfers]]
+id = "plata-lulc"
+group = "plata"
+src = "/path/to/outputs/climares/plata_lulc"
+match = "PLATA_LULC_MAPBIOMAS_{year}.{ext}"
+dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/PLATA_LULC-MB_V001_{year}.{ext}"
+
+[[transfers]]
+id = "plata-lulc-areas"
+group = "plata"
+src = "/path/to/outputs/climares/plata_lulc"
+match = "plata_lulc_areas.csv"
+dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/plata_lulc_areas.csv"
+
+[[transfers]]
+id = "plata-lulc-classes"
+group = "plata"
+src = "../plata-lulc"
+match = "mapbiomas_classes.csv"
+dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/mapbiomas_classes.csv"
+
+# ---- Plata LULC indices (lulc-index), one folder per index and resolution
+[[transfers]]
+id = "plata-index"
+group = "plata"
+src = "/path/to/outputs/climares/plata_lulc_index"
+match = "PLATA_LULC-MB-INDEX_{idx}_{res}_X1C_{year}.{ext}"
+dest = "ZENODO/PLATA-LULC-MB-INDEX/V100/T1/ASSETS/{idx}_{res}/PLATA_LULC-MB-INDEX_{idx}_{res}_X1C_{year}.{ext}"
+
+[[transfers]]
+id = "plata-index-provenance"
+group = "plata"
+src = "/path/to/outputs/climares/plata_lulc_index"
+match = "PLATA_LULC-MB-INDEX.{kind}.json"
+dest = "ZENODO/PLATA-LULC-MB-INDEX/V100/T1/ASSETS/PLATA_LULC-MB-INDEX.{kind}.json"
+
+# ---- Amazonia LULC indices (lulc-index)
+[[transfers]]
+id = "amazonia-index"
+group = "amazonia"
+src = "/path/to/outputs/climares/amazonia_lulc_index"
+match = "AMAZONIA_LULC-MB-INDEX_{idx}_{res}_X1C_{year}.{ext}"
+dest = "ZENODO/AMAZONIA-LULC-MB-INDEX/V100/T1/ASSETS/{idx}_{res}/AMAZONIA_LULC-MB-INDEX_{idx}_{res}_X1C_{year}.{ext}"
+
+[[transfers]]
+id = "amazonia-index-provenance"
+group = "amazonia"
+src = "/path/to/outputs/climares/amazonia_lulc_index"
+match = "AMAZONIA_LULC-MB-INDEX.{kind}.json"
+dest = "ZENODO/AMAZONIA-LULC-MB-INDEX/V100/T1/ASSETS/AMAZONIA_LULC-MB-INDEX.{kind}.json"
