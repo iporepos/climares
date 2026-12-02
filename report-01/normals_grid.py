@@ -3,7 +3,7 @@ normals_grid.py
 ---------------
 The 12 monthly normals of one product (double column):
 
-    a   12 mini-maps, 2 rows x 6 (Jan-Jun, Jul-Dec), one shared colour scale
+    a   12 mini-maps, 2 rows x 6 ([grid] order: "pairs" Jan over Feb ..., or "rows" Jan-Jun, Jul-Dec), one shared colour scale
     b   seasonal series of the region mean: one grey line per year (the ensemble) and
         the normal in black (the same values as the mini-maps' μ); y range = colour scale
         -- below the maps, left, 4 maps wide
@@ -33,6 +33,7 @@ config. Shared machinery comes from ``view_map.py``.
 """
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -46,6 +47,7 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import rasterio
 import shapely
 
 import figstyle as fs
@@ -77,8 +79,42 @@ SERIES_COLUMNS = ["date", "year", "month", "mean", "min", "max", "p10", "p25", "
 # =======================================================================
 
 
-def find_normals(root, normal=""):
-    """The 12 MEAN-<MM> files of MONTHLY_NORMALS, one normal period."""
+# A source is one map: {"ref": read_source reference, "name": unique label (cache key),
+# "path": file, "date": "YYYY-MM" (monthly values only)}. GeoTIFF: one file per map;
+# NetCDF: one band (time step) of a file, e.g. ERA5's yearly files of 12 months.
+
+
+def source_of(path, variable="", band=None, date=None):
+    ref = {"path": str(path)} | ({"variable": variable} if variable else {}) | ({"band": band} if band else {})
+    name = Path(path).name + (f":{date or band}" if band else "")
+    return {"ref": ref, "name": name, "path": Path(path), "date": date}
+
+
+def nc_times(path, variable):
+    """The time steps of a NetCDF variable as 'YYYY-MM', in band order."""
+    with rasterio.open(f'NETCDF:"{path}":{variable}') as src:
+        tags = src.tags()
+    step, origin = tags["time#units"].split(" since ")
+    origin = dt.datetime.fromisoformat(origin.strip()[:19])
+    sec = {"days": 86400, "hours": 3600, "minutes": 60, "seconds": 1}[step.strip()]
+    vals = tags["NETCDF_DIM_time_VALUES"].strip("{}").split(",")
+    return [f"{origin + dt.timedelta(seconds=float(v) * sec):%Y-%m}" for v in vals]
+
+
+def find_normals(prod):
+    """
+    The 12 monthly normal means, one normal period: the MEAN-<MM> files of
+    <root>/MONTHLY_NORMALS, or the 12 time steps of a NetCDF normals file
+    ([product] files.normal, variables.normal).
+    """
+    root, normal = prod["root"], prod.get("normal", "")
+    pattern = prod.get("files", {}).get("normal", "")
+    if pattern.endswith(".nc"):
+        hits = sorted(Path(root).glob(pattern))
+        if len(hits) != 1:
+            raise FileNotFoundError(f"Expected one normals file for {pattern} under {root}, found {len(hits)}")
+        var = prod.get("variables", {}).get("normal", "")
+        return [source_of(hits[0], var, band=m) for m in range(1, 13)]
     folder = Path(root) / "MONTHLY_NORMALS"
     files = []
     for m in range(1, 13):
@@ -86,20 +122,31 @@ def find_normals(root, normal=""):
         if len(hits) != 1:
             raise FileNotFoundError(f"Expected one MEAN-{m:02d} file in {folder} "
                                     f"(normal {normal or 'any'}), found {len(hits)}; set [product] normal.")
-        files.append(hits[0])
+        files.append(source_of(hits[0]))
     return files
 
 
-def monthly_files(root, pattern=None):
+def monthly_files(prod):
     """
-    All monthly value files, by date: <root>/MONTHLY/*_<YYYY-MM>.tif, or a product's own
-    pattern relative to root with {period} (e.g. CHIRPS "PPT/MONTHLY/*_{period}.tif").
+    All monthly value maps, by date: <root>/MONTHLY/*_<YYYY-MM>.tif, or a product's own
+    pattern relative to root with {period} (e.g. CHIRPS "PPT/MONTHLY/*_{period}.tif"),
+    or yearly NetCDF files with {year} (every time step, variable from variables.value).
     """
+    root, pattern = prod["root"], prod.get("files", {}).get("value")
     month = "[0-9][0-9][0-9][0-9]-[0-9][0-9]"
+    if pattern and pattern.endswith(".nc"):
+        rel = Path(pattern.format(year="[0-9][0-9][0-9][0-9]", period=month))
+        var = prod.get("variables", {}).get("value", "")
+        out = []
+        for f in sorted(Path(root, rel.parent).glob(rel.name)):
+            out += [source_of(f, var, band=i, date=d) for i, d in enumerate(nc_times(f, var), 1)]
+        return out
     if pattern:
         rel = Path(pattern.format(period=month))
-        return sorted(Path(root, rel.parent).glob(rel.name))
-    return sorted(Path(root, "MONTHLY").glob(f"*_{month}.tif"))
+        files = sorted(Path(root, rel.parent).glob(rel.name))
+    else:
+        files = sorted(Path(root, "MONTHLY").glob(f"*_{month}.tif"))
+    return [source_of(f, date=re.search(r"_(\d{4}-\d{2})\.tif$", f.name).group(1)) for f in files]
 
 
 # CACHE: region statistics of every monthly file
@@ -114,15 +161,15 @@ def cell_geometry(X, Y):
     return area, (xa + xb + xc + xd) / 4, (ya + yb + yc + yd) / 4
 
 
-def file_stats(path, crs, extent, grid, inside, area):
-    """Region statistics of one file: area-weighted mean; cell min, max, percentiles."""
-    data, _ = read_source({"path": str(path)}, crs, extent, *grid)
+def file_stats(source, crs, extent, grid, inside, area):
+    """Region statistics of one map: area-weighted mean; cell min, max, percentiles."""
+    data, _ = read_source(source["ref"], crs, extent, *grid)
     if data.shape != inside.shape:
-        raise ValueError(f"{Path(path).name}: grid differs from the product's first file")
+        raise ValueError(f"{source['name']}: grid differs from the product's first file")
     valid = inside & ~np.ma.getmaskarray(data)
-    m = re.search(r"_(\d{4})-(\d{2})\.tif$", Path(path).name)
-    row = {"date": f"{m.group(1)}-{m.group(2)}", "year": int(m.group(1)), "month": int(m.group(2)),
-           "file": Path(path).name, "file_mtime": int(os.path.getmtime(path)),
+    y, mo = source["date"].split("-")
+    row = {"date": source["date"], "year": int(y), "month": int(mo),
+           "file": source["name"], "file_mtime": int(os.path.getmtime(source["path"])),
            "n": int(valid.sum()), "coverage": float(area[valid].sum() / area[inside].sum())}
     if valid.any():
         v, w = data.data[valid], area[valid]
@@ -164,7 +211,7 @@ def series_table(cfg, ctx, grid):
             raise FileNotFoundError(f"[series] file not found: {path}")
         return read_table(path), f"{path.name} (used as given)"
 
-    files = monthly_files(prod["root"], prod.get("files", {}).get("value"))
+    files = monthly_files(prod)
     if not files:
         raise FileNotFoundError(f"No monthly files in {Path(prod['root'], 'MONTHLY')}")
     # what the statistics depend on (not the list of files: new months are added)
@@ -178,23 +225,25 @@ def series_table(cfg, ctx, grid):
         if json.loads(meta_path.read_text()).get("fingerprint") == fp:
             old = read_table(path)
 
-    mtimes = {f.name: int(os.path.getmtime(f)) for f in files}
+    mtimes = {f["name"]: int(os.path.getmtime(f["path"])) for f in files}
     if old is not None:  # keep rows whose file is unchanged
         keep = old[old["file"].map(mtimes).eq(old["file_mtime"])]
-        todo = [f for f in files if f.name not in set(keep["file"])]
+        todo = [f for f in files if f["name"] not in set(keep["file"])]
     else:
         keep, todo = None, files
     if not todo:
         return keep.sort_values("date").reset_index(drop=True), f"{path.name} (cache, {len(keep)} months)"
 
     # region cells and areas, from the first file's grid
-    _, info = read_source({"path": str(files[0])}, crs, extent, *grid)
+    _, info = read_source(files[0]["ref"], crs, extent, *grid)
     area, cx, cy = cell_geometry(info["X"], info["Y"])
     area_geom = region if region is not None else frame_geom(cfg.get("view", {}), crs, extent)  # no region: area shown
     shapely.prepare(area_geom)
     inside = shapely.contains_xy(area_geom, cx, cy)
     t = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=int(scfg.get("jobs", 4))) as pool:
+    # NetCDF (HDF5) reads are not thread-safe: one at a time (they are fast anyway)
+    jobs = 1 if any(f["path"].suffix == ".nc" for f in todo) else int(scfg.get("jobs", 4))
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
         rows = list(pool.map(lambda f: file_stats(f, crs, extent, grid, inside, area), todo))
     new = pd.DataFrame(rows, columns=SERIES_COLUMNS)
     df = new if keep is None else pd.concat([keep, new], ignore_index=True)
@@ -222,7 +271,7 @@ def hist_table(cfg, ctx, files, layers, norm, bins):
     mode = hcfg.get("rebuild", "auto")
     if mode == "never":
         return read_table(path), f"{path.name} (used as given)"
-    key = {"files": [[f.name, int(os.path.getmtime(f))] for f in files], "crs": crs,
+    key = {"files": [[f["name"], int(os.path.getmtime(f["path"]))] for f in files], "crs": crs,
            "region": {k: cfg.get("region", {}).get(k) for k in ("path", "layer", "where")},
            "extent": [round(v, 1) for v in extent], "range": [round(float(norm.vmin), 6), round(float(norm.vmax), 6)],
            "bins": bins, "stats": "area-weighted histogram; v1"}
@@ -271,7 +320,7 @@ def draw_hist(ax, hist, cmap, norm, ylabel):
 # =======================================================================
 
 
-def fig_layout(details, series, n_info_lines=0):
+def fig_layout(details, series, n_info_lines=0, order="pairs"):
     """
     Figure and axes, top to bottom (inches -> fractions), so any crop is safe:
       ["a" band] | grid of maps | colour bar band (directly under the maps) |
@@ -297,6 +346,10 @@ def fig_layout(details, series, n_info_lines=0):
         for c in range(NCOLS):
             x = EDGE_IN + c * (w + GAP_X_IN)
             axes.append(fig.add_axes([x / width, y / height, w / width, w / height]))
+    if order == "pairs":  # month k in column k // 2, row k % 2: Jan over Feb, Mar over Apr, ...
+        axes = [axes[(k % NROWS) * NCOLS + k // NROWS] for k in range(NCOLS * NROWS)]
+    elif order != "rows":
+        raise ValueError(f'[grid] order must be "pairs" or "rows", got {order!r}')
     grid_bottom = top - grid_h
     bar_bottom = grid_bottom - BAR_GAP_IN - BAR_THICK_IN
     chart = None
@@ -357,7 +410,7 @@ def draw_mini(ax, cfg, ctx, data, info, cmap, norm, title, nd=None):
     return stats
 
 
-def draw_series(ax, table, mu, cmap, norm, ylabel, span):
+def draw_series(ax, table, mu, cmap, norm, ylabel, span, ymax=None):
     """Seasonal chart: one grey line per year, the normal (μ) highlighted with map colours."""
     wide = table.pivot_table(index="year", columns="month", values="mean").reindex(columns=range(1, 13))
     x = np.arange(1, 13)
@@ -370,7 +423,8 @@ def draw_series(ax, table, mu, cmap, norm, ylabel, span):
     ax.set_xlim(0.6, 12.4)
     ax.set_xticks(x, t("months_short"))
     ax.set_xlabel(t("month"), labelpad=1.5)
-    ax.set_ylim(norm.vmin, norm.vmax)  # same range as the colour scale of the maps
+    # same range as the colour scale of the maps, unless [series] ymax narrows the top
+    ax.set_ylim(norm.vmin, norm.vmax if ymax is None else float(ymax))
     ax.yaxis.set_major_locator(plt.MaxNLocator(4))
     ax.yaxis.set_major_formatter(fs.PLAIN)
     fig = ax.figure  # y label at the maps' left edge (spec A2), centred on the chart
@@ -390,8 +444,8 @@ def main():
     cfg = load_config(args.config, args.set)
     use_style(cfg.get("page", {}), get_lang(args, cfg))
     prod = cfg["product"]
-    files = find_normals(prod["root"], prod.get("normal", ""))
-    m = re.search(r"(\d{4})U(\d{4})", files[0].name)
+    files = find_normals(prod)
+    m = re.search(r"(\d{4})U(\d{4})", files[0]["path"].name)
     span = f"{m.group(1)}–{m.group(2)}" if m else ""
     iso = cfg.get("figure", {}).get("date_format", "iso") == "iso"
     show_series = cfg.get("series", {}).get("show", True)
@@ -400,7 +454,7 @@ def main():
     crs, region, extent, _ = ctx
     view = cfg.get("view", {})
     grid = (view.get("aggregate", 1), view.get("max_cells", 4_000_000))
-    layers = [read_source({"path": str(f)}, crs, extent, *grid) for f in files]
+    layers = [read_source(f["ref"], crs, extent, *grid) for f in files]
     table, cache_note = series_table(cfg, ctx, grid) if show_series else (None, "")
 
     # one colour scale for all months (auto percentiles over all 12 unless set)
@@ -412,7 +466,7 @@ def main():
         allv = np.concatenate([d.compressed() for d, _ in layers])
         lo, hi = style.get("auto_percentiles", [2, 98])
         style["vmin"], style["vmax"] = (float(v) for v in np.percentile(allv, [lo, hi]))
-    cmap, norm, _ = build_color(style, layers[0][0], str(files[0]), layers[0][1]["scale"])
+    cmap, norm, _ = build_color(style, layers[0][0], str(files[0]["path"]), layers[0][1]["scale"])
     bins = int(cfg.get("histogram", {}).get("bins", 40))
     hist, hist_note = hist_table(cfg, ctx, files, layers, norm, bins) if show_series else (None, "")
 
@@ -420,7 +474,7 @@ def main():
     src = f" ({prod['source_short']})" if prod.get("source_short") else ""
     label = f"{name} ({unit})" if unit else name
     out_dir = output_dir(cfg)
-    stem = re.sub(r"MEAN-01", "MEAN-MM", files[0].stem)
+    stem = re.sub(r"MEAN-01", "MEAN-MM", files[0]["path"].stem)
     out_name = (cfg.get("output", {}).get("name") or f"{stem}_grid") + aoi_suffix(cfg) + lang_suffix()
 
     res = abs(layers[0][1]["src_res"][0])
@@ -428,7 +482,8 @@ def main():
     for details in passes(cfg):
         info_lines = []  # filled below; the band height needs the count first
         n_info = 4 if show_series else 1  # lines of the details band
-        fig, axes, chart, bar_bottom, info_top = fig_layout(details, show_series, n_info)
+        fig, axes, chart, bar_bottom, info_top = fig_layout(details, show_series, n_info,
+                                                             cfg.get("grid", {}).get("order", "pairs"))
         no_redraws(fig)
         fw, fh = fig.get_figwidth(), fig.get_figheight()
         means = []
@@ -460,7 +515,8 @@ def main():
             aoi = tr(cfg.get("view", {}).get("aoi_name", ""))
             parts = [t("seasonal_normals", name=name, src=src)] + ([aoi] if aoi else []) + [t("monthly_normal", span=span)]
             fs.figure_letter(fig, "a", 1 - 0.04 / fh, " | ".join(parts))
-            n_years, years = draw_series(chart, table, mu, cmap, norm, label, span)
+            n_years, years = draw_series(chart, table, mu, cmap, norm, label, span,
+                                         cfg.get("series", {}).get("ymax"))
             fs.figure_letter(fig, "b", chart._letter_y, t("normals_series"))
             draw_hist(chart._hist, hist, cmap, norm, label)
             # "c" on the line of "b", at the left edge of its block
@@ -469,7 +525,9 @@ def main():
             info_lines = [f"{prod.get('source', '')}. a: mean of each month, {span}; grid {res:.4g}° "
                           f"(source cells); μ: region mean, area-weighted ({n_cells:,} cells).",
                           f"b: region mean of each monthly map, {years} ({len(table):,} months, "
-                          f"{n_years} years); black: the normal (μ of panel a); y range = colour scale.",
+                          f"{n_years} years); black: the normal (μ of panel a); y range = "
+                          + ("colour scale." if cfg.get("series", {}).get("ymax") is None
+                             else f"0 to {cfg['series']['ymax']} (narrowed).") ,
                           f"c: frequency (% of the region area) of the cell values of the 12 normal maps (months "
                           f"weighted equally), {bins} bins over the colour range; values beyond it in the end bins.",
                           f"Cached: {cache_note}; {hist_note}."]
@@ -481,7 +539,8 @@ def main():
                      fontsize=fs.INFO_PT, color=fs.INK_MUTED, linespacing=1.35)
         written += emit(fig, cfg, out_dir / out_name, details, args.svg, collected)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")
-    write_meta(cfg, out_dir, out_name, collected, written, Path(__file__).name, [])
+    write_meta(cfg, out_dir, out_name, collected, written, Path(__file__).name,
+               sorted({str(f["path"]) for f in files}))
     print("region means 01..12: " + ", ".join(f"{v:.3g}" for v in mu))
     if table is not None:
         clim = table[table["year"].between(int(span[:4]), int(span[-4:]))].groupby("month")["mean"].mean()

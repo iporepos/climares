@@ -943,9 +943,11 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     rcfg = cfg.get("region", {})
     region_color = rcfg.get("color_veil", REGION_GREY_DARK) if veil else rcfg.get("color", REGION_GREY)
     coast_w = cfg.get("basemap", {}).get("coast_width")  # pt; default figstyle 0.2 mm
-    if coast_w is not None:
+    coast_c = cfg.get("basemap", {}).get("coast_color")  # default figstyle COAST_LINE
+    if coast_w is not None or coast_c is not None:
         fs.draw_top(ax, dict(base, coast=base["coast"].iloc[0:0]), region, region_color=region_color)
-        base["coast"].boundary.plot(ax=ax, color=fs.COAST_LINE, linewidth=coast_w, zorder=2.5)
+        base["coast"].boundary.plot(ax=ax, color=coast_c or fs.COAST_LINE,
+                                    linewidth=fs.BORDER_PT if coast_w is None else coast_w, zorder=2.5)
     else:
         fs.draw_top(ax, base, region, region_color=region_color)
     if region is not None:  # white buffer under the region line, above everything else

@@ -18,6 +18,8 @@ state = "outputs/.rebuild_state.json"
 # Output folders deleted before a full rebuild (--force without --only) (relative to this file; must be inside
 # report-01/), so no stale figure survives
 clean = ["outputs/yaku", "outputs/brazil"]
+# Paths inside the clean folders that the clean keeps (hand-written files, e.g. the report draft)
+keep = ["outputs/yaku/report"]
 
 # One [[runs]] per figure: script and its config (relative to this file); optional
 # `group` (yaku, brazil, rsh) selects runs with --only <group>; `langs`, `set` as below.

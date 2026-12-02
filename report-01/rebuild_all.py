@@ -65,6 +65,20 @@ def fingerprint(script, config, lang, sets=()):
     return h.hexdigest()
 
 
+def clean_tree(folder, keep):
+    """Delete folder, except the paths in keep (and the folders leading to them)."""
+    if folder in keep:
+        return
+    if not any(folder in k.parents for k in keep):
+        shutil.rmtree(folder)
+        return
+    for child in folder.iterdir():
+        if child.is_dir() and not child.is_symlink():
+            clean_tree(child, keep)
+        elif child not in keep:
+            child.unlink()
+
+
 def run_one(script, config, base, lang, sets=()):
     t = time.perf_counter()
     cmd = [sys.executable, str(script), "--config", str(config), "--lang", lang]
@@ -95,12 +109,13 @@ def main():
     jobs = max(1, args.jobs or int(cfg.get("jobs", 1)))
 
     if args.force and not args.only:  # full clean rebuild
+        keep = [(base / k).resolve() for k in cfg.get("keep", [])]
         for folder in cfg.get("clean", []):
             target = (base / folder).resolve()
             if HERE not in target.parents:  # never delete outside report-01
                 raise ValueError(f"Refusing to delete {target}: not inside {HERE}")
             if target.exists():
-                shutil.rmtree(target)
+                clean_tree(target, keep)
                 print(f"clean  {target.relative_to(HERE)}")
         state = {}
     else:

@@ -30,6 +30,10 @@ width_double_mm = 170
 root = "{warehouse}/NASA/MODIS-NDVI-01K/V100/T1/ASSETS"
 # Normal period token in the file names; "" when the folder holds only one
 normal = "2001U2021"
+# NetCDF products (e.g. ERA5): the normals file (12 time steps) and the yearly value
+# files ({year}), relative to root, with the variable of each (else the GeoTIFF layout above)
+# files = { normal = "PPT/MONTHLY_NORMALS/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-NORMAL-MEAN_EUW_1991U2020.nc", value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_EUW_{year}.nc" }
+# variables = { normal = "ppt_sum_dsum_normal_mean", value = "ppt_sum_dsum" }
 name = "NDVI"
 unit = ""
 # Theoretical range: a colour-bar end at a bound is flat; others are sharp tips
@@ -54,6 +58,10 @@ auto_percentiles = [2, 98]
 # bar_width_mm = 56
 # Decimals of the region mean ("μ = 0.64") printed in each map
 mean_decimals = 2
+# Order of the 12 maps in the 2 x 6 grid:
+#   "pairs" each column holds two consecutive months: Jan over Feb, Mar over Apr, ... (default)
+#   "rows"  Jan to Jun on the first row, Jul to Dec on the second
+order = "pairs"
 
 # ---------------------------------------------------------------------
 # Panel b: seasonal series of the region mean (below the maps, left, 4 maps wide):
@@ -69,8 +77,10 @@ file = "cache/MODIS-NDVI-01K_series_RS.csv"
 # "always" recompute everything
 # "never"  use the file as given (e.g. computed elsewhere), no checks
 rebuild = "auto"
-# Files read in parallel while computing
+# Files read in parallel while computing (NetCDF files are always read one at a time)
 jobs = 4
+# Top of panel b's y axis; omit for the colour scale's top (narrow it to see the normal's shape)
+# ymax = 60
 #
 # Expected structure of the table (one row per month; columns in any order):
 #   date        "YYYY-MM"                                   required (or year + month)
@@ -160,6 +170,8 @@ simplify_m = 0
 # {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
 land = true
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+# Coast line colour; omit for the figstyle default "#cccccc" (20% grey)
+# coast_color = "#666666"
 
 # ---------------------------------------------------------------------
 # Study region (neutral grey outline). `where` is a pandas query on its attributes.

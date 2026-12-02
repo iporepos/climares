@@ -13,9 +13,11 @@ holds the years of its last run (the scripts were run in batches of years).
 | `chirps/` | CHIRP v3 rainfall | CHC server (direct download) | `download_chirps_ppt.py` + `chirps_config_ppt.json`: the 6 pentads of each month, and the monthly total summed from the unpacked pentads; uint16, whole mm | `UCSB/CHIRPS/V3/T1/ASSETS/PPT` (PENTADAL, MONTHLY) |
 | `chirps/` | SPI | CHC, ready-made | `download_chirps_spi.py` + `chirps_config_spi.json`: the SPI ending at the last pentad of each month (pentad = month × 6), 6 and 12 pentads = SPI-1, SPI-2; int16, × 1000 | `UCSB/CHIRPS/V3/T1/ASSETS/SPI` |
 | `chirps/` | SPEI | CHC, ready-made (CHIRPS3 + FLDAS) | `download_chirps_spei.py` + `chirps_config_spei_1..4.json` (four batches of years): monthly SPEI for 1, 2 and 9 months; int16, × 1000 | `UCSB/CHIRPS/V3/T1/ASSETS/SPEI` |
+| `anomalies/` | MODIS ET, MODIS NDVI, SMAP | the monthly rasters above | `spatial_normals2.py` + `normals_*.json`: monthly and annual normals (mean, std) and A, R, Z anomalies; `move_files.py` renames them into the warehouse layout (see `anomalies/README.md`) | `.../MONTHLY_NORMALS`, `.../MONTHLY_ANOMALY-{A,R,Z}` (and `ANNUAL_*`) |
 
-ERA5 (hourly → daily → monthly statistics, normals, anomalies) is processed by the
-separate `get-era5` repository; its NetCDF files record the steps in their attributes.
+ERA5 (hourly → daily → monthly statistics, normals, anomalies, SPI and SRI) is processed
+by the separate `get-era5` repository; its NetCDF files record the steps in their
+attributes.
 
 ## Facts the methods text needs
 

@@ -1,0 +1,24 @@
+{
+  "input": "/path/to/warehouse/NASA/MODIS-ET/V0/T1/ASSETS/AET/MONTHLY",
+  "output": "/path/to/outputs/AET",
+  "label": "AET",
+
+  "pattern": "*.tif",
+  "verbose": true,
+  "annual": {
+    "stats": ["mean", "std"],
+    "min_months": 8
+  },
+  "normals": {
+    "stats": ["mean", "std"],
+    "annual_base_stat": "mean",
+    "annual_horizon": [2001, 2021],
+    "monthly_horizon": [2001, 2021]
+  },
+  "anomalies": {
+    "monthly": true,
+    "annual": true,
+    "relative": true,
+    "zscore": true
+  }
+}

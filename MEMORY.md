@@ -851,3 +851,78 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
 - **Decision:** YAKU figures go to `outputs/yaku/<product>/<region>/<script>/`, the region folder being the lower-case `aoi_alias` (`sa`, `euw`, `ec`, `gl`). Supersedes the layout of the entry "YAKU outputs grouped by product" (same day).
 - **Why:** each product will be shown over several regions.
 - **Impact:** `[output] dir` of the YAKU month_anomaly configs, `batch_frames` `frames_dir` (`modis-ndvi/gl/batch/`); files moved and the rebuild state updated, nothing redrawn.
+
+## 2026-12-02 — YAKU report outline and LaTeX draft
+- **Decision:** the YAKU report runs 1) inventory, 2) reanalysis (ERA5 suite: side-by-side variables, regional time series for Tunisia and Ecuador, seasonality), 3) remote sensing as an independent check on the reanalysis (same logic), 4) cross-comparison of matching variables across sources (e.g. rain and SPI-1, ERA5 vs CHIRP). A plain LaTeX draft lives in `report-01/outputs/yaku/report/main.tex`, reading figures from the sibling output folders; fine-tuning happens later on another machine.
+- **Why:** a narrative of comparison and hierarchy; the draft is a planning tool for the figures.
+- **Impact:** the draft sits in a git-ignored folder that `rebuild_all --force` (no `--only`) deletes with `outputs/yaku`.
+
+## 2026-12-02 — Full rebuild keeps hand-written folders
+- **Decision:** `rebuild_all` takes a `keep` list of paths inside the `clean` folders that a full `--force` rebuild leaves in place; it holds `outputs/yaku/report`. Supersedes the risk noted in "YAKU report outline and LaTeX draft" (same day).
+- **Why:** the LaTeX draft is hand-written and must survive a clean rebuild.
+- **Impact:** `report-01/rebuild_all.py`, `rebuild_all.example.toml`, `rebuild_all.local.toml`.
+
+## 2026-12-02 — YAKU report: methods section for anomalies
+- **Decision:** the YAKU draft has a methods section (monthly values, normals, A/R/Z anomalies, ERA5 SPI/SRI, CHC SPI/SPEI, area values). Formulas come from the sources, not from memory: ERA5 from the NetCDF attributes written by `get-era5` (`era5_anomaly.py`, `era5_spi.py`); MODIS and SMAP from the PLANS normals tool (`spatial_normals2.py`, kept in a separate local scratch project, not in this repository).
+- **Why:** the text must match how the warehouse files were made.
+- **Impact:** a known difference is stated in the text: ERA5 normals use the sample standard deviation (n−1), MODIS/SMAP the population one (n); the masking rules for R and Z also differ (ERA5: floors; MODIS/SMAP: only exact zero).
+
+## 2026-12-02 — YAKU report: inventory moves into Methods
+- **Decision:** the inventory is no longer its own section: it opens Section 1 "Methods" as "Data retrieval", before monthly values, normals and anomalies. The report now runs 1) Methods, 2) Reanalysis, 3) Remote sensing, 4) Cross-comparison. Supersedes the outline in "YAKU report outline and LaTeX draft" (same day).
+- **Why:** the inventory describes retrieval and method, not results.
+- **Impact:** `report-01/outputs/yaku/report/main.tex`.
+
+## 2026-12-02 — YAKU report: citations and sources table
+- **Decision:** the draft cites the original sources (ERA5 paper and C3S dataset DOI; CHIRPS3 paper and CHC repository DOI; MOD16A2GF, MOD13A3 and SPL3SMP_E v5/v6 dataset DOIs; method papers for MODIS ET, SMAP, SPI, SRI, SPEI, Thom's gamma fit, FLDAS, Earth Engine) with natbib author–year and an inline `thebibliography`. Methods 1.1 has a table: source format, transformations, output format per product.
+- **Why:** the report must trace every dataset to its ultimate source.
+- **Impact:** open points: no CHC-specific citation was found for its SPI/SPEI products (cited through the method papers and the CHIRPS3 repository); the CHIRPS3 paper's full author list was not confirmed (cited as "Funk et al."); the reprojection of MODIS ET to 0.1° and the 10 km NDVI derivation are not documented in any kept script.
+
+## 2026-12-02 — YAKU colour maps per variable
+- **Decision:** value maps use one colour map per variable across all YAKU figures: rain BuPu; soil moisture gist_earth_r (reserved for it); runoff Blues. Tried and pending the author's review: temperature RdYlBu_r, potential evaporation YlOrRd. Anomaly maps keep blue = positive, except temperature and PET, where higher is red (`cmap = "diverging_up_adverse"`).
+- **Why:** standardize before the figure set grows; warm anomalies in blue misread.
+- **Impact:** YAKU month_anomaly and compare_maps configs; the Tunisia/Ecuador rain normals and the EUW rain figure still to be switched to BuPu. `compare_maps.py` now reads NetCDF (`files`, `variables`) and takes `mask_like_anomaly`.
+
+## 2026-12-02 — Runoff colour map YlGnBu; anomaly series styling
+- **Decision:** runoff maps use YlGnBu (supersedes Blues in the 2026-12-02 colour-map entry). In `series_story`, anomaly charts of standardized indices (Z, SPI, SRI) fill between the line and zero in steps of 0.5 up to ±3, ramping from a tint of the anomaly scale's ±1 colour to its colour at ±3; the line is one dark purple, labelled "Regional mean anomaly". The anomaly series is the area-weighted mean of the cell index maps, not the index of the area-mean variable.
+- **Why:** user's choice. Steps make the strength of a departure readable at a glance. The averaged index is conservative: opposite departures cancel, so large values mean coherent, widespread events, and its values are not read as probabilities.
+- **Impact:** `series_story.py` (`[story] anomaly_steps`, NetCDF reads, `mask_like_anomaly`, `anomaly_series_file`); all series figures, Brazil included; YAKU runoff configs.
+
+## 2026-12-02 — YAKU report: remote sensing section plan
+- **Decision:** Section 3 runs CHIRP, then MODIS (ET, NDVI), then SMAP, with South America as the default case area. CHIRP shows: rain in two seasons (2024-01 vs 2024-07); SPI-1 vs SPI-3 and SPI-1 vs SPEI-12 for 2024-12, the month of the ERA5 SPI-1/SPI-12 figure, so the two families can be compared. A variables-per-product table (ERA5, CHIRP, MODIS/SMAP) opens the section.
+- **Why:** user's outline; using the same month as the ERA5 figure prepares the cross-comparison. CHIRP's SPI/SPEI use the CHC climatology 1996–2025, not ERA5's 1991–2020; the text states it.
+- **Impact:** `compare_chirp_sa_*.local.toml` (outputs `yaku/chirp/sa/compare_maps`); report Section 3.
+
+## 2026-12-02 — SMAP V100 monthly files: swath gaps in many months
+- **Decision:** report figures avoid SMAP months with swath gaps (the SMAP anomaly figure uses 2024-10, not 2024-12) until the monthly files are rebuilt. The gaps are recorded as an open point in the report.
+- **Why:** a scan of a central-Brazil box found 55 of the monthly maps with diamond-shaped gaps (missing share 15–77 % against about 5 % in clean months): nearly every April, June, September and November, many Decembers, and the leap Februaries (2016, 2020, 2024 the worst). The pattern fits a monthly step that needs every weekly window, including the short last window of the month (1–3 days, with incomplete swath coverage). The monthly step was done outside this repository; the cause is not confirmed.
+- **Impact:** SMAP monthly values, normals and anomalies of those months; any series over SMAP (e.g. the Brazil SMAP story) carries the gaps as reduced coverage.
+
+## 2026-12-02 — CHIRP seasons figure shown worldwide
+- **Decision:** the CHIRP January vs July 2024 figure covers 60°S–60°N (Equal Earth, stacked panels, mean of 3 x 3 cells), not South America.
+- **Why:** user's choice, to show that the product covers the whole world, all YAKU countries included.
+- **Impact:** `compare_chirp_gl_ppt_seasons.local.toml` (replaces the SA version), outputs `yaku/chirp/gl/compare_maps`.
+
+## 2026-12-02 — CHIRP world figure: globe outline, side by side
+- **Decision:** supersedes the layout in "CHIRP seasons figure shown worldwide" (same date): the figure uses the whole-globe outline (Equal Earth, bbox of the full globe) with the two months side by side; the data still end at 60°S and 60°N.
+- **Why:** user's choice.
+- **Impact:** `compare_chirp_gl_ppt_seasons.local.toml`; output `CHIRP_PPT_2024-01_2024-07_GL` (no "_stacked").
+
+## 2026-12-02 — NDVI seasons figure shown worldwide
+- **Decision:** the MODIS NDVI March vs September 2024 figure is a world map, globe outline, side by side (mean of 2 x 2 cells), like the CHIRP seasons figure; it replaces the South America version.
+- **Why:** user's choice: the seasonal products are introduced at world scale, the anomalies at South America scale.
+- **Impact:** `compare_modis_gl_ndvi_seasons.local.toml`, outputs `yaku/modis-ndvi/gl/compare_maps`.
+
+## 2026-12-02 — Ecuador series share their map months
+- **Decision:** every Ecuador series figure (ERA5 runoff/SRI-1, MODIS NDVI, SMAP) maps the same five months, those chosen for the runoff story: 2015-08, 2017-03, 2020-01, 2022-07, 2024-09. Supersedes the per-product choice of extremes made the same day for NDVI and SMAP.
+- **Why:** user's choice: the figures read together, product against product, month by month.
+- **Impact:** `series_story_{era5_ec_q,modis_ndvi_ec,smap_ec}.local.toml`. SMAP 2024-09 is one of the months with swath gaps (about 11 % of Ecuador without data).
+
+## 2026-12-02 — NDVI colour map RdYlGn
+- **Decision:** YAKU NDVI maps use RdYlGn from 20 % of the map (orange to dark green, the deep red end left out), replacing BrBG and gist_earth.
+- **Why:** user's choice: BrBG reads like an elevation model.
+- **Impact:** `compare_modis_{gl_ndvi_seasons,sa_ndvi_z}`, `series_story_modis_ndvi_ec`, `month_anomaly_ndvi_{ec,gl}` configs. Brazil NDVI figures unchanged.
+
+## 2026-12-02 — YAKU report: cross-comparison by one month; no appendix
+- **Decision:** Section 4 compares ERA5 with the satellite products on one month, May 2024 (South America): rain (CHIRP), actual ET (MODIS), soil water (SMAP, surface vs ERA5 deep layer), SPI-1 (both), and ERA5 SPI-12 vs CHIRP SPEI-12 (CHIRP has no SPI-12). The figure-collection appendix is dropped. Supersedes the outline entry's appendix and the plan of agreement scores per region.
+- **Why:** user's choice: the showcase is complete with these figures. May 2024 holds both a flood (Rio Grande do Sul) and a drought (Amazon).
+- **Impact:** `compare_x_sa_*.local.toml`, outputs `yaku/compare/sa/compare_maps`. ERA5 AET has no land mask of its own: the configs mask its sea with the land-only deep-soil z-score file.

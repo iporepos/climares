@@ -1,0 +1,24 @@
+{
+  "input": "/path/to/warehouse/NASA/MODIS-NDVI-1K/V100/T1/ASSETS/MONTHLY",
+  "output": "/path/to/outputs/NDVI_NORMALS",
+  "label": "NDVI",
+  "low_memory": true,
+  "pattern": "*.tif",
+  "verbose": true,
+  "annual": {
+    "stats": ["mean"],
+    "min_months": 8
+  },
+  "normals": {
+    "stats": ["mean"],
+    "annual_base_stat": "mean",
+    "annual_horizon": [2001, 2021],
+    "monthly_horizon": [2001, 2021]
+  },
+  "anomalies": {
+    "monthly": true,
+    "annual": true,
+    "relative": true,
+    "zscore": true
+  }
+}

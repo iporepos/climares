@@ -1,0 +1,24 @@
+{
+  "input": "/path/to/warehouse/NASA/SMAP/V1/T1/ASSETS/SM/MONTHLY",
+  "output": "/path/to/outputs/SMAP",
+  "label": "SMAP",
+
+  "pattern": "*.tif",
+  "verbose": true,
+  "annual": {
+    "stats": ["mean", "std"],
+    "min_months": 8
+  },
+  "normals": {
+    "stats": ["mean", "std"],
+    "annual_base_stat": "mean",
+    "annual_horizon": [2015, 2025],
+    "monthly_horizon": [2015, 2025]
+  },
+  "anomalies": {
+    "monthly": true,
+    "annual": true,
+    "relative": true,
+    "zscore": true
+  }
+}

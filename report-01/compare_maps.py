@@ -50,6 +50,7 @@ def panel_inputs(prod, period, kind_map, iso):
     path = {"value": v, "normal": n, "anomaly": a}[kind_map]
     if path is None:
         raise FileNotFoundError(f"No {kind_map} file for {period} in {prod['root']}")
+    panel_inputs.anomaly_path = a  # for mask_like_anomaly
     try:
         span = normal_token(a).replace("U", "–")
     except (ValueError, TypeError):
@@ -64,6 +65,17 @@ def panel_inputs(prod, period, kind_map, iso):
             when, season = f"{month_name} {period[:4]}", month_name
         normal_label = f"{season} {span}".strip()
     return path, when, span, normal_label, akind
+
+
+def nc_ref(path, prod, kind, period):
+    """Raster reference; NetCDF: the period's time step and the product's variable for this kind."""
+    ref = {"path": str(path)}
+    if Path(path).suffix == ".nc":
+        ref["time"] = f"{period}-01" if "-" in period else f"{period}-01-01"
+        var = prod.get("variables", {}).get(kind)
+        if var:
+            ref["variable"] = var
+    return ref
 
 
 def main():
@@ -91,7 +103,17 @@ def main():
             raise ValueError(f"panel kind must be one of {KINDS}, got {kind!r}")
         path, when, span, normal_label, akind = panel_inputs(prod, str(p["period"]), kind, iso)
         categorical = is_categorical(prod.get("style")) and kind != "anomaly"
-        data.append(read_source({"path": str(path)}, crs, extent, *grid, categorical=categorical))
+        period = str(p["period"])
+        d_info = read_source(nc_ref(path, prod, kind, period), crs, extent, *grid, categorical=categorical)
+        a_path = panel_inputs.anomaly_path
+        if prod.get("mask_like_anomaly") and kind != "anomaly" and a_path is not None:
+            # e.g. ERA5 land fields stored as 0 over the sea: keep the anomaly's cells only
+            a_data, _ = read_source(nc_ref(a_path, prod, "anomaly", period), crs, extent, *grid)
+            amask = np.ma.getmaskarray(a_data)
+            if amask.shape != d_info[0].shape:
+                raise ValueError("mask_like_anomaly: value and anomaly grids differ")
+            d_info = (np.ma.masked_where(amask, d_info[0]), d_info[1])
+        data.append(d_info)
         name, unit = tr(prod["name"]), tr(prod.get("unit", ""))
         short = tr(prod.get("short_name")) or name
         if stacked or len(specs) == 3:  # narrower or one-column titles: short name

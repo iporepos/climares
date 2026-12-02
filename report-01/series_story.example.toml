@@ -52,6 +52,11 @@ tick_months = 3
 short = false
 short_n_maps = 3
 short_tick_months = 6
+# Anomaly charts of standardized indices (Z, SPI, SRI): the fill between the line and zero
+# gets stronger past each step (bands 0-0.5, 0.5-1, ..., beyond 3), from a light tint to the
+# anomaly scale's colour at the last step. [] = one light fill. Anomalies in units (A) or
+# % (R) always get one light fill.
+anomaly_steps = [0.5, 1, 1.5, 2, 2.5, 3]
 
 # ---------------------------------------------------------------------
 # One colour scale for the maps (same keys as [style] in view_map.example.toml)
@@ -118,6 +123,11 @@ jobs = 4
 #
 # Other products for rows: same keys as [product] in month_anomaly configs, plus
 # `style` and `anomaly_style` (colours).
+# NetCDF products (e.g. ERA5): `files = { value = ".../*_{year}.nc", anomaly = ".../*_{year}.nc" }`
+# and `variables = { value = "...", anomaly = "..." }` (yearly files, one time step per month).
+# `mask_like_anomaly = true`: value maps keep only the anomaly's cells (ERA5 stores the sea as 0).
+# `anomaly_series_file`: cache of the anomaly series (default cache/<id>-anomaly_series_<aoi>.csv;
+# set it so that two figures of the same area do not share one file).
 [products.rain]
 root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
 files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_01M/*_{period}.tif" }
@@ -191,6 +201,8 @@ simplify_m = 0
 # {warehouse}/NATURALEARTH/110M/V1/T0/ASSETS/ne_110m_land.shp
 land = true
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+# Coast line colour; omit for the figstyle default "#cccccc" (20% grey)
+# coast_color = "#666666"
 
 # ---------------------------------------------------------------------
 # Study region (neutral grey outline). `where` is a pandas query on its attributes.

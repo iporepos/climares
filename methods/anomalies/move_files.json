@@ -1,0 +1,24 @@
+{
+  "src_dir": "/path/to/outputs/RSH_EVI_NORMALS",
+  "dst_dir": "/path/to/warehouse/ZENODO/RSH-MODIS-EVI-250/V200/T1/ASSETS",
+  "prefix": "RSH_MODIS_EVI",
+  "resol": "01K",
+  "scale": "01C",
+  "epoch": "2001U2021",
+  "styles": {
+    "default": "/path/to/inputs/ndvi_1k_8bit.qml",
+    "relative": "/path/to/inputs/anomaly_relative.qml",
+    "zscore": "/path/to/inputs/zscore.qml"
+  },
+  "folders": {
+    "annual": {"dst": "ANNUAL", "style": "default", "assemble": "assemble_annual"},
+    "normals/annual": {"dst": "ANNUAL_NORMALS", "style": "default", "assemble": "assemble_normal_annual"},
+    "normals/monthly": {"dst": "MONTHLY_NORMALS", "style": "default", "assemble": "assemble_normal_monthly"},
+    "anomalies/annual/absolute": {"dst": "ANNUAL_ANOMALY-A", "style": "default", "assemble": "assemble_annual_anomaly_a"},
+    "anomalies/annual/relative": {"dst": "ANNUAL_ANOMALY-R", "style": "relative", "assemble": "assemble_annual_anomaly_r"},
+    "anomalies/annual/zscore": {"dst": "ANNUAL_ANOMALY-Z", "style": "zscore", "assemble": "assemble_annual_anomaly_z"},
+    "anomalies/monthly/absolute": {"dst": "MONTHLY_ANOMALY-A", "style": "default", "assemble": "assemble_monthly_anomaly_a"},
+    "anomalies/monthly/relative": {"dst": "MONTHLY_ANOMALY-R", "style": "relative", "assemble": "assemble_monthly_anomaly_r"},
+    "anomalies/monthly/zscore": {"dst": "MONTHLY_ANOMALY-Z", "style": "zscore", "assemble": "assemble_monthly_anomaly_z"}
+  }
+}

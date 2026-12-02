@@ -165,6 +165,8 @@ simplify_m = 0
 land = true
 # Coast line width (pt); omit for the figstyle default 0.57 (0.2 mm)
 # coast_width = 0.3
+# Coast line colour; omit for the figstyle default "#cccccc" (20% grey)
+# coast_color = "#666666"
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
 
 # ---------------------------------------------------------------------

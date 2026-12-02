@@ -40,8 +40,8 @@ import numpy as np
 import pandas as pd
 
 import figstyle as fs
-from compare_maps import panel_inputs
-from month_anomaly import ANOMALY, anomaly_style
+from compare_maps import nc_ref, panel_inputs
+from month_anomaly import ANOMALY, STANDARDIZED, anomaly_style
 from normals_grid import draw_mini, series_table
 from view_map import (emit, passes, BAR_THICK_IN, add_common_args, bar_unit, text_width_pt, aoi_suffix, build_color, dec, get_lang,
                       lang_suffix, load_config, load_map_context, no_redraws, output_dir, read_source,
@@ -62,7 +62,7 @@ MEAN_LW = 0.75  # mean line (pt)
 ANOM_LW = 0.45  # anomaly series line (pt): the fills carry it
 MARK_MS = 2.1  # story-month points on the series (pt; was 3)
 ANOM_POS, ANOM_NEG = "#9ec5f4", "#f2a3a0"  # anomaly series fill above / below zero (light ends of the anomaly scale)
-ANOM_LINE_POS, ANOM_LINE_NEG = "#4f7cad", "#c0605e"  # anomaly line above / below zero (muted mid-tones)
+ANOM_LINE = "#3f1f5c"  # anomaly series line: dark purple, apart from both fill colours
 
 
 def story_months(series, cfg):
@@ -73,6 +73,13 @@ def story_months(series, cfg):
     n = int(st.get("short_n_maps", 3) if st.get("short") else st.get("n_maps", 5))
     idx = np.unique(np.round(np.linspace(0, len(series) - 1, n)).astype(int))
     return [series["date"].iloc[i] for i in idx]
+
+
+def anomaly_steps(st, prod):
+    """Steps of the anomaly chart's stepped fill: [story] anomaly_steps; standardized indices only."""
+    if prod.get("anomaly", "Z").upper() not in STANDARDIZED:
+        return None  # A and R have no common scale: one light fill
+    return [float(v) for v in st.get("anomaly_steps", [0.5, 1, 1.5, 2, 2.5, 3])] or None
 
 
 def fig_layout(details, n_maps, n_rows, n_charts, n_info, width_mm=None, legend_row=False):
@@ -128,8 +135,15 @@ def row_inputs(cfg, row, months, crs, extent, grid):
     layers, paths = [], []
     for m in months:
         path, when, span, normal_label, akind = panel_inputs(prod, m, kind, True)
+        a_path = panel_inputs.anomaly_path
         paths.append(path)
-        layers.append(read_source({"path": str(path)}, crs, extent, *grid))
+        data, info = read_source(nc_ref(path, prod, kind, m), crs, extent, *grid)
+        if prod.get("mask_like_anomaly") and kind != "anomaly" and a_path is not None:
+            a_data, _ = read_source(nc_ref(a_path, prod, "anomaly", m), crs, extent, *grid)
+            if a_data.shape != data.shape:
+                raise ValueError("mask_like_anomaly: value and anomaly grids differ")
+            data = np.ma.masked_where(np.ma.getmaskarray(a_data), data)  # e.g. ERA5 sea stored as 0
+        layers.append((data, info))
     name, unit = tr(prod["name"]), tr(prod.get("unit", ""))
     src = f" ({prod['source_short']})" if prod.get("source_short") else ""
     if kind == "anomaly":
@@ -207,13 +221,15 @@ def series_for(cfg, ctx, grid, pid, prod, st, kind="value"):
     else:  # its own cache file, same area and options
         scfg = dict(cfg.get("series", {}))
         tag = pid if kind == "value" else f"{pid}-{kind}"
-        scfg["file"] = (prod.get("series_file") if kind == "value" else None) \
+        scfg["file"] = prod.get("series_file" if kind == "value" else "anomaly_series_file") \
             or f"cache/{tag}_series{aoi_suffix(cfg)}.csv"
         pr = prod
         if kind == "anomaly":  # read the anomaly maps as the "value" files of this series
             pattern = prod.get("files", {}).get("anomaly") or \
                 f"MONTHLY_ANOMALY-{prod.get('anomaly', 'Z').upper()}/*_{{period}}.tif"
             pr = dict(prod, files={**prod.get("files", {}), "value": pattern})
+            if prod.get("variables", {}).get("anomaly"):  # NetCDF: the anomaly variable
+                pr["variables"] = {**prod["variables"], "value": prod["variables"]["anomaly"]}
         c = dict(cfg, product=pr, series=scfg)
     table, note = series_table(c, ctx, grid)
     sr = table.sort_values("date").reset_index(drop=True)
@@ -240,24 +256,52 @@ def wrap_lines(lines, width_pt, size):
     return out
 
 
-def signed_segments(x, y):
-    """Insert the zero crossings between consecutive points of opposite sign (NaN gaps kept)."""
+def level_crossings(x, y, levels):
+    """Insert the points where the line crosses any of the levels (NaN gaps kept)."""
     xs, ys = [x[0]], [y[0]]
     for k in range(1, len(x)):
         y0, y1 = y[k - 1], y[k]
-        if np.isfinite(y0) and np.isfinite(y1) and y0 * y1 < 0:
-            xc = x[k - 1] + (x[k] - x[k - 1]) * y0 / (y0 - y1)
-            xs.append(xc)
-            ys.append(0.0)
+        if np.isfinite(y0) and np.isfinite(y1) and y0 != y1:
+            cuts = [lv for lv in levels if min(y0, y1) < lv < max(y0, y1)]
+            for lv in sorted(cuts, reverse=y1 < y0):  # in the direction of travel
+                xs.append(x[k - 1] + (x[k] - x[k - 1]) * (lv - y0) / (y1 - y0))
+                ys.append(lv)
         xs.append(x[k])
         ys.append(y1)
     return np.array(xs), np.array(ys)
 
 
-def draw_series(chart, sr, months, style, norm_fixed, label, fig, mark_labels, ticks, st, short, anomaly=False):
+def step_colors(cmap, norm, steps):
+    """
+    Fill colours of the anomaly bands 0-s1, s1-s2, ..., beyond the last step, each side:
+    an even ramp from a slight tint of the anomaly scale's colour at ±1 (the scale itself is
+    grey near zero) to its colour at the last step, so every step is a visible increase.
+    """
+    edges = [0.0] + [float(v) for v in steps]
+    n = len(edges)  # bands, the last open-ended
+    out = {}
+    for sign in (1, -1):
+        light = 0.85 * np.array(cmap(norm(sign * 1.0))) + 0.15 * np.ones(4)
+        strong = np.array(cmap(norm(sign * edges[-1])))
+        out[sign] = [tuple(light + (strong - light) * k / max(n - 1, 1)) for k in range(n)]
+    return edges, out
+
+
+def draw_series(chart, sr, months, style, norm_fixed, label, fig, mark_labels, ticks, st, short, anomaly=False,
+                steps=None, cmap=None):
     """Mean line + IQR band; marks of the story months; y label at the figure's left edge."""
     dates = pd.to_datetime(sr["date"] + "-15")
-    if anomaly:  # fill between the line and zero: light blue above, light red below
+    if anomaly and steps and cmap is not None and norm_fixed is not None:
+        # stepped fill: bands 0-1, 1-2, 2-3, beyond 3 (the steps), stronger toward the scale's ends
+        edges, cols = step_colors(cmap, norm_fixed, steps)
+        levels = sorted({0.0} | {e * sg for e in edges[1:] for sg in (1, -1)})
+        xs, ys = level_crossings(mdates.date2num(dates), sr["mean"].to_numpy(dtype=float), levels)
+        bounds = list(zip(edges, edges[1:] + [np.inf]))
+        for sign in (1, -1):
+            for (lo, hi), col in zip(bounds, cols[sign]):
+                y = np.clip(sign * ys, lo, hi)  # this band's share of the departure
+                chart.fill_between(xs, sign * lo, sign * y, where=np.isfinite(ys), color=col, lw=0, zorder=1)
+    elif anomaly:  # fill between the line and zero: light blue above, light red below
         zero = np.zeros(len(sr))
         chart.fill_between(dates, sr["mean"], zero, where=sr["mean"] >= 0, interpolate=True,
                            color=ANOM_POS, lw=0, zorder=1)
@@ -265,10 +309,8 @@ def draw_series(chart, sr, months, style, norm_fixed, label, fig, mark_labels, t
                            color=ANOM_NEG, lw=0, zorder=1)
     else:
         chart.fill_between(dates, sr["p25"], sr["p75"], color=BAND, lw=0, zorder=1)
-    if anomaly:  # line coloured by sign (muted blue above zero, muted red below), split at crossings
-        xs, ys = signed_segments(mdates.date2num(dates), sr["mean"].to_numpy(dtype=float))
-        chart.plot(xs, np.where(ys >= 0, ys, np.nan), color=ANOM_LINE_POS, lw=ANOM_LW, zorder=3)
-        chart.plot(xs, np.where(ys <= 0, ys, np.nan), color=ANOM_LINE_NEG, lw=ANOM_LW, zorder=3)
+    if anomaly:  # one dark line over the fills
+        chart.plot(dates, sr["mean"], color=ANOM_LINE, lw=ANOM_LW, zorder=3)
     else:
         chart.plot(dates, sr["mean"], color="black", lw=MEAN_LW, zorder=3)
     fs.style_axes(chart)
@@ -399,7 +441,8 @@ def main():
         for k, ((pid, kind, pr, rw), sr, chart) in enumerate(zip(charted, chart_series, charts)):
             means = draw_series(chart, sr, months, None, fixed_norm(pid, kind, pr, rw), label_of(pid, kind, pr, rw),
                                 fig, mark_labels=(k == 0), ticks=(k == len(charts) - 1), st=st, short=short,
-                                anomaly=(kind == "anomaly"))
+                                anomaly=(kind == "anomaly"), cmap=(rw or {}).get("cmap"),
+                                steps=anomaly_steps(st, pr) if kind == "anomaly" else None)
             if kind == "anomaly":
                 chart.axhline(0, color=fs.INK, lw=0.5, zorder=2)  # the normal
                 chart.yaxis.set_major_formatter(fs.SIGNED)
@@ -413,10 +456,13 @@ def main():
                    Patch(color=BAND, lw=0),
                    Line2D([], [], color=fs.INK_MUTED, lw=0.5, ls=(0, (2, 1.5)))]
         labels = [mean_word, t("legend_iqr"), t("legend_marks")]
+        if any(kind == "anomaly" for _, kind, _, _ in charted):  # the anomaly chart's line
+            handles.insert(2, Line2D([], [], color=ANOM_LINE, lw=MEAN_LW))
+            labels.insert(2, t("legend_anomaly_region" if region is not None else "legend_anomaly_area"))
         b_ax = charts[0].get_position()
         fig.legend(handles, labels, loc="lower left" if legend_row else "lower right",
                    bbox_to_anchor=(b_ax.x0 if legend_row else b_ax.x1, b_ax.y1 + 0.02 / fh),
-                   ncol=3, frameon=False, fontsize=fs.INFO_PT + 0.5, labelcolor=fs.INK, handlelength=1.6,
+                   ncol=len(handles), frameon=False, fontsize=fs.INFO_PT + 0.5, labelcolor=fs.INK, handlelength=1.6,
                    handletextpad=0.4, columnspacing=1.2, borderaxespad=0)
 
         # b: one grid of maps; month titles over the first row; each row's bar names its variable

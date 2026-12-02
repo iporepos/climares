@@ -37,6 +37,13 @@ source = "NASA MODIS NDVI, 1 km (V100)"
 source_short = "MODIS"
 statistic = "monthly mean"
 style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2, 98] }
+# NetCDF products (e.g. ERA5): file patterns relative to root ({year} or {period}) and the
+# variable of each kind, as in month_anomaly configs
+# files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-01M_SA_{year}.nc" }
+# variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+# Mask value maps wherever the anomaly has no data (e.g. ERA5 land fields stored as 0
+# over the sea; needs files.anomaly). Default false.
+# mask_like_anomaly = true
 
 # Class maps: a product with style = { kind = "categorical", classes = { table = "...",
 # code = "code", color = "color", label = { en = "label", pt = "label_pt" } } } draws each
@@ -122,6 +129,8 @@ simplify_m = 0
 land = true
 # Coast line width (pt); omit for the figstyle default 0.57 (0.2 mm)
 # coast_width = 0.3
+# Coast line colour; omit for the figstyle default "#cccccc" (20% grey)
+# coast_color = "#666666"
 file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
 
 # ---------------------------------------------------------------------
