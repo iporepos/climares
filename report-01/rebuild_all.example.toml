@@ -51,6 +51,14 @@ config = "month_anomaly_chirps.local.toml"
 
 [[runs]]
 script = "month_anomaly.py"
+config = "month_anomaly_era5_sa.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
+config = "month_anomaly_era5_euw.local.toml"
+
+[[runs]]
+script = "month_anomaly.py"
 config = "month_anomaly_ndvi_ec.local.toml"
 
 [[runs]]

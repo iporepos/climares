@@ -636,3 +636,55 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
   have outputs; a proper fix belongs in the lulc-index project. 2023 Plata check: area-
   weighted 01K fractions match the 30 m class areas within 0.02 points (NAT 55.3 %,
   AGR 40.8 %, FOR 33.3 %, SIL 2.3 %, URB 0.85 %); ~1 min and ~1.6 MB per index-year.)
+
+## 2026-12-01 — Amazonia indices from MapBiomas Amazonia C06, full extent
+- **Decision:** Amazonia LULC indices (`AMAZONIA_LULC-MB-INDEX`, local config
+  `lulc-index/amazonia.local.toml`) are computed directly from the MapBiomas Amazonia
+  Collection 6 rasters (1985–2023) over their full extent: no polygon, no merge with
+  Brazil C10. Same class table and index membership as the Plata. Plata and Amazonia
+  outputs go to the global outputs path (`plata_lulc/`, `plata_lulc_index/`,
+  `amazonia_lulc_index/`), to be moved into the warehouse later.
+- **Why:** User decision: no Amazonia polygon exists; the product's own extent defines the area.
+- **Impact:** The Brazilian part of the Amazonia indices comes from Amazonia C06, so it can
+  differ from the BRAZIL-LULC-MB-INDEX product (Brazil C10) where both exist. The runner
+  now writes specs without a `years` list and calls `lulc_index.py` once per year
+  (`--year`, plus `--overwrite` for stale years), which avoids the `--overwrite` bug for
+  every year; overwrite verified on Plata 2023. plata_lulc: compression threads and tile
+  size no longer enter the rebuild fingerprint; local run uses 4 threads × 4 years.
+
+## 2026-12-01 — ERA5 monthly statistics live in get-era5
+- **Decision:** Monthly ERA5 statistics are built by `era5_monthly.py` in the get-era5
+  repository (its MEMORY.md holds the decisions), not in climares. Files go to
+  `{VAR}/MONTHLY/` of the local ERA5 archives (SA, EUW), named `MONTHLY-<M>-D<D>`, forward
+  time stamps (month start + `time_bnds`).
+- **Why:** get-era5 owns the archive format, packing and naming; MONTHLY/ was planned there.
+- **Impact:** climares figures can read the monthly files like the daily ones (NetCDF,
+  one variable plus `time_bnds`). Added `xarray`, `netCDF4`, `pyarrow` to the requirements.
+
+## 2026-12-01 — organize/to_warehouse.py: verified copy of outputs into the warehouse
+- **Decision:** Finished outputs are copied (never moved, never deleted) into the
+  warehouse by `organize/to_warehouse.py`: per file, copy to `.part`, SHA-256 of the copy
+  read back must equal the source's, then rename; identical files skipped; differing ones
+  are conflicts (kept unless `overwrite`); a `manifest.csv` per destination folder. A block
+  is refused while its source holds files being written. The user runs it and deletes the
+  local copies by hand after checking.
+- **Why:** Outputs and warehouse are on different disks; a verified, re-runnable copy with
+  a manifest keeps the warehouse trustworthy. User declined a delete-source option.
+- **Impact:** Destinations (user-confirmed), following the RSH-* products: Plata maps →
+  `ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/` renamed `PLATA_LULC-MB_V001_<year>` (+ areas
+  table and class table); Plata/Amazonia indices → `ZENODO/<REGION>-LULC-MB-INDEX/V100/
+  T1/ASSETS/<IDX>_01K/` (+ spec/run JSON); ERA5 monthly →
+  `COPERNICUS/ERA5/V1/T1/ASSETS/<SA|EUW>/<VAR>/MONTHLY/`. The busy check only sees files
+  being written at that moment: run each group after its producing run has finished.
+
+## 2026-12-01 — ERA5 deposit previews; month_anomaly reads yearly NetCDF
+- **Decision:** `month_anomaly.py` `files` patterns accept `{year}` and NetCDF files with
+  several time steps: a `.nc` panel is read at the period's time step, the variable named
+  in `[product] variables` (value / anomaly / normal). Two runs draw the Zenodo preview of
+  each ERA5 record: monthly rain and SPI-1 for 2024-05 over the whole deposit extent
+  (`month_anomaly_era5_sa.local.toml`, `month_anomaly_era5_euw.local.toml`; no study
+  region, frame = bbox, rain scale 0–500 / 0–200 mm/month, ramp cut at 0.9).
+- **Why:** User request: one preview image per deposit, in the house style.
+- **Impact:** Both runs added to `rebuild_all` (local and template); full rebuild after the
+  code change: 43 runs, 0 failed. The month_anomaly template documents `variables` and
+  `{year}`.

@@ -93,6 +93,8 @@ def stamp(path):
 
 def fingerprint(cfg, year, files):
     keep = {k: v for k, v in cfg.items() if not k.startswith("_") and k not in ("jobs",)}
+    # speed settings do not change the pixels: no rebuild for them
+    keep["output"] = {k: v for k, v in keep.get("output", {}).items() if k not in ("threads", "tile")}
     poly = rel(cfg, cfg["area"]["polygon"])
     # only what reaches the outputs (codes, colours, labels): notes/status edits do not rebuild
     classes = read_classes(rel(cfg, cfg["classes"]))

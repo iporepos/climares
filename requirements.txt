@@ -1,2 +1,5 @@
 losalamos
 plans
+xarray
+netCDF4
+pyarrow

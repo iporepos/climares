@@ -47,6 +47,14 @@ name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
 # Short name for the narrow three-map titles ("AET, May 2024"); default: name
 short_name = { en = "AET", pt = "ETR" }
 unit = { en = "mm/month", pt = "mm/mês" }
+# Products outside this folder layout: explicit file patterns relative to root, with
+# {period} and/or {year}; NetCDF files with several time steps (e.g. one year of months)
+# are read at the period's step, `variables` names the NetCDF variable per map:
+# files = { value = "PPT/MONTHLY/*_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/*_SA_{year}.nc" }
+# variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+# anomaly = "SPI"            # a standardized index instead of Z / A / R
+# anomaly_name = "SPI-1"     # its title and colour-bar label
+# anomaly_statistic = "..."  # its description in the details text
 # Theoretical range of the product: a colour-bar end at a bound is flat (nothing
 # lies beyond); every other end is a sharp tip. Omit a bound if there is none.
 lower_bound = 0

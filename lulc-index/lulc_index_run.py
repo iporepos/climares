@@ -99,8 +99,10 @@ def build_spec(cfg, years, table_path, rows):
             "notes": cfg.get("notes", ""),
             "generated_by": f"{SCRIPT.name} from {cfg['_config_name']}",
         },
+        # no "years" list: lulc_index.py --overwrite hides files listed that way (it patches
+        # Path.exists); it discovers the files by pattern and is called with --year instead
         "source": {"dir": str(rel(cfg, src["dir"])), "pattern": src["pattern"],
-                   "years": years, "nodata": int(src.get("nodata", 0)),
+                   "nodata": int(src.get("nodata", 0)),
                    "crs": src.get("crs", "EPSG:4326")},
         "output": {"dir": str(rel(cfg, out["dir"])), "naming": out["naming"],
                    "dtype": out.get("dtype", "uint8"),
@@ -125,7 +127,7 @@ def expected_outputs(spec, year):
 
 def run_script(python, script, spec_path, extra, dry):
     cmd = [python, str(script), "-s", str(spec_path), *extra]
-    print("$ " + " ".join(cmd), flush=True)
+    print("$ " + " ".join(cmd[1:]), flush=True)
     if not dry:
         subprocess.run(cmd, check=True)
 
@@ -172,7 +174,7 @@ def main():
     run_path = out_dir / f"{cfg['spec_id']}.run.json"
     last_run = json.loads(run_path.read_text()) if run_path.exists() else {}
     spec_core = {k: v for k, v in spec.items() if k not in ("source", "meta")}
-    spec_core["source"] = {k: v for k, v in spec["source"].items() if k != "years"}
+    spec_core["source"] = dict(spec["source"])
     spec_core["meta"] = {k: v for k, v in spec["meta"].items() if k != "generated_by"}
     fp = hashlib.sha256(json.dumps(spec_core, sort_keys=True).encode()).hexdigest()
     script_sha = sha256(script)
@@ -180,14 +182,14 @@ def main():
     old = last_run.get("years", {})
     stale = [y for y in years if args.force or old.get(str(y)) != record[str(y)]]
 
-    # --overwrite only for years that have outputs to replace: lulc_index.py implements it by
-    # making Path.exists() always False, which also hides the source files of a "years" spec
-    replace = [y for y in stale if any(p.exists() for p in expected_outputs(spec, y))]
-    for y in replace:
-        print(f"{y}: source, spec or script changed (or not recorded), recomputing")
-        run_script(python, script, spec_path, ["--year", str(y), "--overwrite"], args.dry_run)
-    if len(replace) < len(years):
-        run_script(python, script, spec_path, [], args.dry_run)  # adds missing, skips existing
+    # one call per year: stale years with outputs are overwritten, missing outputs added
+    for y in years:
+        have = [p.exists() for p in expected_outputs(spec, y)]
+        if y in stale and any(have):
+            print(f"{y}: source, spec or script changed (or not recorded), recomputing", flush=True)
+            run_script(python, script, spec_path, ["--year", str(y), "--overwrite"], args.dry_run)
+        elif not all(have):
+            run_script(python, script, spec_path, ["--year", str(y)], args.dry_run)
     if args.dry_run:
         print(f"dry run: spec written to {spec_path}")
         return

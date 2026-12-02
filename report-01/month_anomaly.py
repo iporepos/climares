@@ -72,14 +72,16 @@ def find_one(folder, pattern):
 def resolve_patterns(root, period, files):
     """
     Value, normal and anomaly files from explicit patterns (relative to root, with
-    {period}; normal optional), for products outside the NASA folder layout.
+    {period} and/or {year}; normal optional), for products outside the NASA folder
+    layout. A NetCDF file holding several time steps (e.g. one year of months) is read
+    at the period's time step.
     """
     root = Path(root)
 
     def one(key):
         if not files.get(key):
             return None
-        pat = root / files[key].format(period=period)
+        pat = root / files[key].format(period=period, year=period[:4])
         return find_one(pat.parent, pat.name)
 
     when = period
@@ -194,10 +196,20 @@ def main():
     crs, _, extent, _ = ctx
     view = cfg.get("view", {})
     grid = (view.get("aggregate", 1), view.get("max_cells", 4_000_000))
-    data = {"value": read_source({"path": str(path_v)}, crs, extent, *grid),
-            "anomaly": read_source({"path": str(path_a)}, crs, extent, *grid)}
+    def source_cfg(path, role):
+        """Raster reference; NetCDF: the period's time step and the configured variable."""
+        ref = {"path": str(path)}
+        if Path(path).suffix == ".nc":
+            ref["time"] = f"{period}-01" if "-" in period else f"{period}-01-01"
+            var = prod.get("variables", {}).get(role)
+            if var:
+                ref["variable"] = var
+        return ref
+
+    data = {"value": read_source(source_cfg(path_v, "value"), crs, extent, *grid),
+            "anomaly": read_source(source_cfg(path_a, "anomaly"), crs, extent, *grid)}
     if three:
-        data["normal"] = read_source({"path": str(path_n)}, crs, extent, *grid)
+        data["normal"] = read_source(source_cfg(path_n, "normal"), crs, extent, *grid)
 
     # value and normal share one colour scale (unless set in the config)
     vstyle = dict(cfg.get("month_style", {}))
