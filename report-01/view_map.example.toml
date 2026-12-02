@@ -76,6 +76,18 @@ veil_color = "white"
 
 # ---------------------------------------------------------------------
 [style]
+# Class maps (pixel values = class codes, e.g. MapBiomas LULC): set kind = "categorical"
+# and a class table instead of cmap; cells take their class colour, a legend of the classes
+# present goes below the map (no colour bar, no region mean), and [view] aggregate = k
+# reads the mode of k x k cells (fast on files with overviews).
+#   kind = "categorical"
+#   classes = { table = "path/to/classes.csv", code = "code", color = "color",
+#               label = { en = "label", pt = "label_pt" }, exclude = [] }
+#     table: CSV ('#' lines skipped), relative to this config; label: one column, or one
+#     per language; exclude: codes left undrawn
+#   legend_ncol = 3       legend columns (default: as many as fit)
+#   legend_min_ncol = 2   automatic columns: long labels wrap to reach at least this many
+# The legend title is [colorbar] title.
 # Colour map: "qml" (the QGIS style next to the raster, same name .qml),
 # a house scale: "anomaly" (blue = positive, red = negative; use for all
 # anomalies), "diverging_up_adverse" (high = red), "diverging_down_adverse"

@@ -1,0 +1,101 @@
+# =====================================================================
+# zenodo_package.py — configuration template (one config per deposit)
+# Copy to <deposit>.local.toml and edit:
+#   python zenodo_package.py --config <deposit>.local.toml [--force]
+# Relative paths are relative to this file.
+# =====================================================================
+
+[deposit]
+# Deposit name (also the warehouse product folder and the zip prefix)
+id = "PLATA-LULC-MB-INDEX"
+# Version shown in the description (v{method}.{major}.{minor})
+version = "1.0.0"
+# Output sub-folder for this version (mirrors the warehouse VERSION folder)
+version_dir = "V100"
+# Zip names: {deposit}, {folder} (e.g. NAT_01K), {start}, {end} (first and last year of the
+# zip), {year} (layout "years": the zip's year), e.g. "{deposit}_{year}.zip"
+zip_name = "{deposit}_{folder}_{start}-{end}.zip"
+
+[source]
+# Folder layout:
+#   "index"  one sub-folder per index and resolution (<IDX>_<RES>, from `spec`): one zip
+#            per folder, all years in it
+#   "years"  a flat folder of yearly files (<...>_<YYYY>.<ext>): one zip per year, every
+#            zip extracting into `zip_folder` (large yearly maps); needs `zip_folder`, and
+#            in [description] `naming` and `year_contents`; `spec` optional
+layout = "index"
+# zip_folder = "PLATA_LULC-MB_V100"
+# Warehouse ASSETS folder of the dataset (read only). One sub-folder per index and
+# resolution (<IDX>_<RES>, e.g. NAT_01K), as listed by the spec.
+assets = "/path/to/warehouse/ZENODO/PLATA-LULC-MB-INDEX/V100/T1/ASSETS"
+# Processing spec (JSON, in `assets`): indices, classes, resolutions, encoding.
+# Published with absolute paths replaced by "/path/to/<name>".
+spec = "PLATA_LULC-MB-INDEX.spec.json"
+# Files of each folder that go into its zip (others, e.g. manifest.csv, *.aux.xml, are left out)
+include = ["*.tif", "*.qml"]
+# JSON files inside zips: absolute local paths replaced by "/path/to/<name>"
+sanitize_json = true
+
+[classes]
+# Class table (CSV, '#' comment lines skipped): one row per class code, index membership columns
+table = "../plata-lulc/mapbiomas_classes.csv"
+# Published copy: file name and columns (in order)
+name = "PLATA_LULC-MB-INDEX_classes.csv"
+columns = ["code", "color", "label", "label_pt", "sources", "NAT", "AGR", "FOR", "SIL", "URB"]
+# Column with the label used in the description
+label = "label"
+
+# Files copied as is into upload/ and listed in the description (e.g. a preview figure
+# made by report-01/compare_maps.py; build it first). One [[extras]] per file:
+#   file  path of the file;  name  name in the deposit (default: the file's);  text  its description
+[[extras]]
+file = "../report-01/outputs/compare_maps/PLATA-LULC-MB-INDEX_preview_NAT_1985-2020_PLATA_clean.jpg"
+name = "PLATA-LULC-MB-INDEX_preview.jpg"
+text = "preview: natural cover (NAT) in 1985 and 2020"
+
+[output]
+# Root of the packages: writes <dir>/<deposit.id>/<deposit.version_dir>/
+dir = "/path/to/outputs/zenodo"
+# Deflate level of the zips (1-9), or 0 = stored (no compression; for zstd GeoTIFFs, which
+# deflate cannot shrink). GeoTIFFs are already compressed: higher levels gain little.
+compress_level = 6
+
+# ---- Description (Zenodo HTML). Prose is HTML; paragraphs are separated by blank lines.
+# Facts (years, grid, extent, packages, class lists) are filled in from the files.
+# Any "TODO" left in the result is reported when the script ends.
+[description]
+template = "index_description.template.html"
+# Used in sentences: "... indices for {region}: ..."
+region = "the La Plata River basin"
+# Opening paragraph(s)
+summary = """
+One-paragraph summary of the dataset.
+"""
+# What the area is and how it was delimited
+area = """
+Area definition. TODO: polygon source.
+"""
+# Where the 30 m class maps come from
+source = """
+Source class maps.
+"""
+# Optional caveats, shown at the end of Methods
+notes = ""
+# Software
+code = """
+Script, repository, commit, and the spec file in this record.
+"""
+# Layout "years" only: file naming line, and what each yearly zip holds
+# naming = "PLATA_LULC-MB_V100_{year}.tif (map), .qml (QGIS style), .meta.json (metadata)"
+# year_contents = "the map (GeoTIFF), its QGIS style (.qml) and its metadata (.meta.json)"
+# Descriptions of the side files in upload/ (spec_text: layout "index" only)
+spec_text = "processing spec (JSON): classes of each index, grid and encoding"
+classes_text = "class table (CSV): MapBiomas code, colour, labels (en, pt), source products and index membership (1 = in the index)"
+# Newest first
+versions = [
+    { version = "1.0.0", text = "First release." },
+]
+# References (HTML paragraphs)
+sources = [
+    "Reference of the source maps.",
+]

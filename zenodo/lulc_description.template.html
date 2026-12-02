@@ -1,0 +1,38 @@
+<!-- Zenodo description template for yearly LULC class maps (layout "years"), rendered by
+     zenodo_package.py. {{key}} = value from the files or the config's [description]. -->
+<p>This dataset holds {{n_years}} yearly land use and land cover (LULC) maps ({{start}} to {{end}}) of {{region}} at ~{{res_m}} m resolution. Each pixel holds the class code of the MapBiomas legend ({{n_classes}} classes occur in the maps).</p>
+{{summary}}
+<h3><strong>Area</strong></h3>
+{{area_text}}
+<h3><strong>Methods</strong></h3>
+{{source_text}}
+{{notes_text}}
+<p>Source code:</p>
+{{code_text}}
+<h3><strong>Classes</strong></h3>
+<p>Pixel values are MapBiomas class codes. The classes found in the maps are listed below; the class table (CSV, included) gives their labels in English and Portuguese, colours and source products, and the QGIS style file of each year draws them in the MapBiomas colours.</p>
+{{class_list}}
+<h3><strong>Specifications</strong></h3>
+<ul>
+<li>Temporal range: {{start}} to {{end}} (yearly)</li>
+<li>Coordinate Reference System: {{crs}}</li>
+<li>Raster format: GeoTIFF ({{compress}} compression, internal overviews), one band</li>
+<li>Spatial resolution: {{res_deg}}&deg; (~{{res_m}} m at the equator)</li>
+<li>Grid: {{width}} &times; {{height}} pixels</li>
+<li>Extent: {{extent}}</li>
+<li>Data type: {{dtype}}</li>
+<li>Pixel value = MapBiomas class code</li>
+<li>No data value: {{nodata}} (outside the area, or not mapped by any source product)</li>
+</ul>
+<p><strong>File name convention</strong></p>
+<p>{{naming}}</p>
+<h3><strong>Packages</strong></h3>
+{{packages}}
+<p>Every archive extracts into the same folder ({{zip_folder}}), so the years can be downloaded and unpacked one by one. The archives are not compressed: the GeoTIFFs already are.</p>
+<h3><strong>Versions</strong></h3>
+{{versions}}
+<p><strong>Version naming convention</strong></p>
+<p>v{Method Change}.{Major Change}.{Minor Change}</p>
+<p>Example: v1.2.4</p>
+<h3><strong>Sources</strong></h3>
+{{sources}}

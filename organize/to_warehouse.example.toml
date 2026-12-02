@@ -85,21 +85,21 @@ id = "plata-lulc"
 group = "plata"
 src = "/path/to/outputs/climares/plata_lulc"
 match = "PLATA_LULC_MAPBIOMAS_{year}.{ext}"
-dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/PLATA_LULC-MB_V001_{year}.{ext}"
+dest = "ZENODO/PLATA-LULC-MB/V100/T1/ASSETS/PLATA_LULC-MB_V100_{year}.{ext}"
 
 [[transfers]]
 id = "plata-lulc-areas"
 group = "plata"
 src = "/path/to/outputs/climares/plata_lulc"
 match = "plata_lulc_areas.csv"
-dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/plata_lulc_areas.csv"
+dest = "ZENODO/PLATA-LULC-MB/V100/T1/ASSETS/plata_lulc_areas.csv"
 
 [[transfers]]
 id = "plata-lulc-classes"
 group = "plata"
 src = "../plata-lulc"
 match = "mapbiomas_classes.csv"
-dest = "ZENODO/PLATA-LULC-MB/V001/T1/ASSETS/mapbiomas_classes.csv"
+dest = "ZENODO/PLATA-LULC-MB/V100/T1/ASSETS/mapbiomas_classes.csv"
 
 # ---- Plata LULC indices (lulc-index), one folder per index and resolution
 [[transfers]]

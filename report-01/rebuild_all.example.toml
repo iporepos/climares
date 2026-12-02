@@ -131,3 +131,32 @@ langs = ["pt"]
 set = ["story.short=true", 'story.start=""', 'story.end=""', "story.short_tick_months=24",
        "style.vmin=0.0", "style.vmax=0.6", 'story.dates=["2016-05", "2020-05", "2024-05"]',
        'rows=[{kind="value"}, {kind="anomaly"}]']
+
+# Zenodo previews of the LULC index deposits: natural cover (NAT) 1985 vs 2020, English only
+# (copied into the deposits by zenodo/zenodo_package.py, [[extras]])
+[[runs]]
+script = "compare_maps.py"
+config = "compare_nat_plata.local.toml"
+langs = ["en"]
+
+[[runs]]
+script = "compare_maps.py"
+config = "compare_nat_amazonia.local.toml"
+langs = ["en"]
+
+[[runs]]
+script = "compare_maps.py"
+config = "compare_nat_brazil.local.toml"
+langs = ["en"]
+
+# Class maps (categorical style): Plata LULC 2020 (single map) and the Zenodo preview of the
+# PLATA-LULC-MB deposit (1985 vs 2020, copied by zenodo/zenodo_package.py), English only
+[[runs]]
+script = "view_map.py"
+config = "view_lulc_plata.local.toml"
+langs = ["en"]
+
+[[runs]]
+script = "compare_maps.py"
+config = "compare_lulc_plata.local.toml"
+langs = ["en"]

@@ -1,0 +1,68 @@
+<!-- Zenodo description template for the LULC index deposits (rendered by zenodo_package.py).
+     {{key}} = value from the files or the config's [description]. Paste the rendered
+     description.html (without this comment) into Zenodo's description editor. -->
+<p>This dataset holds {{n_years}} years ({{start}} to {{end}}) of raster maps of {{n_indices}} land use and land cover (LULC) indices for {{region}}: {{index_list}}. Each pixel of a ~{{res_km}} km grid gives the percentage of its area covered by a group of LULC classes of the 30 m MapBiomas maps. The indices turn categorical maps into continuous cover fractions, which can be averaged over any polygon (e.g. river basins) or compared across years.</p>
+{{summary}}
+<h3><strong>Area</strong></h3>
+{{area_text}}
+<h3><strong>Methods</strong></h3>
+{{source_text}}
+<p>For each year and each index, the 30 m class map is processed in three steps:</p>
+<ul>
+<li><strong>Binary reclassification:</strong> pixels whose class belongs to the index are set to 1, all other mapped pixels to 0; unmapped pixels (nodata) are left out.</li>
+<li><strong>Spatial aggregation:</strong> the binary map is resampled to the {{res_deg}}&deg; grid by averaging, which gives the fraction (0 to 1) of the mapped 30 m pixels of each cell that belong to the index. Unmapped pixels do not enter the average; cells with no mapped pixel are nodata.</li>
+<li><strong>Encoding:</strong> the fraction is multiplied by {{scale}}, rounded and stored as an 8-bit integer (0 to 100 = percent cover).</li>
+</ul>
+<p>Definitions:</p>
+<ul>
+<li>An <strong>index</strong> is a group of LULC classes (listed below), such as all natural formations or all farming classes. Classes may belong to more than one index (e.g. forest formation counts toward both natural cover and forest cover), so the indices of a pixel do not add up to 100.</li>
+<li>The <strong>index value</strong> of a cell is the percentage of its mapped area covered by the classes of the index.</li>
+<li>All calculations are performed via <strong>map algebra</strong>, ie, pixel-wise operations on the class maps of each year, independently.</li>
+</ul>
+{{notes_text}}
+<p>Source code:</p>
+{{code_text}}
+<h3><strong>Indices and classes</strong></h3>
+<p>Classes are given by their MapBiomas code and label. The full class table (labels in English and Portuguese, colours, index membership) is included as a CSV file.</p>
+{{index_blocks}}
+<p><strong>Classes in no index</strong> (they count as mapped area, i.e. they lower every index): {{no_index_classes}}.</p>
+<h3><strong>Specifications</strong></h3>
+<ul>
+<li>Temporal range: {{start}} to {{end}} (yearly)</li>
+<li>Coordinate Reference System: {{crs}}</li>
+<li>Raster format: GeoTIFF ({{compress}} compression), one band; a QGIS style file (.qml) comes with each map</li>
+<li>Spatial resolution: {{res_deg}}&deg; (~{{res_km}} km at the equator)</li>
+<li>Grid: {{width}} &times; {{height}} pixels</li>
+<li>Extent: {{extent}}</li>
+<li>Data type: {{dtype}}</li>
+<li>Pixel value = percent of the cell's mapped area covered by the index (0 to 100)</li>
+<li>No data value: {{nodata}} (outside the area, or no mapped 30 m pixel in the cell)</li>
+</ul>
+<p><strong>Warning:</strong> pixel values are scaled by a scaling factor.</p>
+<p>Actual value (fraction, 0 to 1) = Pixel value / Scale factor ({{scale}})</p>
+<p>The scale factor is encoded in the file name, as shown below.</p>
+<p><strong>File name convention</strong></p>
+<p>{{naming}}</p>
+<ul>
+<li>spec_id = {{spec_id}}</li>
+<li>alias = index code (e.g. NAT)</li>
+<li>resolution = nominal grid size (01K = {{res_deg}}&deg;, ~1 km)</li>
+<li>X1C = scale factor of the pixel values (&times;100)</li>
+<li>year = year of the source LULC map</li>
+</ul>
+<p><strong>Number convention</strong></p>
+<ul>
+<li>01K = 1000</li>
+<li>01C = 100</li>
+<li>010 = 10</li>
+</ul>
+<h3><strong>Packages</strong></h3>
+{{packages}}
+<p>Each archive holds one folder ({index}_{resolution}) with a GeoTIFF and a QGIS style file per year.</p>
+<h3><strong>Versions</strong></h3>
+{{versions}}
+<p><strong>Version naming convention</strong></p>
+<p>v{Method Change}.{Major Change}.{Minor Change}</p>
+<p>Example: v1.2.4</p>
+<h3><strong>Sources</strong></h3>
+{{sources}}

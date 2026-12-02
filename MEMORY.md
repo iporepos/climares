@@ -688,3 +688,121 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
 - **Impact:** Both runs added to `rebuild_all` (local and template); full rebuild after the
   code change: 43 runs, 0 failed. The month_anomaly template documents `variables` and
   `{year}`.
+
+## 2026-12-02 — zenodo/: deposit packages for the Plata and Amazonia LULC indices
+- **Decision:** `zenodo/zenodo_package.py` packages one warehouse ASSETS folder per deposit
+  (one config each: `plata_index.local.toml`, `amazonia_index.local.toml`) into the global
+  outputs path, `zenodo/<DEPOSIT>/V100/`: `upload/` (one zip per index folder, as the
+  BRAZIL-LULC-MB-INDEX zips: an `<IDX>_01K/` folder with a tif + qml per year; the spec with
+  absolute paths replaced by `/path/to/<name>`; the class table, published columns only),
+  `zips_manifest.csv` (md5 + sha256), `description.html` and `package.json`. Zips are
+  deterministic (sorted entries, source mtimes, fixed attributes), re-read and checked
+  before being renamed, and rebuilt only when inputs change; a forced rebuild gave identical
+  md5s. `manifest.csv` and `*.aux.xml` stay out of the zips. The description comes from a
+  shared template (`index_description.template.html`) whose facts (years, grid, extent,
+  class lists, packages) are read from the files; deposit prose lives in the config; any
+  `TODO` left in the result is reported.
+- **Why:** User request to publish the two index datasets on Zenodo (Plata LULC maps next).
+  Zip names carry the full deposit id (`PLATA-LULC-MB-INDEX_NAT_01K_1985-2023.zip`), unlike
+  the Brazil zips (`BRAZIL-LULC-MB_…`), so they cannot be confused with the Plata LULC
+  maps' deposit (`PLATA-LULC-MB`). The run's `lulc_index.py` matches lulc-index commit
+  84b95e9 (same sha256), cited in the descriptions.
+- **Impact:** Plata 267 MB, Amazonia 305 MB (5 zips each, 1985–2023). Open TODOs: the source
+  of the Plata basin polygon, and DOIs of related deposits. The class table header names
+  newer legend collections (AR C3, PY C3, BO C4) than the map collections used (AR C2,
+  PY C2, BO C3); the descriptions cite the map collections.
+
+## 2026-12-02 — Zenodo descriptions: no related-datasets section
+- **Decision:** The description template has no "Related datasets" section and configs no
+  `related` key. Links to other deposits (source LULC maps, BRAZIL-LULC-MB-INDEX) go in
+  Zenodo's "Related works" metadata at upload. Supersedes that part of the 2026-12-02
+  zenodo/ entry; the remaining TODO is the Plata basin polygon source.
+- **Why:** User decision: Zenodo's related-works metadata is the proper, indexed place, and
+  it avoids editing deposits after their siblings get DOIs.
+- **Impact:** `index_description.template.html`, `zenodo_package.py`, the example and local configs.
+
+## 2026-12-02 — Zenodo previews of the LULC index deposits
+- **Decision:** Each index deposit gets a preview: natural cover (NAT) 1985 vs 2020, side by
+  side (compare_maps, month_anomaly's two-map layout), one shared 0–100 % scale
+  (`gist_earth_r`, cut at [0.1, 0.9]), maps on 2×2 means of the 0.01° cells (the grids
+  exceed max_cells). Plata: basin polygon as study region (veil on); Amazonia: no polygon,
+  bbox frame, area mean. English only. Configs `report-01/compare_nat_{plata,amazonia}.local.toml`,
+  both in `rebuild_all` (local and template). The clean JPG is copied into the deposit by
+  `zenodo_package.py` through a new `[[extras]]` option (file, name, text) as
+  `<DEPOSIT>_preview.jpg`, listed under Packages.
+- **Why:** User request; a preview shows on the Zenodo record page, as for the
+  BRAZIL-LULC-MB-INDEX product (T2 preview).
+- **Impact:** Index values are read with scale 1 (no scale token in the names), so maps are
+  in percent. Means: Plata 67.5 → 56.2 %, Amazonia 94.6 → 85.0 % (area-weighted, 2×2 cells).
+
+## 2026-12-02 — Plata polygon is an area of influence
+- **Decision:** The Plata polygon is an area of influence of the La Plata River basin (the basin
+  plus adjacent areas, e.g. Atlantic coastal basins), not the strict hydrological basin. The
+  Plata index description says so; the polygon-source TODO is closed.
+- **Why:** User confirmation; the preview showed coastal basins inside the outline.
+- **Impact:** `zenodo/plata_index.local.toml` texts; the same wording applies to the Plata
+  LULC maps' deposit.
+
+## 2026-12-02 — Zenodo previews in red–yellow–green
+- **Decision:** The NAT previews use `RdYlGn` (0 % red, 50 % yellow, 100 % green), full
+  ramp, instead of `gist_earth_r`. Supersedes the colour choice of the 2026-12-02 preview
+  entry; an exception to "gist_earth_r for all value maps" for these previews only.
+- **Why:** User request; red = loss of natural cover reads at once on a record page.
+- **Impact:** `report-01/compare_nat_{plata,amazonia}.local.toml`; rebuilt and copied into
+  both deposits' `upload/`.
+
+## 2026-12-02 — Plata preview without the polygon
+- **Decision:** The Plata NAT preview draws no study region: no outline, no veil, bbox frame
+  on the data extent ([-67.2, -38.2, -43.4, -14.0]); the mean is the area mean of the cells
+  with data (unchanged: 67.5 / 56.2 %). Both previews now look alike (the Amazonia one never
+  had a polygon). Supersedes the Plata framing of the 2026-12-02 preview entry.
+- **Why:** User request; the data edge already shows the area.
+- **Impact:** `report-01/compare_nat_plata.local.toml`; rebuilt and copied into the deposit.
+
+## 2026-12-02 — Brazil NAT preview
+- **Decision:** Same NAT 1985 vs 2020 preview for BRAZIL-LULC-MB-INDEX (01K): RdYlGn, 0–100 %,
+  2×2 means, bbox frame on the grid extent (includes the Atlantic islands), no polygon;
+  `max_cells` raised to 5 M so it keeps the 2×2 means of the other previews. Config
+  `report-01/compare_nat_brazil.local.toml`, in `rebuild_all` (local and template), English only.
+- **Why:** User request, to match the Plata and Amazonia previews.
+- **Impact:** Means 80.4 → 68.8 % (area-weighted, 2×2 cells). Brazil is not packaged by
+  zenodo_package.py; the preview stays in `report-01/outputs/compare_maps/`.
+
+## 2026-12-02 — Zenodo package of the Plata LULC maps (layout "years")
+- **Decision:** `zenodo_package.py` gains `[source] layout`: "index" (as before) or
+  "years" (flat folder, one zip per year, every zip extracting into one shared folder,
+  `zip_folder`). Zips can be stored uncompressed (`compress_level = 0`; ZIP64 for large
+  files); JSON files inside zips are cleaned of local paths (`sanitize_json`). Plata LULC
+  (`zenodo/plata_lulc.local.toml`): 39 zips `PLATA-LULC-MB_<year>.zip` (map + qml +
+  meta.json, ~415–460 MB each, 16.9 GB), the class table (code, colour, labels, sources)
+  and the class areas table as side files; template `lulc_description.template.html`
+  (classes listed are those of the yearly meta.json files: 44).
+- **Why:** 117 loose files exceed Zenodo's 100 files per record; yearly zips let users
+  fetch single years; the zstd GeoTIFFs do not shrink under deflate. The maps were built
+  with plata_lulc.py as in climares commit 50cff51 (it differs from the run's code only in a
+  rebuild-fingerprint rule), cited in the description.
+- **Impact:** Index deposits rebuilt after the refactor: identical md5s. Version shown as
+  0.0.1 (warehouse V001, same mapping as V100 → 1.0.0); open question for the user.
+
+## 2026-12-02 — Categorical (class) maps in view_map and compare_maps
+- **Decision:** A style with `kind = "categorical"` and a class table (`classes = { table,
+  code, color, label }`, label per language, optional `exclude`) draws class maps: each cell
+  in its class colour, no colour bar, no region mean; one legend of the classes present,
+  below the map (view_map) or below the row of maps (compare_maps, shared, side by side
+  only), centred, no frame, 6.5 pt, title above, filled down columns in table order;
+  near-white swatches get a hairline edge. Columns fit the width; with automatic columns,
+  long labels wrap to reach `legend_min_ncol` (default 2). Details text moves below the
+  legend. `[view] aggregate = k` on a class map reads the mode of k×k cells (GDAL mode
+  resampling of a decimated read, which uses the file's overviews), never a mean.
+- **Why:** User request: class map previews (Plata LULC), legend below the maps, for both
+  the single map and the comparison.
+- **Impact:** `view_map.py` (draw_map_panel split into colour bar / finish helpers),
+  `compare_maps.py`, both templates. New runs: `view_lulc_plata.local.toml` (2020) and
+  `compare_lulc_plata.local.toml` (1985 vs 2020, 64×64 mode ≈ 1.9 km, the deposit preview,
+  copied by zenodo_package as `PLATA-LULC-MB_preview.jpg`). Full rebuild: 48 runs, 0 failed;
+  continuous maps unchanged.
+
+## 2026-12-02 — Plata LULC maps: version V100, not published yet
+- **Decision:** the Plata LULC maps become version V100 (v1.0.0), like the index deposits; supersedes the 0.0.1 / V001 naming of the same day. The warehouse folder and file names are renamed in place with `organize/rename_version.py` (run by the user). The deposit is held back for now (too large, ~17 GB); the method stays in `plata-lulc/` and the packaging config in `zenodo/`.
+- **Why:** one version scheme across the three datasets; renaming avoids a 17 GB re-copy.
+- **Impact:** `organize/rename_version.py` (+ template), to_warehouse configs, `zenodo/plata_lulc` config and the two report-01 LULC configs now point at V100; the V001 Zenodo package in the global outputs is stale.

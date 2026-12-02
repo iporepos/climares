@@ -17,6 +17,7 @@ copy of the config, so every figure can be reproduced.
 """
 
 import argparse
+import csv
 import datetime as dt
 import re
 import shutil
@@ -253,7 +254,7 @@ def netcdf_band_for_time(src, when):
     return i + 1, times[i]
 
 
-def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
+def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000, categorical=False):
     """
     Source cells under the frame, unchanged: no resampling. Returns the masked value
     array (rows x cols, physical units), the corner coordinates of every cell in the
@@ -262,6 +263,10 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
     aggregate: k > 1 takes the mean of k x k source cells (cells with no valid value
     ignored), an explicit, reported choice. Without it, a window over max_cells stops
     with the factor that would fit.
+
+    categorical: class codes, never averaged. aggregate = k reads the mode of k x k cells
+    (GDAL mode resampling of a decimated read, which uses the file's overviews when it
+    has them: fast on large class maps); values keep their codes (scale 1).
     """
     from pyproj import Transformer
 
@@ -291,21 +296,28 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
             raise ValueError(f"{cells:,} source cells under the frame (limit {max_cells:,}). "
                              f"Set [view] aggregate = {need} (or more) to draw {need}x{need} "
                              f"block means, or raise max_cells.")
-        arr = src.read(band, window=win, masked=True).astype("float64")
+        if categorical and k > 1:  # mode of k x k cells, through the overviews
+            out_h, out_w = max(1, int(win.height) // k), max(1, int(win.width) // k)
+            arr = src.read(band, window=win, out_shape=(out_h, out_w), masked=True,
+                           resampling=rasterio.enums.Resampling.mode).astype("float64")
+            transform = src.window_transform(win) * rasterio.Affine.scale(win.width / out_w, win.height / out_h)
+        else:
+            arr = src.read(band, window=win, masked=True).astype("float64")
+            transform = src.window_transform(win)
         arr = np.ma.masked_invalid(arr).filled(np.nan)
-        arr = arr * src.scales[band - 1] + src.offsets[band - 1]
-        transform = src.window_transform(win)
+        if not categorical:
+            arr = arr * src.scales[band - 1] + src.offsets[band - 1]
         res = src.res
         band_tags = src.tags(band)
 
-    if k > 1:  # block mean on the source grid; trailing partial blocks dropped
+    if k > 1 and not categorical:  # block mean on the source grid; trailing partial blocks dropped
         h, w = (arr.shape[0] // k) * k, (arr.shape[1] // k) * k
         blocks = arr[:h, :w].reshape(h // k, k, w // k, k)
         with np.errstate(invalid="ignore"):
             arr = np.nanmean(blocks, axis=(1, 3))
         transform = transform * rasterio.Affine.scale(k, k)
 
-    scale = resolve_scale(raster_cfg, path, band_tags)
+    scale = 1.0 if categorical else resolve_scale(raster_cfg, path, band_tags)
     data = np.ma.masked_invalid(arr * scale)
 
     # cell corners: source coordinates -> map CRS
@@ -320,6 +332,7 @@ def read_source(raster_cfg, crs, extent, aggregate=1, max_cells=4_000_000):
     X, Y = Transformer.from_crs(src_crs, crs, always_xy=True).transform(xs, ys)
 
     info = {"band": band, "time": when, "scale": scale, "src_res": res, "aggregate": k,
+            "agg_method": "mode" if categorical else "mean",
             "n_source": int(data.count()), "X": X, "Y": Y}
     return data, info
 
@@ -405,6 +418,143 @@ def build_color(style, data, raster_path, scale):
         else:
             norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
     return cmap, norm, symmetric
+
+
+# CATEGORICAL (class maps)
+# =======================================================================
+
+LEGEND_GAP_IN = 0.08  # map bottom (or graticule labels) to the legend's top
+LEGEND_KW = dict(frameon=False, labelcolor=fs.INK, fontsize=fs.FONT_PT, title_fontsize=fs.FONT_PT,
+                 handlelength=1.0, handleheight=0.9, handletextpad=0.4, columnspacing=1.0,
+                 labelspacing=0.35, borderaxespad=0, borderpad=0)
+
+
+def is_categorical(style):
+    return (style or {}).get("kind", "continuous") == "categorical"
+
+
+def load_classes(style, base_dir):
+    """
+    Classes of a categorical style, in table order: {code: (colour, label)}.
+    style["classes"]: table (CSV, '#' lines skipped; relative to the config), code,
+    color and label columns (label may be { en = "label", pt = "label_pt" }), and
+    `exclude` (codes left undrawn, e.g. [27]).
+    """
+    spec = style["classes"]
+    path = Path(spec["table"])
+    path = path if path.is_absolute() else base_dir / path
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(line for line in f if not line.lstrip().startswith("#")))
+    code_col, color_col = spec.get("code", "code"), spec.get("color", "color")
+    label_col = tr(spec.get("label", "label"))
+    exclude = {int(c) for c in spec.get("exclude", [])}
+    return {int(r[code_col]): (r[color_col], r[label_col]) for r in rows if int(r[code_col]) not in exclude}
+
+
+def class_index(data, classes):
+    """
+    Codes -> 0..n-1 positions in `classes` (masked elsewhere), the matching colour map
+    and norm, and the codes present. Codes missing from the table are masked and reported.
+    """
+    codes = list(classes)
+    values = np.ma.filled(data, -1).astype(np.int64)
+    top = int(max(values.max(initial=0), max(codes))) + 1
+    lut = np.full(top + 1, -1, dtype=np.int64)
+    lut[codes] = np.arange(len(codes))
+    idx = lut[np.clip(values, -1, top)]
+    valid = ~np.ma.getmaskarray(data)
+    unknown = sorted(set(np.unique(values[valid & (idx < 0)]).tolist()))
+    if unknown:
+        print(f"warning: codes {unknown} are not in the class table (or excluded): not drawn")
+    present = [codes[i] for i in np.unique(idx[valid & (idx >= 0)])]
+    cmap = mcolors.ListedColormap([classes[c][0] for c in codes]).with_extremes(bad=(0, 0, 0, 0))
+    norm = mcolors.BoundaryNorm(np.arange(len(codes) + 1) - 0.5, len(codes))
+    return np.ma.masked_less(idx, 0), cmap, norm, present
+
+
+def class_handles(classes, present):
+    """Legend swatches (filled squares; a hairline edge only for near-white classes)."""
+    handles, labels = [], []
+    for code in classes:
+        if code not in present:
+            continue
+        color, label = classes[code]
+        light = np.mean(mcolors.to_rgb(color)) > 0.92
+        handles.append(plt.Rectangle((0, 0), 1, 1, facecolor=color, linewidth=0.25 if light else 0,
+                                     edgecolor=fs.INK_MUTED if light else "none"))
+        labels.append(label)
+    return handles, labels
+
+
+def legend_ncol(labels, width_in):
+    """Columns that fit `width_in`: widest label + swatch + gaps per column."""
+    em = fs.FONT_PT
+    col_pt = (max(text_width_pt(lab, em) for lab in labels)
+              + (LEGEND_KW["handlelength"] + LEGEND_KW["handletextpad"] + LEGEND_KW["columnspacing"]) * em)
+    return max(1, min(len(labels), int((width_in * 72 + LEGEND_KW["columnspacing"] * em) // col_pt)))
+
+
+def legend_height_in(handles, labels, title, width_in, ncol):
+    """Height of the class legend as drawn (measured on a scratch figure)."""
+    fig = plt.figure(figsize=(width_in, 8))
+    lg = fig.legend(handles, labels, title=title, ncol=ncol, loc="upper center", **LEGEND_KW)
+    fig.canvas.draw()
+    h = lg.get_window_extent().height / fig.dpi
+    plt.close(fig)
+    return h
+
+
+def wrap_label(label, max_pt):
+    """Break a label between words so no line is wider than max_pt."""
+    lines, line = [], ""
+    for word in label.split():
+        trial = f"{line} {word}".strip()
+        if line and text_width_pt(trial, fs.FONT_PT) > max_pt:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    return "\n".join(lines + [line])
+
+
+def class_legend_plan(classes, present, title, width_in, ncol=None, min_ncol=2):
+    """
+    Handles, labels, columns and height (in) of a class legend `width_in` wide. With
+    automatic columns, long labels are wrapped onto two lines when that is what it takes
+    to get `min_ncol` columns (e.g. a long class list under a single-column map).
+    """
+    handles, labels = class_handles(classes, present)
+    if not ncol:
+        ncol = legend_ncol(labels, width_in)
+        want = min(int(min_ncol), len(labels))
+        if ncol < want:
+            em = fs.FONT_PT
+            extra = (LEGEND_KW["handlelength"] + LEGEND_KW["handletextpad"] + LEGEND_KW["columnspacing"]) * em
+            max_pt = (width_in * 72 + LEGEND_KW["columnspacing"] * em) / want - extra
+            labels = [wrap_label(lab, max_pt) for lab in labels]
+            ncol = want
+    ncol = int(ncol)
+    return {"handles": handles, "labels": labels, "title": title, "ncol": ncol,
+            "height_in": legend_height_in(handles, labels, title, width_in, ncol)}
+
+
+def draw_class_legend(fig, plan, axes, extra_in=0.0):
+    """The class legend under the maps (one or several in a row): centred, no frame."""
+    fh = fig.get_figheight()
+    left = min(a.get_position().x0 for a in axes)
+    right = max(a.get_position().x1 for a in axes)
+    bottom = min(a.get_position().y0 for a in axes)
+    lg = fig.legend(plan["handles"], plan["labels"], title=plan["title"], ncol=plan["ncol"],
+                    loc="upper center", bbox_to_anchor=((left + right) / 2, bottom - (LEGEND_GAP_IN + extra_in) / fh),
+                    **LEGEND_KW)
+    lg.get_title().set_color(fs.INK)
+    return lg
+
+
+def legend_band_in(plan, details, room_bottom=0.0):
+    """Below-map band for a class legend: gap + legend, then the details (details version)."""
+    band = LEGEND_GAP_IN + room_bottom + plan["height_in"] + 0.08
+    return band + (0.62 if details else 0.0)
 
 
 # VECTORS
@@ -750,7 +900,11 @@ def details_text(d, info, path):
              f"Statistic: {d['statistic']}" if d.get("statistic") else None,
              f"Period: {d['period']}" if d.get("period") else None]
     when = f", {info['time']:%Y-%m-%d}" if info["time"] else ""
-    agg = f", mean of {info['aggregate']}×{info['aggregate']} cells" if info["aggregate"] > 1 else ""
+    k = info["aggregate"]
+    agg = ""
+    if k > 1:
+        agg = (f", mode of {k}×{k} cells (overviews)" if info.get("agg_method") == "mode"
+               else f", mean of {k}×{k} cells")
     lines.append(f"Grid: source {abs(info['src_res'][0]):.4g}°{agg}{when}; "
                  f"n = {info['n_source']:,} cells in the frame")
     lines.append(f"File: {Path(path).name}")
@@ -767,10 +921,16 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     crs, region, extent, base = ctx
     view = cfg.get("view", {})
     fs.draw_base(ax, base)
-    cmap, norm, symmetric = build_color(panel.get("style", {}), data, panel["path"], info["scale"])
+    categorical = is_categorical(panel.get("style"))
+    if categorical:  # class codes -> class colours (legend drawn by the caller, below the maps)
+        shown, cmap, norm, panel["_present"] = class_index(data, panel["classes"])
+        symmetric = False
+    else:
+        shown = data
+        cmap, norm, symmetric = build_color(panel.get("style", {}), data, panel["path"], info["scale"])
     x0, x1, y0, y1 = extent
     # each source cell drawn as its own projected quadrilateral: no resampling
-    ax.pcolormesh(info["X"], info["Y"], data, cmap=cmap, norm=norm, shading="flat",
+    ax.pcolormesh(info["X"], info["Y"], shown, cmap=cmap, norm=norm, shading="flat",
                   edgecolors="none", antialiased=False, rasterized=True, zorder=2)
 
     base["extent"] = extent  # draw_top sets the frame to base["extent"]
@@ -811,6 +971,20 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
                     textcoords="offset points", fontsize=fs.INFO_PT, color=fs.INK,
                     ha=p.get("ha", "left"), va="bottom", path_effects=fs.halo(1.2), zorder=10)
 
+    stats, cb = None, None
+    aoi_en = tr_en(view.get("aoi_name", "")) or "frame"
+    mean_name = "Region mean" if region is not None else f"Area mean ({aoi_en})"
+    area_word = "the region" if region is not None else "the area"
+    if not categorical:
+        cb, stats = colorbar_and_mean(ax, view, panel, data, info, cmap, norm, symmetric, region,
+                                      region_color, crs, extent)
+    panel["_stats"] = stats
+    finish_panel(ax, crs, view, panel, data, info, region, region_color, details, stats, mean_name, area_word)
+    return cb
+
+
+def colorbar_and_mean(ax, view, panel, data, info, cmap, norm, symmetric, region, region_color, crs, extent):
+    """Colour bar under a continuous panel, with the area mean as its own tick."""
     # colour bar under the panel: every end is a sharp tip, except where the limit sits
     # at the variable's theoretical bound (lower_bound / upper_bound in the style)
     pstyle = panel.get("style", {})
@@ -834,9 +1008,6 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     if style.get("region_mean", True):
         # the study region; without one, the whole area shown (frame or globe outline)
         stats = area_mean(data, info["X"], info["Y"], region if region is not None else frame_geom(view, crs, extent))
-    aoi_en = tr_en(view.get("aoi_name", "")) or "frame"
-    mean_name = "Region mean" if region is not None else f"Area mean ({aoi_en})"
-    area_word = "the region" if region is not None else "the area"
     if stats and np.isfinite(stats["mean"]):
         m = float(np.clip(stats["mean"], norm.vmin, norm.vmax))  # marker stays on the bar
         inner_marker(cb, m, region_color)
@@ -860,8 +1031,14 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
     else:
         cb.set_ticks(ticks)
         cb.ax.xaxis.set_major_formatter(fs.SIGNED if symmetric else fs.PLAIN)
-    panel["_stats"] = stats
+    return cb, stats
 
+
+def finish_panel(ax, crs, view, panel, data, info, region, region_color, details, stats, mean_name, area_word):
+    """
+    Graticule, boundary key, panel title and details text. The details start under the
+    colour bar, or under the class legend (panel["details_offset_pt"], set by the caller).
+    """
     ax.set_xlabel("")  # geopandas names the CRS axes; the graticule labels say it all
     ax.set_ylabel("")
     if view.get("outline") == "globe":  # world map bounded by the projection's outline
@@ -896,8 +1073,8 @@ def draw_map_panel(ax, cfg, ctx, data, info, panel, details):
             if stats:
                 text += (f"\n{mean_name} = {mean} (area-weighted, {stats['n']:,} cells, "
                          f"{100 * stats['coverage']:.0f}% of {area_word} with data)")
-        fs.info(ax, text, x=0.0, offset_pt=DETAILS_OFFSET_PT - outside_room(view)[1] * 72)
-    return cb
+        offset = panel.get("details_offset_pt", DETAILS_OFFSET_PT - outside_room(view)[1] * 72)
+        fs.info(ax, text, x=0.0, offset_pt=offset)
 
 
 def no_redraws(fig):
@@ -951,21 +1128,38 @@ def main():
     ctx = load_map_context(cfg)
     crs, _, extent, _ = ctx
     view = cfg.get("view", {})
+    style = cfg.get("style", {})
+    categorical = is_categorical(style)
     data, info = read_source(cfg["raster"], crs, extent, view.get("aggregate", 1),
-                             view.get("max_cells", 4_000_000))
+                             view.get("max_cells", 4_000_000), categorical=categorical)
 
-    panel = {"style": cfg.get("style", {}), "path": cfg["raster"]["path"],
+    panel = {"style": style, "path": cfg["raster"]["path"],
              "letter": cfg.get("figure", {}).get("letter", ""),
              "title": tr(cfg.get("figure", {}).get("title", "")),
              "colorbar_title": tr(cfg.get("colorbar", {}).get("title")),
              "details": cfg.get("details", {})}
+    room = outside_room(view)
+    plan = None
+    if categorical:  # class legend under the map, over the map's width
+        panel["classes"] = load_classes(style, cfg["_config_path"].parent)
+        _, _, _, present = class_index(data, panel["classes"])
+        probe, _ = fig_maps(1, False, frame_ratio(extent), 0.5, 0.5, kind="single", room=room)
+        map_w = probe.axes[0].get_position().width * probe.get_figwidth()
+        plt.close(probe)
+        plan = class_legend_plan(panel["classes"], present, panel["colorbar_title"], map_w, style.get("legend_ncol"),
+                                 style.get("legend_min_ncol", 2))
     out_dir = output_dir(cfg)
     name = (cfg.get("output", {}).get("name") or Path(cfg["raster"]["path"]).stem) + aoi_suffix(cfg) + lang_suffix()
     for details in (True, False):
-        fig, (ax,) = fig_maps(1, details, frame_ratio(ctx[2]), BELOW_DETAILS_IN, 0.55, kind="single",
-                              room=outside_room(cfg.get("view", {})))
+        below_d, below_c = BELOW_DETAILS_IN, 0.55
+        if plan:
+            below_d, below_c = legend_band_in(plan, True), legend_band_in(plan, False)
+            panel["details_offset_pt"] = -(LEGEND_GAP_IN + room[1] + plan["height_in"] + 0.08) * 72
+        fig, (ax,) = fig_maps(1, details, frame_ratio(extent), below_d, below_c, kind="single", room=room)
         no_redraws(fig)
         draw_map_panel(ax, cfg, ctx, data, info, panel, details)
+        if plan:
+            draw_class_legend(fig, plan, [ax], room[1])
         print(*fs.save(fig, fs.clean_name(out_dir / name, details), svg=args.svg), sep="\n")
         plt.close(fig)
     save_config_copy(cfg, out_dir / f"{name}.config.toml")

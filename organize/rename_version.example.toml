@@ -1,0 +1,22 @@
+# =====================================================================
+# rename_version.example.toml — template for rename_version.py
+# Copy to rename_version.local.toml (git-ignored) and edit the copy.
+#
+#   python rename_version.py --config rename_version.local.toml           # plan
+#   python rename_version.py --config rename_version.local.toml --apply   # rename
+# =====================================================================
+
+# Warehouse root (layout AGENCY/PRODUCT/VERSION/{SRC,T0,T1,T2}/ASSETS)
+warehouse_root = "/path/to/warehouse"
+
+# Product folder, relative to warehouse_root (holds the VERSION folders)
+product = "ZENODO/PLATA-LULC-MB"
+
+# Version folder to rename, and its new name. The same token is replaced in every file
+# name under the folder where it stands between separators (_ - .), e.g.
+# PLATA_LULC-MB_V001_2020.tif -> PLATA_LULC-MB_V100_2020.tif
+old = "V001"
+new = "V100"
+
+# Text files (by name, anywhere under the folder) whose listed file names are updated
+rewrite = ["manifest.csv"]

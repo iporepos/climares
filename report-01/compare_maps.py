@@ -32,7 +32,8 @@ import numpy as np
 import figstyle as fs
 from month_anomaly import (ANOMALY, BELOW_CLEAN_3_IN, BELOW_DETAILS_3_IN, EDGE_IN, GAP_IN, anomaly_style,
                            normal_token, resolve_files, resolve_patterns)
-from view_map import (BELOW_DETAILS_IN, add_common_args, aoi_suffix, draw_map_panel, fig_maps, fig_stacked,
+from view_map import (BELOW_DETAILS_IN, LEGEND_GAP_IN, add_common_args, class_index, class_legend_plan,
+                      draw_class_legend, is_categorical, legend_band_in, load_classes, aoi_suffix, draw_map_panel, fig_maps, fig_stacked,
                       frame_ratio, get_lang, lang_suffix, load_config, load_map_context, log_values,
                       no_redraws, output_dir, outside_room, read_source, save_config_copy, t, tr, use_style)
 
@@ -89,7 +90,8 @@ def main():
         if kind not in KINDS:
             raise ValueError(f"panel kind must be one of {KINDS}, got {kind!r}")
         path, when, span, normal_label, akind = panel_inputs(prod, str(p["period"]), kind, iso)
-        data.append(read_source({"path": str(path)}, crs, extent, *grid))
+        categorical = is_categorical(prod.get("style")) and kind != "anomaly"
+        data.append(read_source({"path": str(path)}, crs, extent, *grid, categorical=categorical))
         name, unit = tr(prod["name"]), tr(prod.get("unit", ""))
         short = tr(prod.get("short_name")) or name
         if stacked or len(specs) == 3:  # narrower or one-column titles: short name
@@ -115,10 +117,12 @@ def main():
             bar = f"{name} ({unit})" if unit else name
             statistic = prod.get("statistic", "monthly value") if kind == "value" else f"mean of {normal_label}"
         style.update(p.get("style", {}))  # per-panel overrides
+        if categorical:
+            statistic = prod.get("statistic", "class")
         panels.append({
             "style": style, "path": str(path), "letter": "abc"[k],
             "title": tr(p["title"]) if p.get("title") else title, "colorbar_title": bar,
-            "key": k == 0, "scale": p.get("scale", f"{p['product']}/{kind}"),
+            "key": k == 0, "scale": "" if categorical else p.get("scale", f"{p['product']}/{kind}"),
             "details": {"source": prod.get("source", ""), "statistic": statistic,
                         "period": when if kind != "normal" else normal_label}})
 
@@ -140,6 +144,28 @@ def main():
         for s in styles:
             s["vmin"], s["vmax"] = lo, hi
 
+    # class maps: one legend under the row of maps, classes present in any panel
+    plan = None
+    cat = [is_categorical(pn["style"]) for pn in panels]
+    if any(cat):
+        if not all(cat) or len({id(cfg["products"][sp["product"]]) for sp in specs}) != 1:
+            raise ValueError("class maps (style kind = \"categorical\") compare only with panels of the same product")
+        if stacked:
+            raise ValueError("class maps are drawn side by side only (stacked = false)")
+        classes = load_classes(panels[0]["style"], cfg["_config_path"].parent)
+        present = set()
+        for pn, (d, _) in zip(panels, data):
+            pn["classes"] = classes
+            present.update(class_index(d, classes)[3])
+        probe, paxes = (fig_maps(3, False, frame_ratio(extent), 0.5, 0.5, margin_in=EDGE_IN, gap_in=GAP_IN,
+                                 room=outside_room(view)) if len(panels) == 3
+                        else fig_maps(2, False, frame_ratio(extent), 0.5, 0.5, room=outside_room(view)))
+        span_w = (paxes[-1].get_position().x1 - paxes[0].get_position().x0) * probe.get_figwidth()
+        plt.close(probe)
+        title = panels[0]["colorbar_title"]
+        plan = class_legend_plan(classes, present, title, span_w, panels[0]["style"].get("legend_ncol"),
+                                 panels[0]["style"].get("legend_min_ncol", 2))
+
     out_dir = output_dir(cfg)
     default = "compare_" + "_".join(f"{p['product']}-{p.get('kind', 'value')}-{p['period']}" for p in specs)
     out_name = ((cfg.get("output", {}).get("name") or default)
@@ -148,19 +174,27 @@ def main():
     for details in (True, False):
         ratio = frame_ratio(extent)
         room = outside_room(view)
+        below_d2, below_c2, below_d3, below_c3 = BELOW_DETAILS_IN, 0.55, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN
+        if plan:  # the legend band replaces the colour bars' band; details go under it
+            below_d2 = below_d3 = legend_band_in(plan, True)
+            below_c2 = below_c3 = legend_band_in(plan, False)
+            for pn in panels:
+                pn["details_offset_pt"] = -(LEGEND_GAP_IN + room[1] + plan["height_in"] + 0.08) * 72
         if stacked:
             fig, axes = fig_stacked(n, details, ratio, BELOW_DETAILS_IN, 0.55, room=room)
         elif n == 3:
-            fig, axes = fig_maps(3, details, ratio, BELOW_DETAILS_3_IN, BELOW_CLEAN_3_IN,
+            fig, axes = fig_maps(3, details, ratio, below_d3, below_c3,
                                  margin_in=EDGE_IN, gap_in=GAP_IN, room=room)
         else:
-            fig, axes = fig_maps(2, details, ratio, BELOW_DETAILS_IN, 0.55, room=room)
+            fig, axes = fig_maps(2, details, ratio, below_d2, below_c2, room=room)
         no_redraws(fig)
         for ax, panel, (d, info) in zip(axes, panels, data):
             if n == 3 and not stacked:  # narrow panels: compact details
                 dt = panel["details"]
                 panel = dict(panel, info_lines=[f"{dt['source']}", f"{dt['statistic']}, {dt['period']}"])
             draw_map_panel(ax, cfg, ctx, d, info, panel, details)
+        if plan:
+            draw_class_legend(fig, plan, axes, room[1])
         print(*fs.save(fig, fs.clean_name(out_dir / out_name, details), svg=args.svg), sep="\n")
         plt.close(fig)
     save_config_copy(cfg, out_dir / f"{out_name}.config.toml")

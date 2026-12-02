@@ -38,6 +38,12 @@ source_short = "MODIS"
 statistic = "monthly mean"
 style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2, 98] }
 
+# Class maps: a product with style = { kind = "categorical", classes = { table = "...",
+# code = "code", color = "color", label = { en = "label", pt = "label_pt" } } } draws each
+# cell in its class colour; one legend of the classes present in any panel goes below the
+# row of maps (all panels of the same product; side by side only). [view] aggregate = k
+# reads the mode of k x k cells. Options as in view_map.example.toml ([style]).
+
 # ---------------------------------------------------------------------
 # Panels, in order (a, b[, c]). Keys:
 #   product  id of a [products.<id>] table

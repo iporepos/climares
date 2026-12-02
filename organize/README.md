@@ -18,3 +18,10 @@ python organize_mapbiomas.py --config organize_mapbiomas.local.toml --apply    #
 python to_warehouse.py --config to_warehouse.local.toml --only era5          # plan
 python to_warehouse.py --config to_warehouse.local.toml --only era5 --apply  # copy
 ```
+
+`rename_version.py` renames a product's VERSION folder in place, together with the version token in the file names under it (e.g. `V001` → `V100`), and updates the names listed in `manifest.csv`. Same-disk renames only: nothing is copied or deleted. Dry run unless `--apply`; an interrupted run can be run again.
+
+```bash
+python rename_version.py --config rename_version.local.toml          # plan
+python rename_version.py --config rename_version.local.toml --apply  # rename
+```
