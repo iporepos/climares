@@ -1,0 +1,34 @@
+% Look of the lecture decks: the figures fill the width (16 x 10.4 in -> 160 x 104 mm), above a strip
+% of 4 mm for the line at the lower left of every page (\valFooter)
+\ProvidesPackage{lecture}
+% Same source, same file: no local paths of the figures (2) and no file ID (512) in the PDF
+\pdfvariable suppressoptionalinfo \numexpr 2+512\relax
+\geometry{paperwidth=160mm,paperheight=108mm}
+\RequirePackage{fontspec,booktabs,array,graphicx}
+\IfFontExistsTF{Inter}{\setsansfont{Inter}}{}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{6B6B6B}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{framesubtitle}{fg=muted}
+\setbeamercolor{structure}{fg=ink}
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\scriptsize,series=\mdseries}
+\setbeamersize{text margin left=6mm,text margin right=6mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\tiny$\bullet$}}
+\setbeamertemplate{footline}{\hfill{\tiny\color{muted}\insertframenumber}\hspace*{4mm}\vspace*{2.5mm}}
+\setbeamertemplate{frametitle}{\vspace*{3.5mm}\insertframetitle\par
+  {\usebeamerfont{framesubtitle}\mdseries\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{G}[1]{>{\raggedright\arraybackslash\leavevmode\color{muted}}p{#1}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}p{17mm}}
+\renewcommand{\arraystretch}{1.35}
+\AtBeginDocument{\footnotesize\hypersetup{pdfauthor={\valSignature}}}
+\AddToHook{shipout/foreground}{\put(6mm,-\dimexpr\paperheight-2.2mm\relax){\fontsize{5}{6}\selectfont\normalfont\sffamily\color{muted}\valFooter}}
+% \figpage{file}{bookmark}: a figure that fills the page
+\newcommand{\figpage}[2]{{\usebackgroundtemplate{\includegraphics[width=\paperwidth,height=104mm]{#1}}%
+  \begin{frame}[plain]\pdfbookmark[1]{#2}{#1}\end{frame}}}
+% \titlepagetext{title}{subtitle}{note}
+\newcommand{\titlepagetext}[3]{\begin{frame}[plain]\vfill{\LARGE\bfseries #1\par}\vspace{3mm}%
+  {\normalsize\color{muted}#2\par}\vspace{9mm}{\scriptsize #3\par}\vspace{7mm}{\scriptsize\color{muted}\valSignature\par}\vfill\end{frame}}

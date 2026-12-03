@@ -19,6 +19,9 @@ ERA5 (hourly → daily → monthly statistics, normals, anomalies, SPI and SRI) 
 by the separate `get-era5` repository; its NetCDF files record the steps in their
 attributes.
 
+`lectures/` is different: it holds two method lectures that **are** built from this repository
+(see `lectures/README.md`).
+
 ## Facts the methods text needs
 
 - **CHIRP or CHIRPS.** `chirps_config_ppt.json` downloads from

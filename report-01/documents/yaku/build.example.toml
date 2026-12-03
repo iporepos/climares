@@ -1,0 +1,20 @@
+# =====================================================================
+# YAKU report — configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
+# =====================================================================
+
+# Local folders, absolute or relative to this file
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+# Study areas: ecuador.fgb, peru.fgb, chile.fgb, morocco.fgb, tunisia.fgb
+inputs = "/path/to/inputs"
+# Area series computed once and reused (shared with the other report-01 figures)
+cache = "../../cache"
+
+[output]
+# Folder of the results: yaku.pdf, figures/, configs/, latex/
+dir = "outputs"
+# Figures built in parallel
+jobs = 4

@@ -1,0 +1,93 @@
+# =====================================================================
+# Lecture "anomaly-analysis": configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--lang en|pt] [--only figures|pdf]
+# {warehouse} = [paths].warehouse; {year} = each year
+# =====================================================================
+
+[paths]
+warehouse = "/path/to/planalto"
+
+[output]
+# Relative to this file (git-ignored): figures/<lang>/ (PDF, PNG, SVG), latex/, and the decks
+dir = "outputs"
+# Languages built: anomaly-analysis.pdf (en) and anomaly-analysis_pt.pdf (pt)
+langs = ["en", "pt"]
+# Signature on the title page ("" = none)
+signature = { en = "Prepared by <name> for <project>", pt = "Elaborado por <nome> para <projeto>" }
+# Line at the lower left of every page ("" = none)
+footer = { en = "<month year> | <name>", pt = "<mês de ano> | <nome>" }
+
+[time]
+# Years read (first and last)
+years = [1990, 2024]
+# Reference epoch of the normals
+epoch = [1991, 2020]
+# Rows of the grid, oldest first (step 2 shows the first, step 3 adds the others one per slide): one year before the epoch, three in it, one after
+shown = [1990, 1991, 2000, 2020, 2024]
+# Year and month of the anomalies (before the change below)
+target = [2021, 3]
+# Year and month when the data change definition, marked on the series ([] = none): ERA5 changed
+# its potential evaporation in November 2021, so later months are not strictly comparable
+change = [2021, 11]
+
+[window]
+# Square window of native grid cells, centred on the region
+cells = 8
+# Cell marked in step 1: row (from the top) and column, starting at 0
+pixel = [3, 4]
+
+# Step 13: sides (degrees) of larger windows around the region, smallest first, where the two
+# regional indices are compared again. The last one is drawn
+wider = [5, 10, 20]
+
+[region]
+# Region of the averages (a catchment, a state...): polygons dissolved into one
+path = "{warehouse}/IBGE/CENSO-2022/V300/T1/ASSETS/IBGE_CENSO-2022_UNIDADES_BRASIL_2022.gpkg"
+where = "unidade_alias == 'DF'"
+# Equal-area CRS of the cell weights and of the area
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+
+# How the texts call it: label (data page), name (map caption), full (data page), place (title page),
+# and the forms used inside sentences
+[region.words]
+label = { en = "Region", pt = "Região" }
+name = { en = "Federal District", pt = "Distrito Federal" }
+full = { en = "Federal District (Brasília)", pt = "Distrito Federal (Brasília)" }
+place = { en = "over the Federal District, Brazil", pt = "no Distrito Federal, Brasil" }
+the = { en = "the Federal District", pt = "o Distrito Federal" }
+of = { en = "of the Federal District", pt = "do Distrito Federal" }
+in = { en = "over the Federal District", pt = "no Distrito Federal" }
+
+# Monthly variable of the whole deck. It needs a true zero (the relative anomaly divides by the
+# mean) and a clear seasonal cycle. normal_mean, normal_std: ready-made normals of the same
+# epoch, used only to check the ones computed here ("" = no check)
+[variable]
+name = { en = "Potential evaporation", pt = "Evaporação potencial" }
+unit = { en = "mm/month", pt = "mm/mês" }
+path = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA/PET/MONTHLY/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM_SA_{year}.nc"
+variable = "pet_sum_dsum"
+normal_mean = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA/PET/MONTHLY_NORMALS/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM-NORMAL-MEAN_SA_1991U2020.nc"
+normal_std = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA/PET/MONTHLY_NORMALS/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM-NORMAL-STD_SA_1991U2020.nc"
+# R is not computed where the normal mean is below this (in the unit above)
+min_mean = 5
+# Water cells: ERA5 potential evaporation is near 0 over sea and lagoons, which is not a climate
+# signal. Cells whose 12 monthly normals add up to less than this become no data
+min_annual = 700
+
+[style]
+# Colour map of the monthly maps, the part of it used (0-1) and the limits. nipy_spectral separates
+# close values well; its black start and grey end (the colour of no data) are left out. The limits
+# are narrow on purpose: the seasonal cycle is weak here, and the contrast is stretched to show it
+value = "nipy_spectral"
+value_part = [0.05, 0.95]
+value_range = [100, 250]
+std = "Purples"
+# Anomalies: always blue = above normal, red = below
+anomaly = "RdBu"
+# Series fill above and below zero
+above = "#2b6cb0"
+below = "#c0392b"
+# The other scales come from the cells that touch the region, all years, and end at this
+# quantile (the rest takes the end colour)
+quantile = 0.99

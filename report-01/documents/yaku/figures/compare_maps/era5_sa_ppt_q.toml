@@ -1,0 +1,92 @@
+# =====================================================================
+# compare_maps.py — ERA5 rain and runoff, May 2024, SA (YAKU)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+stacked = false
+date_format = "iso"
+
+[paths]
+warehouse = "{warehouse}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[products.ppt]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-01M_SA_{year}.nc" }
+variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+statistic = "monthly total of daily precipitation"
+source = "Copernicus ERA5, monthly statistics of daily values (get-era5)"
+source_short = "ERA5"
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 500, region_mean = false }
+
+[products.q]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+files = { value = "Q/MONTHLY/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "Q/MONTHLY_SRI-01M/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM-SRI-01M_SA_{year}.nc" }
+variables = { value = "q_sum_dsum", anomaly = "q_sri_01m" }
+name = { en = "Runoff", pt = "Escoamento" }
+short_name = { en = "Runoff", pt = "Escoamento" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mask_like_anomaly = true
+statistic = "monthly total of daily runoff"
+source = "Copernicus ERA5, monthly statistics of daily values (get-era5)"
+source_short = "ERA5"
+style = { cmap = "YlGnBu", cmap_range = [0.1, 1.0], vmin = 0, vmax = 200, region_mean = false }
+
+[[panels]]
+product = "ppt"
+period = "2024-05"
+kind = "value"
+
+[[panels]]
+product = "q"
+period = "2024-05"
+kind = "value"
+
+[view]
+aoi_alias = "SA"
+aoi_name = { en = "South America", pt = "América do Sul" }
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# whole deposit extent, no study region
+frame = "bbox"
+shape = "bbox"
+bbox = [-83.125, -56.375, -32.875, 13.125]
+pad = 0.02
+aggregate = 1
+max_cells = 4000000
+graticule_step = 10
+veil = false
+key = false
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+home_iso3 = ""
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 2000
+
+[region]
+path = ""
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/era5/sa/compare_maps"
+name = "ERA5_PPT_Q_2024-05"
+versions = ["clean"]

@@ -1,0 +1,25 @@
+# =====================================================================
+# Figure catalog — configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
+# =====================================================================
+
+# Local folders, absolute or relative to this file
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "/path/to/planalto"
+# Folder of plata_basin.fgb (polygon of the La Plata basin)
+regions = "/path/to/regions"
+# Area series computed once and reused (shared with the other report-01 figures)
+cache = "../../cache"
+
+[output]
+# Folder of the results: catalog.pdf, figures/<area>/, areas/, derived/, configs/, latex/ (about 12 GB)
+dir = "outputs"
+# Signature under the title ("" = none)
+signature = "Prepared by <name> for <project>"
+# Figures built in parallel (continental 1 km maps take a few GB each)
+jobs = 6
+# Images in the PDF: pixels across 170 mm, and JPEG quality (figures stay at 600 dpi)
+preview_px = 1700
+preview_quality = 82

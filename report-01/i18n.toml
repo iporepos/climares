@@ -38,6 +38,9 @@ title_anomaly_when = "{anomaly}{src}, {when}"
 title_normal = "{name}{src}, normal {normal}"
 # comparison figures: an anomaly panel names its variable and date
 title_anomaly_of = "{anomaly} of {name}, {when}"
+# change panels: one period minus another
+title_change = "{name}{src}, change {start}–{end}"
+change_label = "Change"
 # normals figure
 seasonal_normals = "{name}{src} Seasonal Normals"
 monthly_normal = "monthly normal {span}"
@@ -99,6 +102,8 @@ title_anomaly_vs = "{anomaly}{src} vs normal {span}"
 title_anomaly_when = "{anomaly}{src}, {when}"
 title_normal = "{name}{src}, normal {normal}"
 title_anomaly_of = "{anomaly} de {name}, {when}"
+title_change = "{name}{src}, mudança {start}–{end}"
+change_label = "Mudança"
 seasonal_normals = "Normais sazonais de {name}{src}"
 monthly_normal = "normal mensal {span}"
 normals_series = "Série da normal"

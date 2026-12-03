@@ -1,0 +1,89 @@
+# =====================================================================
+# normals_grid.py — ERA5 runoff normals 1991–2020 over Tunisia (YAKU, seasonality of wetness)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+# Month titles: "iso" (01 | Jan ... 12 | Dec) or "long" (Jan ... Dec)
+date_format = "iso"
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "{warehouse}"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+[product]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/EUW"
+normal = "1991U2020"
+files = { normal = "Q/MONTHLY_NORMALS/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM-NORMAL-MEAN_EUW_1991U2020.nc", value = "Q/MONTHLY/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM_EUW_{year}.nc" }
+variables = { normal = "q_sum_dsum_normal_mean", value = "q_sum_dsum" }
+name = { en = "Runoff", pt = "Escoamento" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+source = "Copernicus ERA5, monthly totals of daily runoff (get-era5)"
+source_short = "ERA5"
+
+[style]
+cmap = "YlGnBu"
+cmap_range = [0.1, 1.0]
+auto_percentiles = [2, 98]
+
+[grid]
+mean_decimals = 1
+
+[series]
+show = true
+file = "{cache}/ERA5-Q_series_TN.csv"
+rebuild = "auto"
+jobs = 4
+ymax = 0.8
+
+[histogram]
+bins = 40
+file = "{cache}/ERA5-Q_normals_hist_TN.csv"
+rebuild = "auto"
+
+[view]
+aoi_alias = "TN"
+aoi_name = { en = "Tunisia", pt = "Tunísia" }
+crs = "+proj=aea +lat_1=31 +lat_2=37 +lat_0=34 +lon_0=9.5 +datum=WGS84 +units=m +no_defs"
+frame = "region"
+pad = 0.06
+aggregate = 1
+max_cells = 4000000
+graticule_step = 2
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+home_iso3 = ""  # no internal province borders
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{inputs}/tunisia.fgb"
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/era5/tn/normals_grid"
+name = "ERA5_Q_NORMALS"
+versions = ["clean"]

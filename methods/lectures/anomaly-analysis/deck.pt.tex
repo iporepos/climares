@@ -1,0 +1,88 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Normais e anomalias}
+\begin{document}
+
+\titlepagetext{Normais e anomalias de rasters mensais}{De uma pilha de mapas a uma referência, e dela a um mês}{%
+Exemplo: evaporação potencial do ERA5 \valRegionPlace\\
+Mês acompanhado ao longo da aula: \valWhen. Época de referência: \valEpochA--\valEpochB}
+
+\begin{frame}{Dados do exemplo}
+\begin{tabular}{@{}G{28mm}L{112mm}@{}}
+Variável & Evaporação potencial (ETP), total mensal (mm): a evaporação que a atmosfera poderia causar se não faltasse água. Acompanha a temperatura e a radiação, mas tem zero verdadeiro: \valRegionIn, a normal vai de \valLow{} mm em \valLowMonth{} a \valHigh{} mm em \valHighMonth\\
+Fonte & Reanálise ERA5 (Copernicus Climate Change Service)\\
+Grade & Células nativas de 0,25° (cerca de 25 km), desenhadas sem suavização: cada quadrado é um valor do ERA5\\
+Janela & \valCells{} × \valCells{} células em torno da região\valWater\\
+\valRegionLabel & \valRegionFull, \valArea{} km²; \valTouched{} células em contato\\
+Período & \valFirst--\valLast, sem meses faltantes. Época de referência $E$: \valEpochA--\valEpochB{} ($N$ = \valN{} anos). O ERA5 mudou a definição de ETP em novembro de 2021: os meses seguintes não são estritamente comparáveis\\
+\end{tabular}
+\end{frame}
+
+\figpage{step_01}{1 Uma variável no espaço}
+\figpage{step_02}{2 Um ano é uma sequência de rasters}
+\figpage{step_03_2}{3 Os anos se empilham em uma série · \valShownB}
+\figpage{step_03_3}{3 Os anos se empilham em uma série · \valShownC}
+\figpage{step_03_4}{3 Os anos se empilham em uma série · \valShownD}
+\figpage{step_03_5}{3 Os anos se empilham em uma série · \valShownE}
+\figpage{step_04}{4 A média anual}
+\figpage{step_05}{5 Média e desvio padrão mensais}
+\figpage{step_06}{6 A normal climatológica}
+
+\begin{frame}{O que são as normais}{Toda estatística é calculada pixel a pixel}
+\begin{itemize}\setlength{\itemsep}{1.2mm}
+\item \textbf{Média anual}: os 12 meses de um ano reduzidos a um mapa. Para um total mensal, como evaporação ou chuva, 12 vezes essa média é o total anual.
+\item \textbf{Média e desvio padrão mensais}: um mês do calendário reduzido ao longo dos anos. Mudam sempre que um ano entra na série.
+\item \textbf{Normal climatológica} $\mu_m$, $\sigma_m$: as mesmas duas estatísticas em uma época fixa $E$ (\valEpochA--\valEpochB), com o desvio padrão amostral ($N-1$). A referência não muda mais, e os resultados podem ser comparados.
+\item \textbf{Normal anual} $\mu_a$, $\sigma_a$: média e desvio padrão das médias anuais na época.
+\item $\sigma_a$ \textbf{não é a média dos} $\sigma_m$. Aqui $\sigma_a$ = \valSdAnnual{} mm, enquanto a média dos $\sigma_m$ é \valSdMonths{} mm: meses acima e abaixo do normal se cancelam em parte dentro do ano.
+\item Os anos fora da época são comparados com a normal, mas nunca entram nela.
+\end{itemize}
+\end{frame}
+
+\figpage{step_07}{7 Anomalia absoluta}
+\figpage{step_08}{8 Anomalia relativa}
+\figpage{step_09}{9 Anomalia padronizada}
+
+\begin{frame}{Qual anomalia usar}{Sempre com $\mu$ e $\sigma$ do mesmo mês do calendário que $X$}
+\begin{tabular}{@{}L{26mm}L{16mm}L{42mm}L{47mm}@{}}
+\toprule
+Anomalia & Unidade & Responde & Cuidado\\
+\midrule
+Absoluta\newline $A=X-\mu$ & a de $X$ & Quanto acima ou abaixo do normal? & O mesmo $A$ pode ser comum em um lugar ou mês e raro em outro\\
+Relativa\newline $R=100\,A/\mu$ & \% & Que parcela do total normal? & Só com zero verdadeiro (evaporação, chuva, vazão), nunca °C; instável onde $\mu$ é quase 0\\
+Padronizada\newline $Z=A/\sigma$ & σ & Quão incomum é para este lugar e mês? & Para variáveis assimétricas (chuva mensal) $Z$ não é um quantil normal: use o SPI\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\textbf{\valWhen{} \valRegionIn:} \valX{} mm para uma normal de \valMu{} mm, logo $A$ = \valA{} mm e $R$ = \valR~\%. O desvio padrão da série média nesse mês é \valSd{} mm, logo $Z$ = \valZB.
+\end{frame}
+
+\figpage{step_10}{10 Síntese}
+\figpage{step_11}{11 Amostragem zonal}
+\figpage{step_12}{12 A ordem das operações importa}
+\figpage{step_13}{13 A diferença cresce com a área}
+
+\begin{frame}{Dois índices regionais: diga qual está no gráfico}
+\begin{tabular}{@{}L{41mm}L{47mm}L{46mm}@{}}
+\toprule
+ & A · padronizar, depois tirar a média & B · tirar a média, depois padronizar\\
+\midrule
+Mede & Quão incomuns são os pixels, em média & Quão incomum é a região como um todo\\
+Precisa de & $\mu$, $\sigma$ de cada pixel & $\mu$, $\sigma$ da série média, por mês\\
+Dispersão na época & No máximo 1 (aqui \valSpreadA) & Exatamente 1\\
+\valWhen & \valZA{} σ & \valZB{} σ\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item \textbf{A e B são operações matematicamente diferentes}, mesmo quando quase coincidem. Em uma área pequena os pixels variam juntos: aqui diferem no máximo \valGap{} σ. A diferença cresce com a área: em uma janela de \valSide° chega a \valGapWide{} σ, e a dispersão de A cai para \valSpreadWide.
+\item Um limiar de ±1 ou ±2 não significa o mesmo para A e para B.
+\item A média das anomalias absolutas pode vir antes ou depois da subtração (células e pesos fixos); a de $Z$ não.
+\item Cada célula pesa conforme a sua área dentro da região.
+\end{itemize}
+\end{frame}
+
+\end{document}

@@ -45,6 +45,13 @@ style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2
 # over the sea; needs files.anomaly). Default false.
 # mask_like_anomaly = true
 
+# Scale of the value maps, when the code in the file name misleads (e.g. a "01C" that is a
+# grid size): a number; default: read from the file name.
+# scale = 1
+# "change" panels: unit (default `unit`) and colours (as anomaly_style; e.g. limit = 50)
+# change_unit = { en = "percentage points", pt = "pontos percentuais" }
+# change_style = { limit = 50 }
+
 # Class maps: a product with style = { kind = "categorical", classes = { table = "...",
 # code = "code", color = "color", label = { en = "label", pt = "label_pt" } } } draws each
 # cell in its class colour; one legend of the classes present in any panel goes below the
@@ -55,7 +62,8 @@ style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2
 # Panels, in order (a, b[, c]). Keys:
 #   product  id of a [products.<id>] table
 #   period   "YYYY-MM" or "YYYY"
-#   kind     "value", "normal" or "anomaly"
+#   kind     "value", "normal", "anomaly" or "change" (the value of `period` minus that of `baseline`)
+#   baseline kind = "change" only: the earlier period, e.g. "1985"
 #   title    optional override; style: optional colour overrides for this panel
 #   scale    panels with the same `scale` share one colour range (default: same
 #            product and kind share it, so dates compare); "" = own range

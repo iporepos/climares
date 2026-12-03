@@ -253,7 +253,7 @@ def series_table(cfg, ctx, grid):
                                      "updated": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
     note = f"{path.name} ({len(todo)} months computed in {time.perf_counter() - t:.0f} s, {len(df)} in total)"
     print(f"cache  {note}")
-    return df, note
+    return read_table(path), note  # as stored: the same figure on the first build and from the cache
 
 
 def hist_table(cfg, ctx, files, layers, norm, bins):
@@ -295,7 +295,7 @@ def hist_table(cfg, ctx, files, layers, norm, bins):
     meta_path.write_text(json.dumps({"fingerprint": fp, "key": key, "rows": len(df),
                                      "updated": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
     print(f"cache  {path.name} (histogram computed)")
-    return df, f"{path.name} (computed)"
+    return read_table(path), f"{path.name} (computed)"  # as stored, see series_table
 
 
 def draw_hist(ax, hist, cmap, norm, ylabel):

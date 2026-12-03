@@ -1,0 +1,703 @@
+# =====================================================================
+# Figure catalog: what it holds (areas, products, sets of figures). Read by build.py.
+# Local paths come from the build config: {warehouse}, {regions}; {outputs} = its output folder,
+# {repo} = the repository.
+# <KEY> = the area's `vars`; in set panels <PRODUCT> and <PERIOD> = the set's products and periods.
+# =====================================================================
+
+[catalog]
+# Order of the areas in the PDF (keys of [areas]); areas left out of the list come last. `order`
+# and the areas' `note` only matter to the PDF: no figure depends on them.
+order = ["lake", "guaiba", "rsh", "brazil", "plata", "amazonia"]
+
+# Rasters made here because the warehouse does not hold them: `script` (of report-01) and its settings.
+# The normals, anomalies and yearly maps stored with the RSH 250 m NDVI hold EVI: recomputed from
+# the monthly maps.
+[derived.ndvi250]
+script = "rsh_vi_normals.py"
+root = "{warehouse}/ZENODO/RSH-MODIS-NDVI-250/V200/T1/ASSETS"
+variable = "NDVI"
+out = "{outputs}/derived/RSH-MODIS-NDVI-250"
+baseline = [2001, 2021]
+years = [2001, 2025]
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+# Versions written and metadata, for every figure (see compare_maps.example.toml)
+[output]
+versions = ["clean"]
+meta = true
+
+# View of every area (an area's own `view` overrides it). `aggregate` is computed per figure:
+# the smallest k x k block mean (mode for classes) that keeps the map within max_cells.
+[view]
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+frame = "region"
+shape = "square"
+pad = 0.04
+max_cells = 3000000
+graticule_step = 10
+key = false
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+[basemap]
+home_iso3 = "BRA"
+coast_color = "#666666"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 2000
+
+# =====================================================================
+# Areas, in catalog order. Study region: `region` (path, layer, where), or derived by the
+# "areas" step: `union` (layers merged) or `footprint` (cells with data of a raster).
+# None of them = the frame `view.bbox`. vars: values of <KEY> in the products.
+# =====================================================================
+[areas.brazil]
+alias = "BRAZIL"
+name = { en = "Brazil", pt = "Brasil" }
+region = { path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp", where = "ADM0_A3 == 'BRA'" }
+view = { frame = "bbox", bbox = [-74.1, -34.1, -34.5, 5.5] }
+vars = { INDEX = "BRAZIL", IDXRES = "01K", LULC = "MAPBIOMAS/MB-BRASIL-LULC/C10/T1/ASSETS/MAPBIOMAS_BRASIL_LULC_C10_BRASIL_", LULCSRC = "MapBiomas Brasil Collection 10 (30 m)", NDVI = "MODIS-NDVI-10K", NDVIRES = "10 km" }
+
+[areas.amazonia]
+alias = "AMAZONIA"
+name = { en = "Amazonia", pt = "Amazônia" }
+# Text under the area's heading in the PDF (optional, any area)
+note = { en = "Included only to account for the large international catchments that Brazil shares with its neighbours.", pt = "Incluída apenas para contemplar as grandes bacias internacionais que o Brasil compartilha com os países vizinhos." }
+# No polygon exists: the area is the extent mapped by the MapBiomas Amazonia product
+footprint = "{warehouse}/ZENODO/AMAZONIA-LULC-MB-INDEX/V100/T1/ASSETS/NAT_01K/AMAZONIA_LULC-MB-INDEX_NAT_01K_X1C_2023.tif"
+basemap = { home_iso3 = "" }
+layers = [{ path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp", color = "#6b6b6b", linewidth = 0.3 }]
+vars = { INDEX = "AMAZONIA", IDXRES = "01K", LULC = "MAPBIOMAS/MB-AMAZONIA-LULC/C06/T1/ASSETS/MAPBIOMAS_AMAZONIA_LULC_C06_AMAZONIA_", LULCSRC = "MapBiomas Amazonia Collection 6 (30 m)", NDVI = "MODIS-NDVI-10K", NDVIRES = "10 km" }
+
+[areas.plata]
+alias = "PLATA"
+name = { en = "La Plata basin", pt = "Bacia do Prata" }
+note = { en = "Included only to account for the large international catchments that Brazil shares with its neighbours.", pt = "Incluída apenas para contemplar as grandes bacias internacionais que o Brasil compartilha com os países vizinhos." }
+region = { path = "{regions}/plata_basin.fgb" }
+view = { graticule_step = 5 }
+basemap = { home_iso3 = "" }
+layers = [{ path = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp", color = "#6b6b6b", linewidth = 0.3 }]
+vars = { INDEX = "PLATA", IDXRES = "01K", LULC = "ZENODO/PLATA-LULC-MB/V100/T1/ASSETS/PLATA_LULC-MB_V100_", LULCSRC = "PLATA-LULC-MB v1.0.0 (30 m)", NDVI = "MODIS-NDVI-10K", NDVIRES = "10 km" }
+
+[areas.rsh]
+alias = "RSH"
+name = { en = "Rio Grande do Sul hydrologic zone", pt = "Zona hidrológica do Rio Grande do Sul" }
+union = [
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_uruguai" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_lagoadospatos" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_litoralnorte" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "riograndedosul" },
+]
+view = { graticule_step = 2 }
+basemap = { simplify_m = 500 }
+layers = [{ path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "riograndedosul", color = "#6b6b6b", linewidth = 0.4 }]
+places = [{ text = "Porto Alegre", lon = -51.23, lat = -30.03 }]
+vars = { INDEX = "RSH", IDXRES = "01K", LULC = "ZENODO/RSH-LULC-MB/V001/T1/ASSETS/RSH_LULC-MB_V001_", LULCSRC = "RSH-LULC-MB (30 m)", NDVI = "MODIS-NDVI-01K", NDVIRES = "1 km" }
+
+# Guaíba hydrographic region: the nine official basins that drain to Lake Guaíba
+[areas.guaiba]
+alias = "GUAIBA"
+name = { en = "Guaíba region", pt = "Região Hidrográfica do Guaíba" }
+union = [{ path = "{warehouse}/GOVRS/BCRS-025K/V1/T0/ASSETS/Secao_1_Hidrografia/Bacia_Hidrografica.shp", where = "nome in ['Alto Jacuí', 'Baixo Jacuí', 'Vacacaí-Vacacaí Mirim', 'Pardo', 'Taquari-Antas', 'Caí', 'Sinos', 'Gravataí', 'Lago Guaíba']" }]
+# max_cells: keeps the 250 m source grid
+view = { graticule_step = 1, max_cells = 5000000 }
+basemap = { simplify_m = 100 }
+layers = [{ path = "{warehouse}/GOVRS/BCRS-025K/V1/T0/ASSETS/Secao_1_Hidrografia/Bacia_Hidrografica.shp", where = "nome in ['Alto Jacuí', 'Baixo Jacuí', 'Vacacaí-Vacacaí Mirim', 'Pardo', 'Taquari-Antas', 'Caí', 'Sinos', 'Gravataí', 'Lago Guaíba']", color = "#6b6b6b", linewidth = 0.3 }]
+places = [{ text = "Porto Alegre", lon = -51.23, lat = -30.03 }]
+vars = { INDEX = "RSH", IDXRES = "01K", LULC = "ZENODO/RSH-LULC-MB/V001/T1/ASSETS/RSH_LULC-MB_V001_", LULCSRC = "RSH-LULC-MB (30 m)", NDVI = "MODIS-NDVI-01K", NDVIRES = "1 km" }
+
+# Close-up: Lake Guaíba, the Jacuí delta and the Porto Alegre metropolitan area
+[areas.lake]
+alias = "GUAIBA-LAKE"
+name = { en = "Lake Guaíba and Porto Alegre", pt = "Lago Guaíba e Porto Alegre" }
+view = { frame = "bbox", bbox = [-51.9, -30.6, -50.6, -29.5], graticule_step = 0.5, pad = 0.0, veil = false }
+basemap = { simplify_m = 0 }
+layers = [{ path = "{warehouse}/GOVRS/BCRS-025K/V1/T0/ASSETS/Secao_1_Hidrografia/Bacia_Hidrografica.shp", color = "#6b6b6b", linewidth = 0.3 }]
+places = [{ text = "Porto Alegre", lon = -51.23, lat = -30.03 }]
+vars = { INDEX = "RSH", IDXRES = "01C", LULC = "ZENODO/RSH-LULC-MB/V001/T1/ASSETS/RSH_LULC-MB_V001_", LULCSRC = "RSH-LULC-MB (30 m)", NDVI = "MODIS-NDVI-01K", NDVIRES = "1 km" }
+
+# =====================================================================
+# Products: keys of [products.<id>] in compare_maps.example.toml (normals and stories use the
+# same table). One colour map per variable.
+# =====================================================================
+[products.era5_ppt]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-01M_SA_{year}.nc", normal = "PPT/MONTHLY_NORMALS/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m", normal = "ppt_sum_dsum_normal_mean" }
+anomaly = "SPI"
+anomaly_name = "SPI-1"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mean_decimals = 0
+source = "Copernicus ERA5, monthly totals (get-era5)"
+source_short = "ERA5"
+statistic = "monthly total"
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 400 }
+anomaly_style = {}
+
+[products.era5_spi12]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal_period = "1991–2020"
+files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-12M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-12M_SA_{year}.nc" }
+variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_12m" }
+anomaly = "SPI"
+anomaly_name = "SPI-12"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+source = "Copernicus ERA5, SPI-12 over 1991–2020 (get-era5)"
+source_short = "ERA5"
+anomaly_style = {}
+
+[products.era5_q]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "Q/MONTHLY/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "Q/MONTHLY_SRI-01M/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM-SRI-01M_SA_{year}.nc", normal = "Q/MONTHLY_NORMALS/COPERNICUS_ERA5_Q_MONTHLY-SUM-DSUM-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "q_sum_dsum", anomaly = "q_sri_01m", normal = "q_sum_dsum_normal_mean" }
+anomaly = "SRI"
+anomaly_name = "SRI-1"
+mask_like_anomaly = true
+name = { en = "Runoff", pt = "Escoamento" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mean_decimals = 0
+source = "Copernicus ERA5, monthly totals (get-era5)"
+source_short = "ERA5"
+statistic = "monthly total of daily runoff"
+style = { cmap = "YlGnBu", cmap_range = [0.1, 1.0], vmin = 0, vmax = 200 }
+anomaly_style = {}
+
+[products.era5_aet]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "AET/MONTHLY/COPERNICUS_ERA5_AET_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "AET/MONTHLY_ANOMALY-Z/COPERNICUS_ERA5_AET_MONTHLY-SUM-DSUM-ANOMALY-Z_SA_{year}.nc", normal = "AET/MONTHLY_NORMALS/COPERNICUS_ERA5_AET_MONTHLY-SUM-DSUM-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "aet_sum_dsum", anomaly = "aet_sum_dsum_anomaly_z", normal = "aet_sum_dsum_normal_mean" }
+anomaly = "Z"
+name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
+short_name = { en = "AET", pt = "ETR" }
+unit = { en = "mm/month", pt = "mm/mês" }
+mean_decimals = 0
+source = "Copernicus ERA5, monthly totals (get-era5)"
+source_short = "ERA5"
+statistic = "monthly total of daily evapotranspiration"
+style = { cmap = "YlGn", cmap_range = [0.05, 1.0], vmin = 0, vmax = 200 }
+anomaly_style = {}
+
+[products.era5_pet]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "PET/MONTHLY/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PET/MONTHLY_ANOMALY-Z/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM-ANOMALY-Z_SA_{year}.nc", normal = "PET/MONTHLY_NORMALS/COPERNICUS_ERA5_PET_MONTHLY-SUM-DSUM-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "pet_sum_dsum", anomaly = "pet_sum_dsum_anomaly_z", normal = "pet_sum_dsum_normal_mean" }
+anomaly = "Z"
+mask_like_anomaly = true
+name = { en = "Potential evaporation", pt = "Evaporação potencial" }
+short_name = { en = "PET", pt = "ETP" }
+unit = { en = "mm/month", pt = "mm/mês" }
+mean_decimals = 0
+source = "Copernicus ERA5, monthly totals (get-era5)"
+source_short = "ERA5"
+statistic = "monthly total of daily potential evaporation"
+style = { cmap = "YlOrRd", cmap_range = [0.05, 1.0], auto_percentiles = [2, 98] }
+anomaly_style = { cmap = "diverging_up_adverse" }
+
+[products.era5_tas]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "TAS/MONTHLY/COPERNICUS_ERA5_TAS_MONTHLY-MEAN-DMEAN_SA_{year}.nc", anomaly = "TAS/MONTHLY_ANOMALY-Z/COPERNICUS_ERA5_TAS_MONTHLY-MEAN-DMEAN-ANOMALY-Z_SA_{year}.nc", normal = "TAS/MONTHLY_NORMALS/COPERNICUS_ERA5_TAS_MONTHLY-MEAN-DMEAN-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "tas_mean_dmean", anomaly = "tas_mean_dmean_anomaly_z", normal = "tas_mean_dmean_normal_mean" }
+anomaly = "Z"
+name = { en = "Air temperature", pt = "Temperatura do ar" }
+short_name = { en = "Temperature", pt = "Temperatura" }
+unit = "°C"
+mean_decimals = 1
+source = "Copernicus ERA5, monthly mean of daily mean 2 m temperature (get-era5)"
+source_short = "ERA5"
+statistic = "monthly mean"
+style = { cmap = "RdYlBu_r", vmin = 5, vmax = 32 }
+anomaly_style = { cmap = "diverging_up_adverse" }
+
+[products.era5_swvl4]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+normal = "1991U2020"
+normal_period = "1991–2020"
+files = { value = "SWVL4/MONTHLY/COPERNICUS_ERA5_SWVL4_MONTHLY-MEAN-DMEAN_SA_{year}.nc", anomaly = "SWVL4/MONTHLY_ANOMALY-Z/COPERNICUS_ERA5_SWVL4_MONTHLY-MEAN-DMEAN-ANOMALY-Z_SA_{year}.nc", normal = "SWVL4/MONTHLY_NORMALS/COPERNICUS_ERA5_SWVL4_MONTHLY-MEAN-DMEAN-NORMAL-MEAN_SA_1991U2020.nc" }
+variables = { value = "swvl4_mean_dmean", anomaly = "swvl4_mean_dmean_anomaly_z", normal = "swvl4_mean_dmean_normal_mean" }
+anomaly = "Z"
+mask_like_anomaly = true
+name = { en = "Deep soil water", pt = "Água no solo profundo" }
+short_name = { en = "Soil water", pt = "Água no solo" }
+unit = "m³/m³"
+lower_bound = 0
+source = "Copernicus ERA5, volumetric soil water, layer 4 (100–289 cm) (get-era5)"
+source_short = "ERA5"
+statistic = "monthly mean"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.9], vmin = 0, vmax = 0.5 }
+anomaly_style = {}
+
+[products.chirp_ppt]
+root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
+normal_period = "1996–2025"
+files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_01M/*_{period}.tif" }
+anomaly = "SPI"
+anomaly_name = "SPI-1"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mean_decimals = 0
+source = "UCSB CHC CHIRP v3 (SPI by CHC, climatology 1996–2025)"
+source_short = "CHIRP"
+statistic = "monthly total"
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 400 }
+anomaly_style = {}
+
+[products.chirp_spi3]
+root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
+normal_period = "1996–2025"
+files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_03M/*_{period}.tif" }
+anomaly = "SPI"
+anomaly_name = "SPI-3"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+source = "UCSB CHC CHIRP v3 (SPI by CHC, climatology 1996–2025)"
+source_short = "CHIRP"
+anomaly_style = {}
+
+[products.chirp_spei12]
+root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
+normal_period = "1996–2025"
+files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPEI/MONTHLY_12M/*_{period}.tif" }
+anomaly = "SPI"
+anomaly_name = "SPEI-12"
+name = { en = "Water balance", pt = "Balanço hídrico" }
+short_name = { en = "P − PET", pt = "P − ETP" }
+unit = { en = "mm/month", pt = "mm/mês" }
+source = "UCSB CHC CHIRP v3 rain and FLDAS reference ET (SPEI by CHC, climatology 1996–2025)"
+source_short = "CHIRP–FLDAS"
+anomaly_style = {}
+
+[products.modis_aet]
+root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET"
+normal = "2001U2021"
+normal_period = "2001–2021"
+anomaly = "Z"
+name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
+short_name = { en = "AET", pt = "ETR" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mean_decimals = 0
+source = "NASA MODIS MOD16A2GF v061, 10 km"
+source_short = "MODIS"
+statistic = "monthly total (8-day composites starting in the month)"
+style = { cmap = "YlGn", cmap_range = [0.05, 1.0], vmin = 0, vmax = 200 }
+anomaly_style = {}
+
+[products.modis_pet]
+root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/PET"
+normal = "2001U2021"
+normal_period = "2001–2021"
+anomaly = "Z"
+name = { en = "Potential evapotranspiration", pt = "Evapotranspiração potencial" }
+short_name = { en = "PET", pt = "ETP" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+mean_decimals = 0
+source = "NASA MODIS MOD16A2GF v061, 10 km"
+source_short = "MODIS"
+statistic = "monthly total (8-day composites starting in the month)"
+style = { cmap = "YlOrRd", cmap_range = [0.05, 1.0], vmin = 0, vmax = 300 }
+anomaly_style = { cmap = "diverging_up_adverse" }
+
+[products.modis_ndvi]
+root = "{warehouse}/NASA/<NDVI>/V100/T1/ASSETS"
+normal = "2001U2021"
+normal_period = "2001–2021"
+anomaly = "Z"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "NASA MODIS MOD13A3 v061, <NDVIRES>"
+source_short = "MODIS"
+statistic = "monthly NDVI"
+style = { cmap = "RdYlGn", cmap_range = [0.2, 1.0], vmin = 0, vmax = 0.9 }
+anomaly_style = {}
+
+[products.smap_sm]
+root = "{warehouse}/NASA/SMAP/V100/T1/ASSETS/SM"
+normal = "2015U2025"
+normal_period = "2015–2025"
+anomaly = "Z"
+name = { en = "Soil moisture", pt = "Umidade do solo" }
+unit = "m³/m³"
+lower_bound = 0
+upper_bound = 1
+source = "NASA SMAP L3 enhanced (SPL3SMP_E v005/v006), 9 km"
+source_short = "SMAP"
+statistic = "monthly mean of weekly composites (surface, ~5 cm)"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 1.0], vmin = 0, vmax = 0.5 }
+anomaly_style = {}
+
+# RSH high-resolution vegetation indices (250 m)
+[products.ndvi250]
+# Made by rsh_vi_normals.py: the normals, anomalies and yearly maps in the warehouse folder hold EVI
+root = "{outputs}/derived/RSH-MODIS-NDVI-250"
+normal = "2001U2021"
+normal_period = "2001–2021"
+anomaly = "Z"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "RSH-MODIS-NDVI-250 monthly maps (MODIS, 250 m); normals and anomalies recomputed"
+source_short = "MODIS 250 m"
+statistic = "mean NDVI of the period"
+style = { cmap = "RdYlGn", cmap_range = [0.2, 1.0], vmin = 0, vmax = 0.9 }
+anomaly_style = {}
+change_style = { limit = 0.4 }
+
+[products.evi250]
+root = "{warehouse}/ZENODO/RSH-MODIS-EVI-250/V200/T1/ASSETS"
+normal = "2001U2021"
+normal_period = "2001–2021"
+anomaly = "Z"
+name = "EVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "RSH-MODIS-EVI-250 (MODIS, 250 m)"
+source_short = "MODIS 250 m"
+statistic = "mean EVI of the period"
+style = { cmap = "RdYlGn", cmap_range = [0.2, 1.0], vmin = 0, vmax = 0.7 }
+anomaly_style = {}
+change_style = { limit = 0.4 }
+
+# Land use / land cover indices: share of each cell (%); `scale = 1` because "_01C_" in the
+# file name of the 100 m version is a grid size. line_color: index_series.
+[products.nat]
+root = "{warehouse}/ZENODO/<INDEX>-LULC-MB-INDEX/V100/T1/ASSETS"
+files = { value = "NAT_<IDXRES>/<INDEX>_LULC-MB-INDEX_NAT_<IDXRES>_X1C_{year}.tif" }
+scale = 1
+name = { en = "Natural cover", pt = "Cobertura natural" }
+unit = "%"
+lower_bound = 0
+upper_bound = 100
+source = "<INDEX>-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "share of the cell in natural classes"
+style = { cmap = "RdYlGn", vmin = 0, vmax = 100, ticks = [0, 25, 50, 75, 100] }
+change_unit = { en = "percentage points", pt = "pontos percentuais" }
+change_style = { limit = 60 }
+line_color = "#2f8a3c"
+
+[products.for]
+root = "{warehouse}/ZENODO/<INDEX>-LULC-MB-INDEX/V100/T1/ASSETS"
+files = { value = "FOR_<IDXRES>/<INDEX>_LULC-MB-INDEX_FOR_<IDXRES>_X1C_{year}.tif" }
+scale = 1
+name = { en = "Forest cover", pt = "Cobertura florestal" }
+unit = "%"
+lower_bound = 0
+upper_bound = 100
+source = "<INDEX>-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "share of the cell in forest classes"
+style = { cmap = "YlGn", cmap_range = [0.0, 1.0], vmin = 0, vmax = 100, ticks = [0, 25, 50, 75, 100] }
+change_unit = { en = "percentage points", pt = "pontos percentuais" }
+change_style = { limit = 60 }
+line_color = "#0b3d1a"
+
+[products.agr]
+root = "{warehouse}/ZENODO/<INDEX>-LULC-MB-INDEX/V100/T1/ASSETS"
+files = { value = "AGR_<IDXRES>/<INDEX>_LULC-MB-INDEX_AGR_<IDXRES>_X1C_{year}.tif" }
+scale = 1
+name = { en = "Farming", pt = "Agropecuária" }
+unit = "%"
+lower_bound = 0
+upper_bound = 100
+source = "<INDEX>-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "share of the cell in farming classes"
+style = { cmap = "YlOrBr", vmin = 0, vmax = 100, ticks = [0, 25, 50, 75, 100] }
+change_unit = { en = "percentage points", pt = "pontos percentuais" }
+change_style = { limit = 60 }
+line_color = "#c8781e"
+
+[products.sil]
+root = "{warehouse}/ZENODO/<INDEX>-LULC-MB-INDEX/V100/T1/ASSETS"
+files = { value = "SIL_<IDXRES>/<INDEX>_LULC-MB-INDEX_SIL_<IDXRES>_X1C_{year}.tif" }
+scale = 1
+name = { en = "Silviculture", pt = "Silvicultura" }
+unit = "%"
+lower_bound = 0
+upper_bound = 100
+source = "<INDEX>-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "share of the cell in planted forest"
+style = { cmap = "PuRd", vmin = 0, vmax = 50, ticks = [0, 10, 20, 30, 40, 50] }
+change_unit = { en = "percentage points", pt = "pontos percentuais" }
+change_style = { limit = 30 }
+line_color = "#8e2f7a"
+
+[products.urb]
+root = "{warehouse}/ZENODO/<INDEX>-LULC-MB-INDEX/V100/T1/ASSETS"
+files = { value = "URB_<IDXRES>/<INDEX>_LULC-MB-INDEX_URB_<IDXRES>_X1C_{year}.tif" }
+scale = 1
+name = { en = "Urban area", pt = "Área urbana" }
+unit = "%"
+lower_bound = 0
+upper_bound = 100
+source = "<INDEX>-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "share of the cell in urban classes"
+style = { cmap = "Reds", vmin = 0, vmax = 50, ticks = [0, 10, 20, 30, 40, 50] }
+change_unit = { en = "percentage points", pt = "pontos percentuais" }
+change_style = { limit = 30 }
+line_color = "#c0302c"
+
+[products.lulc]
+root = "{warehouse}"
+files = { value = "<LULC>{year}.tif" }
+name = { en = "Land use and land cover", pt = "Uso e cobertura da terra" }
+unit = ""
+source = "<LULCSRC>"
+statistic = "MapBiomas class"
+# table: absolute path, or relative to <dir>/configs
+style = { kind = "categorical", classes = { table = "{repo}/plata-lulc/mapbiomas_classes.csv", code = "code", color = "color", label = { en = "label", pt = "label_pt" } } }
+
+# Resident population (census, BRAZILPOP v6): people per cell, log scale, empty cells undrawn
+[products.pop]
+root = "{warehouse}/ZENODO/BRAZILPOP/V600/T1/ASSETS/01K"
+files = { value = "POPULATION_01K_BRAZIL_{year}/BRAZILPOP_V6_POPULATION_RESIDENT_01K_BRAZIL_{year}.tif" }
+scale = 1
+name = { en = "Population", pt = "População" }
+unit = { en = "people per 1 km cell", pt = "pessoas por célula de 1 km" }
+source = "BRAZILPOP v6, resident population, 1 km"
+source_short = "BRAZILPOP"
+statistic = "residents per cell"
+style = { cmap = "plasma_cut", log = true, vmin = 1, vmax = 10000 }
+change_style = { limit = 25 }
+
+[products.pop100]
+root = "{warehouse}/ZENODO/BRAZILPOP/V600/T1/ASSETS/01C"
+files = { value = "POPULATION_01C_BRAZIL_{year}/BRAZILPOP_V6_POPULATION_RESIDENT_01C_BRAZIL_{year}.tif" }
+scale = 1
+name = { en = "Population", pt = "População" }
+unit = { en = "people per 100 m cell", pt = "pessoas por célula de 100 m" }
+source = "BRAZILPOP v6, resident population, 100 m"
+source_short = "BRAZILPOP"
+statistic = "residents per cell"
+style = { cmap = "plasma_cut", log = true, vmin = 1, vmax = 1000 }
+change_style = { limit = 50 }
+
+# =====================================================================
+# Sets, in catalog order inside each area.
+#   id, title     file-name prefix and section title
+#   kind          "panels" (2-3 panels: product, period, kind, baseline, title, style),
+#                 "normals", "story", "index_series"
+#   areas         area ids; products / periods: one figure per combination
+# =====================================================================
+[[sets]]
+id = "LULC"
+title = "Land use and land cover: classes"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh", "guaiba", "lake"]
+panels = [{ product = "lulc", period = "1985", kind = "value" }, { product = "lulc", period = "2023", kind = "value" }]
+
+[[sets]]
+id = "INDEX-SERIES"
+title = "Land use indices: yearly series"
+kind = "index_series"
+areas = ["brazil", "amazonia", "plata", "rsh", "guaiba", "lake"]
+products = ["nat", "for", "agr", "sil", "urb"]
+years = [1985, 2023]
+figure_title = { en = "Land use indices | <AREA>", pt = "Índices de uso da terra | <AREA>" }
+ylabel = { en = "Share of the area (%)", pt = "Parcela da área (%)" }
+
+[[sets]]
+id = "INDEX"
+title = "Land use indices: 1985, 2004, 2023"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh", "guaiba", "lake"]
+products = ["nat", "for", "agr", "sil", "urb"]
+panels = [{ product = "<PRODUCT>", period = "1985", kind = "value" }, { product = "<PRODUCT>", period = "2004", kind = "value" }, { product = "<PRODUCT>", period = "2023", kind = "value" }]
+
+[[sets]]
+id = "INDEX-CHANGE"
+title = "Land use indices: change 1985–2004 and 2004–2023"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh", "guaiba", "lake"]
+products = ["nat", "for", "agr", "sil", "urb"]
+panels = [{ product = "<PRODUCT>", baseline = "1985", period = "2004", kind = "change" }, { product = "<PRODUCT>", baseline = "2004", period = "2023", kind = "change" }]
+
+[[sets]]
+id = "INDEX-MIX"
+title = "Land use indices side by side, 2023"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh", "guaiba", "lake"]
+panels = [{ product = "nat", period = "2023", kind = "value" }, { product = "agr", period = "2023", kind = "value" }, { product = "urb", period = "2023", kind = "value" }]
+
+[[sets]]
+id = "POP"
+title = "Population: 2010 and 2022"
+kind = "panels"
+areas = ["brazil", "rsh", "guaiba"]
+panels = [{ product = "pop", period = "2010", kind = "value" }, { product = "pop", period = "2022", kind = "value" }]
+
+[[sets]]
+id = "POP-CHANGE"
+title = "Population: 2022 and change since 2010"
+kind = "panels"
+areas = ["brazil", "rsh", "guaiba"]
+panels = [{ product = "pop", period = "2022", kind = "value" }, { product = "pop", baseline = "2010", period = "2022", kind = "change" }]
+
+[[sets]]
+id = "POP-100M"
+title = "Population at 100 m"
+kind = "panels"
+areas = ["lake"]
+panels = [{ product = "pop100", period = "2010", kind = "value" }, { product = "pop100", period = "2022", kind = "value" }]
+
+[[sets]]
+id = "POP-100M-CHANGE"
+title = "Population at 100 m: change"
+kind = "panels"
+areas = ["lake"]
+panels = [{ product = "pop100", period = "2022", kind = "value" }, { product = "pop100", baseline = "2010", period = "2022", kind = "change" }]
+
+[[sets]]
+id = "POP-URB"
+title = "Population and urban area"
+kind = "panels"
+areas = ["brazil", "rsh", "guaiba"]
+panels = [{ product = "pop", period = "2022", kind = "value" }, { product = "urb", period = "2022", kind = "value" }]
+
+[[sets]]
+id = "NORMALS"
+title = "Monthly normals"
+kind = "normals"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+products = ["era5_ppt", "era5_q", "era5_aet", "era5_pet", "era5_tas", "era5_swvl4", "modis_aet", "modis_pet", "modis_ndvi", "smap_sm"]
+
+[[sets]]
+id = "STORY"
+title = "Monthly series with maps and anomalies"
+kind = "story"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+products = ["era5_ppt", "era5_q", "era5_aet", "era5_pet", "era5_tas", "era5_swvl4", "chirp_ppt", "modis_aet", "modis_pet", "modis_ndvi", "smap_sm"]
+story = { start = "2001-01", end = "2025-12", dates = ["2016-01", "2018-07", "2020-07", "2022-01", "2024-05"], tick_months = 24 }
+
+# Months: south drought (2022-01), Amazon drought and southern floods (2023-10), the Rio Grande do
+# Sul flood (2024-05), the 2024 dry season (2024-08). None is a SMAP month with swath gaps.
+[[sets]]
+id = "MONTH"
+title = "Month and anomaly"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+products = ["era5_ppt", "era5_q", "era5_aet", "era5_pet", "era5_tas", "era5_swvl4", "chirp_ppt", "modis_aet", "modis_pet", "modis_ndvi", "smap_sm"]
+periods = ["2022-01", "2023-10", "2024-05", "2024-08"]
+panels = [{ product = "<PRODUCT>", period = "<PERIOD>", kind = "value" }, { product = "<PRODUCT>", period = "<PERIOD>", kind = "anomaly" }]
+
+[[sets]]
+id = "DROUGHT"
+title = "Drought indices: SPI-1, SPI-3, SPEI-12 (CHIRP)"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+periods = ["2022-01", "2023-10", "2024-05", "2024-08"]
+panels = [{ product = "chirp_ppt", period = "<PERIOD>", kind = "anomaly", title = { en = "SPI-1 (CHIRP), <PERIOD>", pt = "SPI-1 (CHIRP), <PERIOD>" } }, { product = "chirp_spi3", period = "<PERIOD>", kind = "anomaly", title = { en = "SPI-3 (CHIRP), <PERIOD>", pt = "SPI-3 (CHIRP), <PERIOD>" } }, { product = "chirp_spei12", period = "<PERIOD>", kind = "anomaly", title = { en = "SPEI-12 (CHIRP–FLDAS), <PERIOD>", pt = "SPEI-12 (CHIRP–FLDAS), <PERIOD>" } }]
+
+[[sets]]
+id = "DROUGHT-ERA5"
+title = "Short and long memory: SPI-1, SPI-12 and deep soil water (ERA5)"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+periods = ["2022-01", "2023-10", "2024-05", "2024-08"]
+panels = [{ product = "era5_ppt", period = "<PERIOD>", kind = "anomaly", title = { en = "SPI-1 (ERA5), <PERIOD>", pt = "SPI-1 (ERA5), <PERIOD>" } }, { product = "era5_spi12", period = "<PERIOD>", kind = "anomaly", title = { en = "SPI-12 (ERA5), <PERIOD>", pt = "SPI-12 (ERA5), <PERIOD>" } }, { product = "era5_swvl4", period = "<PERIOD>", kind = "anomaly", title = { en = "Deep soil z-score (ERA5), <PERIOD>", pt = "Solo profundo, z (ERA5), <PERIOD>" } }]
+
+[[sets]]
+id = "CHAIN"
+title = "From rain to vegetation: SPI-1, soil moisture, NDVI anomalies"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+periods = ["2022-01", "2023-10", "2024-05", "2024-08"]
+panels = [{ product = "chirp_ppt", period = "<PERIOD>", kind = "anomaly", title = { en = "SPI-1 (CHIRP), <PERIOD>", pt = "SPI-1 (CHIRP), <PERIOD>" } }, { product = "smap_sm", period = "<PERIOD>", kind = "anomaly", title = { en = "Soil z-score (SMAP), <PERIOD>", pt = "Solo, escore-z (SMAP), <PERIOD>" } }, { product = "modis_ndvi", period = "<PERIOD>", kind = "anomaly", title = { en = "NDVI z-score (MODIS), <PERIOD>", pt = "NDVI, escore-z (MODIS), <PERIOD>" } }]
+
+[[sets]]
+id = "RAIN-SOURCES"
+title = "Rain from two sources: ERA5 and CHIRP"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+periods = ["2023-10", "2024-05"]
+panels = [{ product = "era5_ppt", period = "<PERIOD>", kind = "value" }, { product = "chirp_ppt", period = "<PERIOD>", kind = "value" }]
+
+[[sets]]
+id = "AET-SOURCES"
+title = "Evapotranspiration from two sources: ERA5 and MODIS"
+kind = "panels"
+areas = ["brazil", "amazonia", "plata", "rsh"]
+periods = ["2023-10", "2024-05"]
+panels = [{ product = "era5_aet", period = "<PERIOD>", kind = "value" }, { product = "modis_aet", period = "<PERIOD>", kind = "value" }]
+
+# High-resolution vegetation indices
+[[sets]]
+id = "VI250-NORMALS"
+title = "NDVI and EVI at 250 m: monthly normals"
+kind = "normals"
+areas = ["guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+
+[[sets]]
+id = "VI250-STORY"
+title = "NDVI and EVI at 250 m: monthly series"
+kind = "story"
+areas = ["guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+story = { start = "2001-01", end = "2025-12", dates = ["2005-03", "2012-01", "2020-04", "2022-01", "2024-05"], tick_months = 24 }
+
+[[sets]]
+id = "VI250-MONTH"
+title = "NDVI and EVI at 250 m: month and anomaly"
+kind = "panels"
+areas = ["rsh", "guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+periods = ["2020-04", "2022-01", "2023-10", "2024-04", "2024-05", "2024-06", "2025-01"]
+panels = [{ product = "<PRODUCT>", period = "<PERIOD>", kind = "value" }, { product = "<PRODUCT>", period = "<PERIOD>", kind = "anomaly" }]
+
+[[sets]]
+id = "VI250-YEAR"
+title = "NDVI and EVI at 250 m: year and anomaly"
+kind = "panels"
+areas = ["rsh", "guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+periods = ["2012", "2020", "2022", "2024"]
+panels = [{ product = "<PRODUCT>", period = "<PERIOD>", kind = "value" }, { product = "<PRODUCT>", period = "<PERIOD>", kind = "anomaly" }]
+
+[[sets]]
+id = "VI250-FLOOD"
+title = "NDVI and EVI at 250 m: the flood of May 2024"
+kind = "panels"
+areas = ["guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+panels = [{ product = "<PRODUCT>", period = "2023-05", kind = "value" }, { product = "<PRODUCT>", period = "2024-05", kind = "value" }, { product = "<PRODUCT>", baseline = "2023-05", period = "2024-05", kind = "change", title = { en = "Change, 2023-05 to 2024-05", pt = "Mudança, 2023-05 a 2024-05" } }]
+
+[[sets]]
+id = "VI250-SEASONS"
+title = "NDVI and EVI at 250 m: seasons of 2023"
+kind = "panels"
+areas = ["guaiba", "lake"]
+products = ["ndvi250", "evi250"]
+panels = [{ product = "<PRODUCT>", period = "2023-01", kind = "value" }, { product = "<PRODUCT>", period = "2023-07", kind = "value" }, { product = "<PRODUCT>", period = "2023-10", kind = "value" }]

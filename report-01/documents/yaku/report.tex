@@ -1,0 +1,1116 @@
+% YAKU — hydroclimatic datasets (draft)
+% Built by build.py. Figures: figures/<script>/*.toml. values.tex is written by the build and
+% sets \graphicspath to the folder of the built figures.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\input{values}
+
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{YAKU project\\Hydroclimatic datasets: assembly and first results}
+\author{}
+\date{Draft, \today}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------------
+\section{Methods}
+\label{sec:methods}
+
+Every product goes through the same chain, cell by cell on its own grid:
+(1)~retrieval of the source data at world or continental extent;
+(2)~a monthly value $X_{y,m}$ for year $y$ and calendar month $m$;
+(3)~monthly normals, the mean $\mu_m$ and standard deviation $\sigma_m$ of
+$X_{y,m}$ over a baseline of years $\mathcal{B}$;
+(4)~anomalies of each month against the normal of its calendar month.
+
+\subsection{Data retrieval}
+\label{sec:retrieval}
+
+The data were assembled in two families with complementary strengths. A
+reanalysis gives every term of the land water balance on one consistent grid,
+without gaps, over eight decades; but it is a model constrained by observations,
+and its rainfall in particular is a forecast field, weakest in steep terrain such
+as the Andes. Satellite products observe the surface more directly and at finer
+resolution, but each sees one variable, through its own sensor and retrieval,
+over a record of at most four decades. YAKU therefore uses the reanalysis as its
+backbone and the satellite products as independent checks, so that no
+conclusion rests on a single model. All products were retrieved and processed at
+world or continental extent and only then read over the five study areas
+(Figure~\ref{fig:inventory}); the same archive serves any other site in these
+domains without new downloads.
+
+\textbf{ERA5} \citep{hersbach2020,era5single} is the fifth-generation reanalysis of
+the European Centre for Medium-Range Weather Forecasts: a 4D-Var assimilation of
+satellite and in-situ observations into the IFS forecast model, delivered hourly
+at 0.25\textdegree{} (about 28~km) from 1940. Six variables were kept, chosen to
+describe both the supply and the demand of water: precipitation, actual
+evapotranspiration, runoff and soil water in the deepest layer (100--289~cm, the
+slow memory of the soil), together with 2~m air temperature and potential
+evaporation. The hourly fields were reduced to daily values on Google Earth
+Engine \citep{gorelick2017} over two continental boxes, South America and Europe
+with North Africa, and the monthly record runs from 1945 to 2025. ERA5 is the
+only source here that closes the water balance and spans the 1991--2020 normal
+period, which makes it the reference against which every other source is read.
+Its potential evaporation is unrealistically low over humid forests, a known
+feature of the product that limits its use in the Amazon.
+
+\textbf{CHIRP v3} \citep{funk2026,chirps3data}, from the Climate Hazards Center
+(CHC, University of California, Santa Barbara), estimates rainfall from the
+duration of cold cloud tops in geostationary thermal-infrared imagery,
+calibrated against a high-resolution rainfall climatology. CHIRP is the stage of
+the CHIRPS3 chain before station data are blended in, so it does not change as
+gauge networks open and close. It covers 60\textdegree S--60\textdegree N at
+0.05\textdegree{} (about 6~km), in pentads, since 1981. Its role is the first
+independent check of ERA5 rainfall, at a grid twenty-five times finer in area.
+The CHC also publishes drought indices on the same grid, which were taken
+as released: the Standardized Precipitation Index (SPI; \citealp{mckee1993}) and
+the Standardized Precipitation--Evapotranspiration Index (SPEI;
+\citealp{vicente2010}), the latter adding atmospheric demand from the FLDAS
+reference evapotranspiration \citep{mcnally2017}. They give a second, independent
+reading of the dry and wet months flagged by the ERA5 indices.
+
+\textbf{MODIS ET} \citep{mod16a2gf,mu2011} is the MOD16 evapotranspiration of
+NASA's Terra satellite: a Penman--Monteith model driven by MODIS land cover, leaf
+area, albedo and fraction of absorbed radiation, with meteorology from a
+reanalysis, delivered as gap-filled 8-day totals at 500~m since 2000. It provides
+both actual and potential evapotranspiration, the two ERA5 terms that are hardest
+to verify. Because its weather inputs also come from a model, MODIS ET is a
+semi-independent check: it agrees with ERA5 on the atmosphere but brings its own
+description of the vegetation.
+
+The normalized difference vegetation index, \textbf{MODIS NDVI}
+\citep{mod13a3}, taken from the monthly MOD13A3 product at 1~km, is not a water variable but the response
+of the vegetation to water over the previous weeks. Greenness integrates rain,
+soil water and temperature into one observed signal, lagging the rainfall by a
+month or more, and marks the landscapes where wetness persists. It is kept at
+1~km for local detail and at 10~km for continental views.
+
+\textbf{SMAP} \citep{smapv5,smapv6,entekhabi2010}, the Soil Moisture Active
+Passive mission, measures the L-band (1.4~GHz) microwave emission of the soil,
+which falls as water content rises. The enhanced Level-3 product gives the
+volumetric water content of the top few centimetres on a 9~km grid, daily for
+the morning and evening passes, since 2015. It is the only direct observation of
+soil wetness in the set. Its depth differs from that of the ERA5 deep layer: the
+surface reacts to each storm within days, the deep layer integrates seasons, and
+the contrast between them is itself informative. Its short record means that its
+normals use the whole period, a caveat for any anomaly.
+
+Table~\ref{tab:sources} lists, for each product, the format as distributed by
+its source, what was done to it, and the format of the monthly files used here.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{Sources, formats and transformations. Every monthly series then goes
+    through the normals and anomalies of Sections~\ref{sec:normals}--\ref{sec:indices}.}
+  \label{tab:sources}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}
+      >{\raggedright\arraybackslash}X
+      >{\raggedright\arraybackslash}X
+      >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Product & Source format & Transformations & Output (monthly files) \\
+    \midrule
+    ERA5 & Hourly fields, 0.25\textdegree{} regular lat--lon grid, global
+      (ECMWF/ERA5/HOURLY on Earth Engine): total precipitation, 2~m temperature,
+      potential evaporation, total evaporation, total runoff, volumetric soil water
+      layer~4 (100--289~cm)
+    & Hourly $\to$ UTC day (sum or mean of 24 hours, Earth Engine), clipped to the
+      SA and EUW boxes; day $\to$ month (sum for fluxes, mean for states; every day
+      required); normals 1991--2020; A, R, Z; SPI and SRI (1, 3, 6, 12 months)
+    & NetCDF (CF-1.8), one file per year and statistic, int16 packed
+      (precision 0.1 or 0.01), 0.25\textdegree{} \\
+    CHIRP v3 & Pentadal rainfall GeoTIFF, 0.05\textdegree{}, 60\textdegree S--60\textdegree N, mm
+    & Monthly total = sum of the six pentads of the month
+    & GeoTIFF, uint16, whole mm, nodata 65535, 0.05\textdegree{} \\
+    CHC SPI, SPEI & GeoTIFF, 0.05\textdegree{}; SPI per pentad, SPEI per month
+      (1996--2025 climatology, set by CHC)
+    & Taken as published: SPI ending at the last pentad of each month (SPI-1, 2,
+      3 months); SPEI 1, 2, 3, 6, 9, 12 months
+    & GeoTIFF, int16, $\times 1000$, nodata $-32768$ \\
+    MODIS ET (MOD16A2GF v061) & 8-day composites, 500~m sinusoidal grid,
+      int16, $\times 0.1$~kg\,m$^{-2}$; ET and PET
+    & Sum of the 8-day composites starting in the month (Earth Engine); mean to
+      10~km; reprojected to a 0.1\textdegree{} lat--lon grid; normals 2001--2021; A, R, Z
+    & GeoTIFF, int16, 0.1~mm, nodata 32767, 0.1\textdegree{} \\
+    MODIS NDVI (MOD13A3 v061) & Monthly composites, 1~km sinusoidal grid,
+      int16, $\times 0.0001$, with pixel reliability (SummaryQA)
+    & QA mask (good and marginal kept), exported at 1~km lat--lon (Earth Engine);
+      land mask, crop, NDVI $\times 100$; a 10~km version derived from the 1~km;
+      normals 2001--2021; A, R, Z
+    & GeoTIFF, int8, NDVI $\times 100$, nodata 127, 0.009\textdegree{} and
+      0.0898\textdegree{} \\
+    SMAP (SPL3SMP\_E v005, v006) & Daily 9~km EASE-Grid~2.0 surface soil moisture,
+      m$^3$\,m$^{-3}$, morning and evening passes; v005 to 2023-12-03, v006 after
+    & 7-day mean composites of both passes, windows restarting each month (Earth
+      Engine, EPSG:4326, 9~km); monthly mean of the weeks; normals 2015--2025; A, R, Z
+    & GeoTIFF, float32, m$^3$\,m$^{-3}$, nodata NaN, 0.0808\textdegree{} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{inventory/inventory_clean.jpg}
+  \caption{Datasets assembled for YAKU.
+    (a)~Extent of retrieval and computation: MODIS ET, MODIS NDVI and SMAP
+    worldwide; CHIRP over 60\textdegree S--60\textdegree N; ERA5 over two
+    continental boxes (South America; Europe and North Africa); study areas in black.
+    (b)~Monthly records (light) and normals baselines (dark), with variables,
+    grid and native time step.}
+  \label{fig:inventory}
+\end{figure}
+
+Table~\ref{tab:variables} turns the inventory around, from products to the
+quantities they measure. Only rain is covered twice, by ERA5 and by CHIRP;
+evapotranspiration has a reanalysis and a satellite version; and the soil
+appears at two depths that do not overlap, the deep layer of ERA5 and the
+surface of SMAP. Vegetation has no counterpart in the reanalysis at all. This is
+the map of what can be checked against what in the rest of the report.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Variables per product, as held in the warehouse (South America and
+    the European--North African window). Statistics are monthly, built from daily
+    values; ``indices'' are the standardized anomalies besides the A, R and Z of
+    Section~\ref{sec:normals}.}
+  \label{tab:variables}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright}p{2.4cm}>{\raggedright}X>{\raggedright}p{2.9cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
+    \toprule
+    Quantity & ERA5 (0.25\textdegree, 1945--2025) & CHIRP v3 (0.05\textdegree, 1981--2025) & MODIS / SMAP (10~km) \\
+    \midrule
+    Rain & monthly total; peak hourly rate; hours with at least 1~mm. SPI-1, 3, 6, 12 & monthly total. SPI-1, 2, 3 (CHC) & -- \\
+    Water balance & -- & SPEI-1, 2, 3, 6, 9, 12 (CHC, with FLDAS reference ET) & -- \\
+    Air temperature & mean of daily mean, maximum and minimum; monthly extremes & -- & -- \\
+    Potential ET & monthly total & -- & MODIS, monthly total (2000--2025) \\
+    Actual ET & monthly total & -- & MODIS, monthly total (2000--2025) \\
+    Runoff & monthly total; peak hourly amount. SRI-1, 3, 6, 12 & -- & -- \\
+    Soil water & layer 4, 100--289~cm, monthly mean & -- & SMAP, surface ($\sim$5~cm), monthly mean (2015--2025) \\
+    Vegetation & -- & -- & MODIS NDVI, monthly (2000--2025; also 1~km) \\
+    Wind & 10~m speed, mean and maximum; direction (circular mean) & -- & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Monthly values}
+
+Fluxes (rain, runoff, evapotranspiration) are monthly totals and states
+(temperature, soil water, NDVI) monthly means. For ERA5, hourly values are first
+reduced to UTC days, $d_t$ (sum or mean of the 24 hours), and then to months,
+\begin{equation}
+  X_{y,m} = \sum_{t \in (y,m)} d_t \quad \text{(fluxes)}, \qquad
+  X_{y,m} = \frac{1}{N_{y,m}} \sum_{t \in (y,m)} d_t \quad \text{(states)},
+\end{equation}
+where $N_{y,m}$ is the number of days in the month; every day is required, so a
+single missing day leaves the month missing. The CHIRP monthly total is the sum
+of the six pentads of the month. MODIS ET sums the 8-day composites whose period
+starts in the month, so a composite running into the next month is counted in
+full, which shifts a few days of evapotranspiration across month boundaries.
+MODIS NDVI is used as published, a monthly composite, after quality masking.
+SMAP daily retrievals of both passes are averaged into 7-day composites that
+restart on day~1 of each month, so no week straddles two months, and the month
+is the mean of its weeks.
+
+\subsection{Normals}
+\label{sec:normals}
+
+A monthly value means little on its own. Forty millimetres of rain in May is a
+deluge in southern Tunisia and a drought in the Ecuadorian Amazon; the number
+acquires meaning only against what is usual for that place and that time of
+year. The normal supplies this yardstick. For each cell and calendar month $m$,
+it is the mean and the standard deviation of the monthly values over a baseline
+of years $\mathcal{B}$, counting the $n_m$ years with data:
+\begin{equation}
+  \mu_m = \frac{1}{n_m} \sum_{y \in \mathcal{B}} X_{y,m}, \qquad
+  \sigma_m = \sqrt{\frac{1}{n_m - c} \sum_{y \in \mathcal{B}} \left(X_{y,m} - \mu_m\right)^2 }.
+\end{equation}
+The twelve means $\mu_1,\dots,\mu_{12}$ are the seasonal cycle itself, the shape
+of the wet and dry seasons that matters most for health, since the timing and
+persistence of wet conditions shape the pathways of water- and vector-borne
+disease. The twelve standard deviations say how much each month tends to stray
+from that shape. ERA5 normals use the sample standard deviation ($c = 1$); the
+MODIS and SMAP normals, built with a different tool, use the population one
+($c = 0$), which is smaller by a factor $\sqrt{(n-1)/n}$, about 2.5\% for 20 years.
+
+The baseline is a choice, not a fact of nature (Table~\ref{tab:baselines}). ERA5
+follows the current standard normal of the World Meteorological Organization,
+1991--2020. The satellite records are shorter and must use what they have: the
+first two decades of MODIS, the whole of SMAP's decade, and the 1996--2025
+climatology chosen by the CHC for its indices. A normal that includes the year
+under study, as SMAP's does, slightly understates that year's departure, and a
+decade is a short sample for a standard deviation; SMAP anomalies are therefore
+best read for their sign and pattern rather than their exact size.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Baselines of the normals.}
+  \label{tab:baselines}
+  \begin{tabular}{lll}
+    \toprule
+    Product & Baseline $\mathcal{B}$ & Note \\
+    \midrule
+    ERA5 & 1991--2020 & WMO standard normal \\
+    MODIS ET, MODIS NDVI & 2001--2021 & \\
+    SMAP & 2015--2025 & the whole record \\
+    CHIRP SPI, SPEI & 1996--2025 & set by the provider (CHC) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Anomalies}
+
+An anomaly is the distance between a month and its normal, and there are three
+useful ways to measure it:
+\begin{align}
+  A_{y,m} &= X_{y,m} - \mu_m && \text{absolute anomaly (product unit)} \\
+  R_{y,m} &= 100\,\frac{X_{y,m} - \mu_m}{\mu_m} && \text{relative anomaly (\%)} \\
+  Z_{y,m} &= \frac{X_{y,m} - \mu_m}{\sigma_m} && \text{standardized anomaly (z-score)}
+\end{align}
+Each answers a different question. The absolute anomaly $A$ keeps physical
+units, so it is the one to use when water is counted: 50~mm of missing rain is
+50~mm missing from the soil, whatever the climate. The relative anomaly $R$ makes
+wet and dry regions comparable, since half the usual rain is a shortfall
+everywhere, but it explodes where the normal is close to zero, and a desert that
+receives 2~mm instead of 1~mm shows a $+100\%$ anomaly that nobody would call a
+wet month. The standardized anomaly $Z$ measures a month in units of its own
+variability, and so speaks of rarity: in a variable close to a normal
+distribution, such as temperature, $|Z| > 2$ happens in about one month in
+twenty.
+
+All three become unstable in the same place, where the denominator vanishes.
+ERA5 leaves $R$ missing where $|\mu_m| < 5$~mm and $Z$ where $\sigma_m$ falls
+below a small floor (0.01~\textdegree C, 0.01~mm, $10^{-4}$~m$^3$\,m$^{-3}$); the
+MODIS and SMAP files do so only where the normal or its standard deviation is
+exactly zero. Even above these floors, a cell that barely varies from year to
+year can return a $Z$ of several tens: the deep soil layer of ERA5 is the usual
+culprit. Maps therefore clip the scale at $\pm 3$, and an extreme $Z$ should be
+read as \emph{unusual for this cell}, not as \emph{large}.
+
+\subsection{Standardized indices: SPI and SRI (ERA5)}
+\label{sec:indices}
+
+The z-score assumes a symmetric, bell-shaped variability, and rainfall is
+nothing of the kind. Monthly totals are bounded at zero, skewed towards rare
+heavy months, and in dry seasons often exactly zero; a $Z$ of $-1$ in a desert
+may be impossible while a $Z$ of $+4$ is merely a storm. The Standardized
+Precipitation Index (SPI; \citealp{mckee1993}) resolves this by fitting the
+actual distribution of the totals and translating each month's probability into
+the scale of a standard normal variable. The Standardized Runoff Index (SRI;
+\citealp{shukla2008}) applies the same recipe to runoff.
+
+The totals are first accumulated over $k$ months ending in month $m$,
+\begin{equation}
+  S^{(k)}_{y,m} = \sum_{j=0}^{k-1} X_{(y,m)-j},
+\end{equation}
+with $k = 1, 3, 6$ and 12. The time scale is the point of the index: SPI-1
+follows the weather of one month, SPI-3 the soil and the season, SPI-12 the
+reservoirs and the aquifers. For each calendar month over 1991--2020, $q$ is the
+share of zero totals and a gamma distribution is fitted to the rest by maximum
+likelihood, using Thom's approximation \citep{thom1958}:
+\begin{equation}
+  D = \ln \bar{S} - \overline{\ln S}, \qquad
+  \alpha = \frac{1}{4D}\left(1 + \sqrt{1 + \frac{4D}{3}}\right), \qquad
+  \beta = \frac{\bar{S}}{\alpha}.
+\end{equation}
+Each total is then given its cumulative probability and mapped to the standard
+normal quantile with the same probability:
+\begin{equation}
+  H(S) = q + (1 - q)\, G(S;\alpha,\beta), \qquad
+  \mathrm{SPI} = \Phi^{-1}\!\left(H(S)\right).
+\end{equation}
+The result reads like a z-score but means a probability. An SPI of $-1$ is a
+month drier than about 84\% of the same months in the baseline, $-2$ drier than
+about 98\%; by the usual convention, $-1$ to $-1.5$ is moderately dry, $-1.5$ to
+$-2$ severely dry and below $-2$ extremely dry, with the same classes for wet
+months. The index is capped at $\pm 3.09$, the one-in-a-thousand quantile, and
+left missing where the baseline has fewer than 10 non-zero totals, too few for a
+credible fit; the dry gaps of the runoff maps are these cells.
+
+\subsection{Standardized indices from the provider: CHIRP SPI and SPEI}
+
+Over the CHIRP grid, the SPI and its companion, the Standardized
+Precipitation--Evapotranspiration Index (SPEI), are the Climate Hazards Center's
+own products, used as released with their 1996--2025 climatology. The SPEI
+\citep{vicente2010} answers a limitation of the SPI: rain alone says nothing of
+how much water the atmosphere takes back, and a normal rainy season under a heat
+wave can still dry the land. The SPEI therefore standardizes the climatic water
+balance,
+\begin{equation}
+  D_{y,m} = P_{y,m} - \mathrm{ET}_{0,y,m},
+\end{equation}
+rainfall $P$ from CHIRPS3 minus the reference evapotranspiration
+$\mathrm{ET}_0$ of FLDAS \citep{mcnally2017} (FAO Penman--Monteith). Because $D$
+can be negative, the gamma distribution no longer applies and a three-parameter
+log-logistic distribution is fitted instead. Where SPI and SPEI disagree, the
+difference is the signature of temperature and evaporative demand.
+
+\subsection{Area values}
+\label{sec:area}
+
+Everything above describes single cells. Studies of health work with places, a
+province or a catchment, and the step from cells to places hides a trap. The
+anomaly of a region is not the average of the anomalies of its cells: ratios
+and probabilities do not average linearly, and a region-wide drought can be
+diluted by a few cells with extreme values. The correct order is the reverse.
+The monthly values are first averaged over the region, weighted by cell area;
+the region then receives its own normal, and its anomaly or index is computed on
+that series exactly as for a cell.
+
+\todo{area series: to be built with the H3 database.}
+
+% ---------------------------------------------------------------------
+\section{Reanalysis data (ERA5)}
+
+The six ERA5 variables are best understood as the terms of one budget. Over a
+month, the water that falls on a cell either returns to the atmosphere, leaves
+as runoff, or changes the storage of the soil,
+\begin{equation}
+  P = \mathrm{AET} + Q + \Delta S,
+\end{equation}
+while temperature and potential evaporation set the demand that the atmosphere
+places on that water. Read in this way, the maps of this section stop being six
+separate pictures. A dry month in rainfall should show, with some delay, in
+runoff and in the deep soil; a hot month should raise potential evaporation, and
+raise actual evapotranspiration only where the soil has water to give. Where
+these expectations hold, the reanalysis is telling a consistent story; where
+they fail, the reader learns where the model is least to be trusted.
+
+The section moves in four steps, from the map of a single month to the history
+of a place. It first shows what the reanalysis holds, several fields for one
+month over two continents. It then establishes what is usual: the monthly
+normals and the seasonal rhythm of wetness on which the health analysis depends,
+a single rainy season centred on winter in Mediterranean Tunisia against the
+contrasted coast, Andes and Amazon of Ecuador. Only then does it measure a month
+against that rhythm, as an anomaly, and finally follows the anomalies of Tunisia
+and Ecuador through time.
+
+\subsection{One month across two continents}
+\label{sec:era5-month}
+
+A reanalysis does not deliver one variable but a whole state of the land and the
+atmosphere, every field computed by the same model at the same instant. The
+first benefit is simple to see: several processes can be read side by side, on
+the same grid and for the same month, without the doubt that comes from
+stitching together sources with different gaps, grids and dates. May 2024 serves
+as the example.
+
+Figure~\ref{fig:era5-pq-sa} sets rain beside the runoff it produces over South
+America. The two maps share a skeleton, the equatorial rain belt and a second
+core of rain over Rio Grande do Sul, in the far south of Brazil, where the worst
+floods in the state's recorded history were unfolding. Yet runoff is no copy of
+rain. The rain that falls on the open ocean has no runoff at all, and on land the
+ratio between the two maps varies: the Andean slopes and the far south turn a
+large share of their rain into runoff, while the central Amazon, with a deep and
+thirsty soil, returns most of it to the air. The difference between the two
+panels is, in effect, a map of how much water the land kept.
+
+Figure~\ref{fig:era5-pq-euw} repeats the pair over Europe and North Africa, the
+second continental domain retrieved for YAKU. The same physics produces a
+different geography: a wet month over the Alps and central Europe, runoff
+concentrated on mountains and on the wet north-western fringe, and almost
+nothing on the Saharan margin, where the study areas of Morocco and Tunisia lie.
+The same files and the same processing serve both continents.
+
+Figure~\ref{fig:era5-tp-sa} turns from water to energy. Air temperature traces
+the relief more sharply than any other field, with the cold spine of the Andes
+cutting through a warm continent, and potential evaporation, the water the
+atmosphere would take from an ever-wet surface, follows temperature and
+radiation: highest over the warm, sunny interior of Brazil, lowest in the cool
+south. Its speckled collapse over the Amazon is not a feature of the climate but
+a known weakness of ERA5 over humid forests, a reminder that each field must be
+read with its own limits. The deep soil, finally, shows how slowly some of these fields move.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/sa/compare_maps/ERA5_PPT_Q_2024-05_SA_clean.jpg}
+  \caption{Rain and runoff, May 2024, South America (ERA5). (a)~Precipitation
+    and (b)~runoff, monthly totals of the daily values; runoff over land only.}
+  \label{fig:era5-pq-sa}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/euw/compare_maps/ERA5_PPT_Q_2024-05_EUW_clean.jpg}
+  \caption{Rain and runoff, May 2024, Europe and North Africa (ERA5), as in
+    Figure~\ref{fig:era5-pq-sa}.}
+  \label{fig:era5-pq-euw}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/sa/compare_maps/ERA5_TAS_PET_2024-05_SA_clean.jpg}
+  \caption{Atmospheric demand, May 2024, South America (ERA5). (a)~Monthly mean
+    2~m air temperature. (b)~Potential evaporation, monthly total, land only.}
+  \label{fig:era5-tp-sa}
+\end{figure}
+
+Rain is the fast variable of the budget; the deep soil is the slow one.
+Figure~\ref{fig:era5-swvl4-dates} compares the soil water of the deepest ERA5
+layer, 1 to 3~m below the surface, in May 2023 and May 2024, on one colour scale.
+At this depth the water of a single storm barely registers; what the map records
+is the balance of many months of rain and evapotranspiration. The broad
+geography is the same in both years: a saturated Amazon, a dry diagonal from the
+Atacama to north-eastern Brazil, a moist south-east. The year between them is
+what changed. May 2023 came just before the dry season that turned into the
+drought; by May 2024 a full year of deficit had drawn down the store over the
+south-western Amazon, from Peru and Bolivia to Rondônia and Mato Grosso, while the
+soils of Rio Grande do Sul had filled under weeks of flood rain. The map of the
+slow variable thus keeps the memory that the monthly rain has already lost.
+Averaged over the land cells of the domain, the change is small, from 0.351 to
+0.346~m$^3$\,m$^{-3}$, because losses in the north and gains in the south
+partly cancel: one more reason to read such fields region by region rather than
+as a continental mean, and to ask first what is usual for each region and season.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/sa/compare_maps/ERA5_SWVL4_2023-05_2024-05_SA_clean.jpg}
+  \caption{Deep soil water (100--289~cm), South America (ERA5): monthly mean of
+    (a)~May 2023 and (b)~May 2024, on one colour scale; land only.}
+  \label{fig:era5-swvl4-dates}
+\end{figure}
+
+\subsection{The seasonal rhythm of wetness}
+\label{sec:era5-seasons}
+
+Anomalies need a yardstick, and the yardstick is the seasonal cycle. For the
+health questions of YAKU the cycle matters in its own right: it decides when the
+land is wet, for how long, and how sharply wet turns to dry. The monthly normals
+of 1991--2020 describe it, and Tunisia, one of the two smallest study countries,
+is a good place to learn to read them, starting with the most familiar variable
+of all.
+
+Temperature in Tunisia (Figure~\ref{fig:era5-tas-tn}) has seasons that need no
+explanation. The national mean climbs from 10.8~\textdegree C in January to
+29.9~\textdegree C in July and August, a swing of almost 20 degrees, and every
+year of the record follows the same arch within a degree or two. The maps add the
+geography: in winter the cold sits on the north-western highlands, in summer the
+heat on the Saharan south, while the coast stays milder in both seasons. The
+histogram, with its two humps, is simply the winter and the summer country.
+
+Water follows another calendar. Runoff, the share of the rain that is not taken
+back by the vegetation and the air but spills into soils, streams and rivers, is
+in effect the rain that counts for floods and for the water people meet. In
+Tunisia (Figure~\ref{fig:era5-q-tn}) its season runs against the heat: runoff
+peaks at about 0.6~mm in March and falls below 0.1~mm in July, when the
+temperature is highest, so that the wet season is the cool one, from September to
+April. The amounts are tiny. The rain, some 200~mm a year on the national
+average, mostly returns to the air, and only about 2\% of it runs off, nearly all
+from one corner, the wet hills of the north-west that receive the winter storms
+of the Mediterranean. The grey curves show how erratic the season is: in some
+years a single month runs off several times the normal, in others almost nothing
+flows. Wetness in Tunisia is a local, seasonal and irregular event, which is
+precisely what makes its anomalies matter.
+
+Ecuador (Figure~\ref{fig:era5-q-ec}) is the counterpoint, and the contrast is of
+two orders of magnitude. Runoff is large every month, from about 115~mm in
+September to 275~mm in March and April, following the rain with a lag of a few
+weeks: the peak of the wet season, in March, lasts into April in the rivers. Its
+geography is stable through the year, highest on the Andean slopes and in the
+north, while the coastal lowland dries out in the second half of the year. Over
+the year, ERA5 converts about three quarters of Ecuador's rain into runoff, a
+high share that probably owes something to the reanalysis's excess of rain over
+the Andes and is one of the points the satellite products are asked to check.
+Where Tunisia's question is whether water will flow at all, Ecuador's is how much
+and where.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/tn/normals_grid/ERA5_TAS_NORMALS_TN_clean.jpg}
+  \caption{Air temperature normals 1991--2020, Tunisia (ERA5). (a)~Mean 2~m air
+    temperature of each calendar month; $\mu$: national mean, area-weighted.
+    (b)~Seasonal cycle of the national mean in every year 1945--2025 (grey) and
+    the normal (black). (c)~Distribution of the cell values of the twelve maps, as
+    a share of the national area.}
+  \label{fig:era5-tas-tn}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/tn/normals_grid/ERA5_Q_NORMALS_TN_clean.jpg}
+  \caption{Runoff normals 1991--2020, Tunisia (ERA5), as in
+    Figure~\ref{fig:era5-tas-tn}; panel~(b) shown up to 0.8~mm, so that wetter
+    years run off the chart.}
+  \label{fig:era5-q-tn}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/ec/normals_grid/ERA5_Q_NORMALS_EC_clean.jpg}
+  \caption{Runoff normals 1991--2020, Ecuador (ERA5), as in
+    Figure~\ref{fig:era5-tas-tn}; panel~(b) shown up to 400~mm.}
+  \label{fig:era5-q-ec}
+\end{figure}
+
+\subsection{From amount to anomaly}
+\label{sec:era5-anomaly}
+
+With the normals in hand, a month can be measured against what is usual for it. The
+maps of Section~\ref{sec:era5-month} say how much; they do not say whether it was much. Set the rain
+of May 2024 beside its SPI-1 (Figure~\ref{fig:era5-spi-sa}) and the same month
+tells a different story. The rain map is dominated by the equatorial belt, as
+almost every May is; the eye goes to the purple and learns little that a
+climate atlas would not already show. The SPI, which measures each cell against
+its own Mays of 1991--2020, removes that permanent geography and leaves only
+what was unusual.
+
+Two features then stand out, and neither is obvious in the amounts. The first is
+a vast deficit over the central and eastern Amazon, with SPI below $-2$ over
+much of the basin: rain there was not absent, the map still shows tens of
+millimetres, but it was lower than in nearly every May of the reference period,
+in the second year of the drought that had already brought rivers of the basin to
+record lows in 2023. The second is the compact surplus over Rio Grande do Sul and
+Uruguay, the rains behind the floods of that month. In the amounts it appears as
+a secondary band, weaker than the equatorial belt; in the SPI it is the most
+anomalous wet place on the continent.
+
+The lesson generalizes, and it is the reason the rest of this report works with
+anomalies. A dry month in a wet place can carry more rain than a wet month in a
+dry place, and only the comparison with the local normal tells which was which.
+For health, where exposure depends on departures from what a population and its
+environment are used to, the anomaly is usually the more relevant signal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/sa/month_anomaly/ERA5_PPT_SPI-01M_2024-05_SA_clean.jpg}
+  \caption{Rain and its anomaly, May 2024, South America (ERA5).
+    (a)~Precipitation, monthly total. (b)~SPI-1 against the Mays of 1991--2020:
+    wetter than usual in blue, drier in red; $\pm 1$, $\pm 2$ and $\pm 3$ mark
+    on each side, roughly one May in six, one in forty and one in seven hundred.}
+  \label{fig:era5-spi-sa}
+\end{figure}
+
+The SPI has one more dimension, the time over which rain is accumulated, and it
+is the one most often overlooked. Figure~\ref{fig:era5-spi-scales} shows the same
+month, December 2024, through two windows. SPI-1 asks whether December itself
+was wet or dry, and its answer is a patchwork: the rainy season had returned,
+with a wetter than usual north-western Amazon and south-eastern coast, a few dry
+pockets in central Brazil and the north-east, and much of the continent near
+normal. SPI-12 asks the same question of the twelve months ending in December,
+and the patchwork disappears under a single, continental deficit centred on the
+Amazon and reaching south into central Brazil. Both answers are correct. A month
+of normal rain does not refill rivers, aquifers or deep soils emptied by a year
+of drought; the short window describes the weather people live through, the long
+one the water stores that the land and its users depend on. Which window is
+relevant depends on the process: SPI-1 for flash floods and the breeding sites of
+mosquitoes, longer windows for water supply and the drying of rivers and wells.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/sa/compare_maps/ERA5_SPI-01M_SPI-12M_2024-12_SA_clean.jpg}
+  \caption{One month, two time scales: December 2024, South America (ERA5).
+    (a)~SPI-1, rain of December alone. (b)~SPI-12, rain of January to December
+    2024. Both against 1991--2020; wetter than usual in blue, drier in red.}
+  \label{fig:era5-spi-scales}
+\end{figure}
+
+\subsection{Regional histories of anomalies}
+
+A map shows one month; a place lives through all of them. The last step follows
+Ecuador's runoff through eleven years (Figure~\ref{fig:era5-story-q-ec}). The
+upper chart is the national mean, with the spread of the cells around it; the
+lower one is the national mean of the SRI-1 maps, each cell's runoff against what
+is usual for that cell and calendar month. This is an average of indices, not the
+index of the national runoff: cells that depart in opposite directions cancel, so
+the averaged SRI-1 stays closer to zero than any single cell, and a national value
+of $-2$ means that nearly the whole country was very dry at once. The seasonal rhythm of Section~\ref{sec:era5-seasons}
+dominates the first chart and has disappeared from the second, which keeps only
+what the season does not explain. Five months are opened as maps: three ordinary
+months, whose national SRI-1 is close to zero, and the two extremes of the period.
+
+The ordinary months are the more instructive. A national SRI-1 of zero does not
+mean a normal country. In July 2022 the Andean slopes ran wetter than usual and
+the coast and the Amazon drier, and the mean averaged them away; in August 2015
+and January 2020 the departures were smaller but just as mixed. The extremes, by
+contrast, are coherent. March 2017, the wettest month of the period (SRI-1
+$+1.2$), is the coastal El Ni\~no that flooded the Pacific lowlands of Ecuador and
+Peru, and the map shows wetness almost everywhere, strongest on the coast and in
+the south. September 2024, the driest ($-2.1$), belongs to the drought of 2024,
+which emptied the reservoirs of Ecuador's hydropower and left the country with
+daily power cuts in the following months; there the whole country, and above all
+the Amazon, is red. Below the mean of a country lies a map, and only extremes are
+large enough to make the map uniform: this is why the health analysis works with
+area values of smaller units (Section~\ref{sec:area}) rather than national means.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{era5/ec/series_story/ERA5_Q_SRI-01M_STORY_value-anomaly_EC_clean.jpg}
+  \caption{Runoff and its anomaly, Ecuador, 2015--2025 (ERA5). (a)~National mean
+    (area-weighted) of monthly runoff, with the interquartile range of the cells
+    (top), and national mean of the cell SRI-1 maps, against 1991--2020 (bottom). (b)~Maps of the five marked months: three
+    with a national SRI-1 near zero (2015-08, 2020-01, 2022-07) and the wettest
+    (2017-03) and driest (2024-09) months of the period; $\mu$: national mean.}
+  \label{fig:era5-story-q-ec}
+\end{figure}
+
+\todo{the same story for Tunisia; other variables (rain and SPI, soil water) if wanted.}
+
+% ---------------------------------------------------------------------
+\section{Remote sensing data}
+
+The satellite products are introduced as witnesses rather than as a second
+model. Each observes a different facet of the same water: CHIRP the rain that
+falls, MODIS ET the water that the vegetation returns to the air, NDVI the
+greenness that this water sustains, and SMAP the moisture held in the first
+centimetres of soil. None of them sees the whole budget, and each carries the
+blind spots of its sensor: infrared rainfall estimates struggle with warm-cloud
+rain on coasts and mountains, optical indices lose the ground under persistent
+cloud, and microwave soil moisture is masked by dense forest and frozen soil.
+
+Their strength is that they fail differently from the reanalysis. When CHIRP,
+SMAP and NDVI agree with ERA5 that a season was dry, the conclusion stands on
+independent legs; when they disagree, the disagreement is information. The
+section follows the same path as the previous one, single months first, then
+regional series and seasonal cycles, so that the two families can be read side
+by side.
+
+The variables each product holds are listed in Table~\ref{tab:variables}
+(Section~\ref{sec:retrieval}): only rain is covered twice, and vegetation has
+no counterpart in the reanalysis, so the cross-comparison of Section~4 can test
+some variables directly and others only through their consequences.
+
+\subsection{CHIRP: rain seen from space}
+\label{sec:chirp}
+
+CHIRP estimates rain from the cold cloud tops seen by geostationary satellites
+in the thermal infrared, calibrated against a long-term rainfall climatology and
+blended with model fields; unlike CHIRPS, it adds no rain-gauge data
+(Section~\ref{sec:retrieval}). Its grid is twenty-five times finer in area than
+ERA5's, and, being a satellite product, it covers the whole tropical and
+temperate belt, from 60\textdegree S to 60\textdegree N, ocean included: the same
+file serves the Andes and the Maghreb. January and July 2024
+(Figure~\ref{fig:chirp-seasons}) show the planet's rain at its two extremes. The
+narrow band of the Intertropical Convergence Zone crosses the Pacific and the
+Atlantic, south of the equator in January and north of it in July, and over the
+continents it drags the monsoons with it. In January the South American monsoon
+is at its height, covering the Amazon and central Brazil and leaving the
+continent in a long band to the south-east, the South Atlantic Convergence Zone;
+in July the rain has moved north to Colombia, Venezuela and the Guianas, the
+interior of Brazil is dry, and the Asian monsoon has taken over. The two
+hemispheres of YAKU sit on either side of this swing. Morocco and Tunisia, at
+the southern edge of the North Atlantic storm track, get their rain in the
+January map and almost none in July; Chile gets its rain from the southern
+winter fronts; and Ecuador and Peru, between the ocean and the Amazon, keep
+different calendars on the coast and on the Amazon slope.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{chirp/gl/compare_maps/CHIRP_PPT_2024-01_2024-07_GL_clean.jpg}
+  \caption{Two seasons of rain, 60\textdegree S--60\textdegree N (CHIRP v3).
+    Monthly totals, (a)~January 2024, (b)~July 2024; drawn as the mean of
+    3$\times$3 cells (0.15\textdegree) of the 0.05\textdegree{} grid.}
+  \label{fig:chirp-seasons}
+\end{figure}
+
+The CHC distributes CHIRP's SPI ready-made, for accumulations of one, two and
+three months, against the climatology 1996--2025, a different baseline from
+ERA5's 1991--2020 (Section~\ref{sec:indices}). Figure~\ref{fig:chirp-spi13}
+compares one and three months for December 2024, the month of
+Figure~\ref{fig:era5-spi-scales}. SPI-1 is again a patchwork, with a dry
+Bolivian and Argentine Chaco and a dry southern Amazon beside a wet
+south-eastern Brazil; SPI-3, which adds October and November, smooths it and
+already shifts the weight: the Chaco dryness fades, the central and eastern
+Amazon stay dry, and central Brazil turns wet, the trace of a rainy season that
+had recovered there by the end of the year. Three months is the scale of a growing season or of the
+recharge of shallow wells, and it is often the more useful one for crops and
+for vector habitats that need weeks of wetness.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{chirp/sa/compare_maps/CHIRP_SPI-01M_SPI-03M_2024-12_SA_clean.jpg}
+  \caption{Two accumulation periods of the SPI, December 2024, South America
+    (CHIRP v3, SPI by CHC, climatology 1996--2025). (a)~SPI-1, rain of December.
+    (b)~SPI-3, rain of October to December.}
+  \label{fig:chirp-spi13}
+\end{figure}
+
+The SPI counts only what falls. The SPEI, also distributed by the CHC, counts
+what falls minus what the atmosphere asks for: the monthly rain of CHIRP minus
+the reference evapotranspiration of FLDAS, a land data assimilation system,
+standardized with a log-logistic distribution \citep{vicente2010}. It is the
+index of drought in a warming climate, because a dry spell is harsher when it is
+also hot. Figure~\ref{fig:chirp-spi-spei} sets the SPI-1 of December 2024 beside
+the SPEI-12 of the year that ends with it, and repeats from an independent
+source the lesson of Figure~\ref{fig:era5-spi-scales}: the patchwork of one
+month sits on a deficit of twelve that covers almost all of the Amazon and of
+central Brazil. Where ERA5's SPI-12 saw the rain missing, CHIRP and FLDAS see the
+water balance missing, and the two agree on its extent. The exceptions are as
+telling: southern Brazil, wet in the SPEI-12, still carries the extreme rain of
+the floods of Rio Grande do Sul in May 2024.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{chirp/sa/compare_maps/CHIRP_SPI-01M_SPEI-12M_2024-12_SA_clean.jpg}
+  \caption{Rain alone against the water balance, December 2024, South America.
+    (a)~SPI-1 (CHIRP v3, by CHC). (b)~SPEI-12, rain minus FLDAS reference
+    evapotranspiration over January--December 2024 (by CHC); both against
+    1996--2025.}
+  \label{fig:chirp-spi-spei}
+\end{figure}
+
+Over Ecuador (Figure~\ref{fig:chirp-ec}) the rain of CHIRP and the SPEI-12 tell
+two stories at two speeds, for the same months as the ERA5 runoff
+(Figure~\ref{fig:era5-story-q-ec}). The monthly rain is nervous: the wet seasons
+of 2017 and 2023, both marked by El Ni\~no conditions on the coast, stand out with
+national means near 400 and 500~mm, and the maps of March 2017 put most of that
+rain on the coastal lowlands and the western Andean slope. The SPEI-12 smooths
+all of this into slow swings of the water balance: a dry stretch from 2018 to
+2020, a long wet one from 2021 to 2023, a dry dip in 2024 and a wet 2025. The
+drought of 2024 is mild in the national mean ($-0.4$ in September) but not in
+its map, where the southern Andes and the south-east fall below $-2$: the
+twelve-month deficit was concentrated in the south of the country, the region
+that feeds its largest hydropower plants. Seen together with the runoff and
+the soil moisture of the same month, the drought of September 2024 is thus a
+national event in the fast variables and a southern one in the slow balance of
+the year.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{chirp/ec/series_story/CHIRP_PPT_SPEI-12M_STORY_value-anomaly_EC_clean.jpg}
+  \caption{Rain and the twelve-month water balance, Ecuador, 2015--2025.
+    (a)~National mean monthly rain with the interquartile range of the cells
+    (CHIRP v3, top) and national mean of the cell SPEI-12 (CHIRP rain minus FLDAS
+    reference ET, by CHC, against 1996--2025, bottom). (b)~Maps of the months of
+    Figure~\ref{fig:era5-story-q-ec}.}
+  \label{fig:chirp-ec}
+\end{figure}
+
+\subsection{MODIS: evapotranspiration and vegetation}
+\label{sec:modis}
+
+The MODIS evapotranspiration product estimates, from the surface temperature,
+albedo and leaf area seen by the sensor and from meteorological data, how much
+water the land returns to the air (actual evapotranspiration, AET) and how much
+it would return if water were not limiting (potential evapotranspiration, PET).
+The pair is a direct measure of water stress. September 2024
+(Figure~\ref{fig:modis-et}), the end of the dry season in the southern tropics
+and the peak of that year's drought, shows it clearly. Where AET and PET are both
+high, as in the northern Amazon, the forest still has water to give; where PET is
+highest and AET lowest, across the Brazilian Northeast, the Cerrado and the
+Chaco, the air demands more than 250~mm a month and the land delivers less than
+50. The gap is the water the vegetation would use and cannot find. ERA5 computes
+the same two quantities from its own model physics, and the comparison of
+Section~4 asks whether it finds the same gap in the same places.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{modis-et/sa/compare_maps/MODIS_AET_PET_2024-09_SA_clean.jpg}
+  \caption{Evapotranspiration, September 2024, South America (MODIS
+    MOD16A2GF, 10~km). (a)~Actual, (b)~potential, monthly totals of the 8-day
+    composites that start in the month.}
+  \label{fig:modis-et}
+\end{figure}
+
+Vegetation integrates all of this over weeks to months. NDVI, the contrast
+between the red light that leaves absorb and the near-infrared they reflect, is a
+measure of green, photosynthesizing leaf. March and September 2024
+(Figure~\ref{fig:modis-ndvi-seasons}) show it over the whole land surface. In
+March the northern continents are still brown from winter, and the Mediterranean
+fringe of Morocco and Tunisia is at its greenest, fed by the winter rain of
+Figure~\ref{fig:chirp-seasons}; in September the boreal forests and the Sahel,
+watered by the summer monsoon, are green, and the Maghreb has dried. In South
+America the two months are the ends of the wet and of the dry season, and they
+separate the two kinds of tropical vegetation. The Amazon forest, which draws on
+deep roots and a wet atmosphere, stays green in both. The Cerrado, the Caatinga
+and the Chaco, savannas and dry forests that shed or dry their leaves, fall from
+above 0.7 to near 0.4 in the dry season. NDVI is slower than the rain and
+remembers it: a dry anomaly in the rain becomes a brown anomaly in the vegetation
+some weeks later, and lasts after the rain has returned.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{modis-ndvi/gl/compare_maps/MODIS_NDVI_2024-03_2024-09_GL_clean.jpg}
+  \caption{Vegetation greenness of the world's land, (a)~March 2024 and
+    (b)~September 2024 (MODIS MOD13A3 NDVI, 10~km grid drawn as the mean of
+    2$\times$2 cells).}
+  \label{fig:modis-ndvi-seasons}
+\end{figure}
+
+The NDVI anomaly of December 2024 (Figure~\ref{fig:modis-ndvi-z}), against
+2001--2021, completes the picture of that month. The rains had returned to
+central Brazil, and the Cerrado and the Chaco were greener than usual, which
+matches the wet SPI-3 of Figure~\ref{fig:chirp-spi13}; patches of the southern
+and eastern Amazon, by contrast, were browner than in any December of the
+baseline, the mark of a year of drought and fire on a forest that does not
+recover in a month. The vegetation thus reads closer to the long accumulations,
+SPI-3 and SPEI-12, than to the rain of the month itself.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{modis-ndvi/sa/compare_maps/MODIS_NDVI_Z_2024-12_SA_clean.jpg}
+  \caption{Vegetation in December 2024, South America (MODIS NDVI, 10~km).
+    (a)~NDVI. (b)~Z-score against the December normal 2001--2021.}
+  \label{fig:modis-ndvi-z}
+\end{figure}
+
+Over Ecuador (Figure~\ref{fig:modis-ndvi-ec}) the vegetation is remarkably
+steady. The national NDVI stays between 0.7 and 0.8 in every month of eleven
+years, held up by the Amazon forest and the wet Andean slopes, and only the dry
+coast and the high Andes open the interquartile range in the second half of
+each year. The maps show the same five months as the runoff series
+(Figure~\ref{fig:era5-story-q-ec}), and the comparison is instructive. Its
+anomalies are small and mostly positive, and they do not follow the water: in
+September 2024, when runoff was at its lowest, the Amazon of Ecuador was
+greener than usual. Under a drier and sunnier sky a forest with deep roots can
+photosynthesize more, at least for a season, and only a drought that lasts
+breaks it. NDVI is a slow and indirect witness, most useful on the coast and in
+the dry valleys, where the vegetation depends on a short and variable rainy
+season, and least useful over the forest, which almost never lacks water.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{modis-ndvi/ec/series_story/MODIS_NDVI_Z_STORY_value-anomaly_EC_clean.jpg}
+  \caption{Vegetation greenness and its anomaly, Ecuador, 2015--2025 (MODIS
+    NDVI, 10~km). (a)~National mean NDVI with the interquartile range of the
+    cells (top) and national mean of the cell z-scores against 2001--2021
+    (bottom). (b)~Maps of the months of Figure~\ref{fig:era5-story-q-ec}.}
+  \label{fig:modis-ndvi-ec}
+\end{figure}
+
+\subsection{SMAP: the surface soil}
+\label{sec:smap}
+
+SMAP measures the microwave emission of the ground at 1.4~GHz, which falls as the
+soil gets wetter, and converts it into the volumetric water content of the top
+five centimetres. It is the only direct observation of soil water in the
+project, and it is complementary to ERA5's deep layer: the surface dries in days
+and wets with every shower, the deep soil in months. January and July 2024
+(Figure~\ref{fig:smap-seasons}) follow the rain of Figure~\ref{fig:chirp-seasons}:
+central and southern Brazil wet in January; the Northeast and the Cerrado dry in
+July, while the winter rain keeps the far south wet. Two limits are visible.
+Over the dense Amazon forest the soil signal is weakened by the vegetation above
+it, and the high values there owe much to the retrieval and to open water; and
+the record is short, from 2015, so its anomalies are measured against
+2015--2025, a baseline that includes the year being judged.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{smap/sa/compare_maps/SMAP_SM_2024-01_2024-07_SA_clean.jpg}
+  \caption{Surface soil moisture, South America (SMAP L3 enhanced, about 5~cm,
+    10~km). Monthly means of weekly composites, (a)~January 2024, (b)~July 2024.}
+  \label{fig:smap-seasons}
+\end{figure}
+
+October 2024 (Figure~\ref{fig:smap-z}) caught the end of the drought. The
+western and central Amazon were drier than usual, and its rivers stand out in
+deep red: the large rivers of the basin fell that month to some of their lowest
+levels on record, and the surface of the floodplains dried with them. Central
+Brazil, by contrast, was already wet with the first rains of the season, the
+same contrast of long and short memory that SPI-1 and SPEI-12 showed for
+December.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{smap/sa/compare_maps/SMAP_SM_Z_2024-10_SA_clean.jpg}
+  \caption{Surface soil moisture in October 2024, South America (SMAP).
+    (a)~Monthly mean. (b)~Z-score against the October normal 2015--2025.}
+  \label{fig:smap-z}
+\end{figure}
+
+The surface soil of Ecuador (Figure~\ref{fig:smap-ec}) has a clearer story,
+and agrees with the runoff of ERA5 (Figure~\ref{fig:era5-story-q-ec}), shown for
+the same months. Its anomaly hovers around zero for most of the record, wetter
+than usual in 2021 and 2022, and then falls through all of 2024 to its lowest
+values between September and November ($-1.2$ in September, $-1.5$ in
+November): the drought that ERA5's runoff placed in September, seen by an
+independent instrument and in another part of the water cycle. The agreement
+extends to the pattern within the country. In July 2022, the month whose
+national runoff anomaly was zero because a wet Andes balanced a dry lowland,
+SMAP too finds the Andean slopes much wetter than usual and the Amazon near
+normal. Two gaps in the record are visible: early 2020, a month with no usable
+SMAP data over Ecuador, and the white cells of September 2024, both instances
+of the gaps discussed below.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{smap/ec/series_story/SMAP_SM_Z_STORY_value-anomaly_EC_clean.jpg}
+  \caption{Surface soil moisture and its anomaly, Ecuador, 2015--2025 (SMAP,
+    about 5~cm). (a)~National mean with the interquartile range of the cells
+    (top) and national mean of the cell z-scores against 2015--2025 (bottom).
+    (b)~Maps of the months of Figure~\ref{fig:era5-story-q-ec}.}
+  \label{fig:smap-ec}
+\end{figure}
+
+\todo{SMAP monthly files have swath gaps in most 30-day months and in the leap
+Februaries (e.g.\ 2024-09, 2024-11, 2024-12): the monthly step seems to need
+every weekly window, including the short last one. Rebuild before using those
+months.}
+
+% ---------------------------------------------------------------------
+\section{Cross-comparison}
+\label{sec:cross}
+
+Comparing sources directly is less simple than laying one map over another. The
+products differ in grid, from 1 to 28~km, in what they measure, and in their
+systematic biases: a reanalysis that, say, rains 20\% too much in the Andes will
+never match a satellite total, even when both describe the same month correctly.
+The comparison below therefore asks two questions in turn. On the values: do the
+sources put the same quantities in the same places? On the indices: do they
+agree on how unusual the month was? A single month serves for all of them, May
+2024, the month of the floods in Rio Grande do Sul and of a deepening drought
+over the Amazon, which gives each pair a wet and a dry signal to find.
+
+Rain comes first, because it is the one variable measured twice
+(Figure~\ref{fig:x-ppt}). ERA5 and CHIRP agree on the large structures: the
+Intertropical Convergence Zone across the north of the continent and the
+Atlantic, a dry interior from the Amazon's southern rim to the Northeast, and
+the band of storms over southern Brazil and the ocean beyond it. They differ in
+amount and texture. ERA5 rains more over the north and over the ocean, and it
+draws narrow stripes along the Andes where its coarse topography lifts the air;
+CHIRP is more granular, closer to the convective cells it sees. In the south,
+both place the flood rain over Rio Grande do Sul, ERA5 slightly inland, CHIRP
+closer to the coast.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{compare/sa/compare_maps/ERA5_CHIRP_PPT_2024-05_SA_clean.jpg}
+  \caption{Rain, May 2024, South America: (a)~ERA5,
+    0.25\textdegree; (b)~CHIRP v3, 0.05\textdegree. Monthly totals on the same
+    colour scale.}
+  \label{fig:x-ppt}
+\end{figure}
+
+Evapotranspiration (Figure~\ref{fig:x-aet}) is computed by the reanalysis from
+its land model and estimated by MODIS from what the sensor sees of the surface,
+two methods that share almost nothing, and yet the two maps are close: high over
+the Amazon and the Atlantic coast, decreasing to the south and the west, lowest
+in the Andes, the Chaco and Patagonia. ERA5 gives more water back to the air,
+over the Amazon and over central Brazil, a known tendency of land models in
+humid forests, while MODIS is lower and smoother. Where they agree, the
+evaporative side of the water budget of Section~2 is on firm ground; where they
+differ, the difference is of degree, not of pattern.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{compare/sa/compare_maps/ERA5_MODIS_AET_2024-05_SA_clean.jpg}
+  \caption{Actual evapotranspiration, May 2024, South
+    America: (a)~ERA5; (b)~MODIS MOD16A2GF. Monthly totals on the same colour
+    scale; the sea is masked in ERA5.}
+  \label{fig:x-aet}
+\end{figure}
+
+Soil water is the least comparable pair (Figure~\ref{fig:x-soil}), because the
+two products look at different soils: the ERA5 layer lies between one and three
+metres, SMAP sees the top five centimetres. The broad geography still agrees,
+wet in the Amazon and in southern Brazil, dry in the Northeast, the Andes and
+Patagonia. The differences are instructive. The ERA5 map is blocky, because the
+water a deep layer can hold is set by the soil texture of the model, and its
+patches follow the soil map rather than the weather; SMAP is sharper and more
+extreme, and over the Amazon floodplains it records open water as much as soil.
+These two are not expected to agree month by month, but in season, and in the
+direction of their anomalies over a long drought.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{compare/sa/compare_maps/ERA5_SMAP_SOIL_2024-05_SA_clean.jpg}
+  \caption{Soil water, May 2024, South America:
+    (a)~ERA5, volumetric soil water of layer~4 (100--289~cm); (b)~SMAP, surface
+    soil moisture (about 5~cm). Same colour scale.}
+  \label{fig:x-soil}
+\end{figure}
+
+The indices remove the biases of amount and ask only how unusual the month was.
+For the rain of May 2024 (Figure~\ref{fig:x-spi1}) the two SPI-1 maps tell the
+same story with remarkable fidelity: a deep deficit across the southern Amazon
+and central Brazil, below $-2$ in both, and the floods of Rio Grande do Sul as
+the strongest wet signal of the continent. ERA5's dry core is larger and extends
+further north-west, and the reanalysis also covers the ocean, where CHIRP's index
+is not computed; but no reader of either map would describe the month
+differently. This is the agreement that matters for the health analysis.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{compare/sa/compare_maps/ERA5_CHIRP_SPI-01M_2024-05_SA_clean.jpg}
+  \caption{SPI-1, May 2024, South America:
+    (a)~ERA5, against 1991--2020; (b)~CHIRP v3, by CHC, against 1996--2025.}
+  \label{fig:x-spi1}
+\end{figure}
+
+At twelve months (Figure~\ref{fig:x-spi12}) the comparison crosses two
+definitions, ERA5's SPI-12 of rain alone and CHIRP's SPEI-12 of rain minus the
+reference evapotranspiration of FLDAS, and it still agrees on what happened: a
+year of deficit over almost all of tropical South America, and a wet south from
+Rio Grande do Sul to Uruguay. The intensities differ. ERA5 places a large part
+of the Amazon at the floor of the scale, $-3$, while the SPEI stays mostly
+between $-1$ and $-2$ and spreads the deficit more evenly, reaching the
+Northeast and the Andes. Part of the difference is the index, part the baseline,
+and part the rain itself, since ERA5 may overstate the departure in a region
+where its rain is least constrained by observations. The lesson for the project
+is the one that runs through the report: the sources agree on the sign and the
+geography of the anomalies, and differ in their size, so conclusions should rest
+on the former and be cautious about the latter.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=15cm]{compare/sa/compare_maps/ERA5_SPI-12M_CHIRP_SPEI-12M_2024-05_SA_clean.jpg}
+  \caption{Twelve-month accumulation,
+    May 2024, South America: (a)~SPI-12 of ERA5 rain, against 1991--2020;
+    (b)~SPEI-12 of CHIRP rain minus FLDAS reference evapotranspiration, by CHC,
+    against 1996--2025.}
+  \label{fig:x-spi12}
+\end{figure}
+
+% ---------------------------------------------------------------------
+% ---------------------------------------------------------------------
+\begin{thebibliography}{99}
+\bibitem[Didan(2021)]{mod13a3}
+Didan, K. (2021). \emph{MODIS/Terra Vegetation Indices Monthly L3 Global 1km SIN Grid V061} [Data set]. NASA Land Processes DAAC. \url{https://doi.org/10.5067/MODIS/MOD13A3.061}
+
+\bibitem[Entekhabi et al.(2010)]{entekhabi2010}
+Entekhabi, D., Njoku, E. G., O'Neill, P. E., et al. (2010). The Soil Moisture Active Passive (SMAP) mission. \emph{Proceedings of the IEEE}, 98(5), 704--716. \url{https://doi.org/10.1109/JPROC.2010.2043918}
+
+\bibitem[Funk et al.(2026)]{funk2026}
+Funk, C., Peterson, P., Harrison, L., et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, version 3. \emph{Scientific Data}, 13. \url{https://doi.org/10.1038/s41597-026-07096-4}
+
+\bibitem[Climate Hazards Center(2025)]{chirps3data}
+Climate Hazards Center (2025). \emph{Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3) Data Repository} [Data set]. University of California, Santa Barbara. \url{https://doi.org/10.15780/G2JQ0P}
+
+\bibitem[Gorelick et al.(2017)]{gorelick2017}
+Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., \& Moore, R. (2017). Google Earth Engine: planetary-scale geospatial analysis for everyone. \emph{Remote Sensing of Environment}, 202, 18--27. \url{https://doi.org/10.1016/j.rse.2017.06.031}
+
+\bibitem[Hersbach et al.(2020)]{hersbach2020}
+Hersbach, H., Bell, B., Berrisford, P., et al. (2020). The ERA5 global reanalysis. \emph{Quarterly Journal of the Royal Meteorological Society}, 146(730), 1999--2049. \url{https://doi.org/10.1002/qj.3803}
+
+\bibitem[Hersbach et al.(2023)]{era5single}
+Hersbach, H., Bell, B., Berrisford, P., et al. (2023). \emph{ERA5 hourly data on single levels from 1940 to present} [Data set]. Copernicus Climate Change Service (C3S) Climate Data Store. \url{https://doi.org/10.24381/cds.adbb2d47}
+
+\bibitem[McKee et al.(1993)]{mckee1993}
+McKee, T. B., Doesken, N. J., \& Kleist, J. (1993). The relationship of drought frequency and duration to time scales. In \emph{Proceedings of the 8th Conference on Applied Climatology} (pp. 179--184). American Meteorological Society.
+
+\bibitem[McNally et al.(2017)]{mcnally2017}
+McNally, A., Arsenault, K., Kumar, S., et al. (2017). A land data assimilation system for sub-Saharan Africa food and water security applications. \emph{Scientific Data}, 4, 170012. \url{https://doi.org/10.1038/sdata.2017.12}
+
+\bibitem[Mu et al.(2011)]{mu2011}
+Mu, Q., Zhao, M., \& Running, S. W. (2011). Improvements to a MODIS global terrestrial evapotranspiration algorithm. \emph{Remote Sensing of Environment}, 115(8), 1781--1800. \url{https://doi.org/10.1016/j.rse.2011.02.019}
+
+\bibitem[O'Neill et al.(2021)]{smapv5}
+O'Neill, P. E., Chan, S., Njoku, E. G., Jackson, T., Bindlish, R., Chaubell, J., \& Colliander, A. (2021). \emph{SMAP Enhanced L3 Radiometer Global and Polar Grid Daily 9 km EASE-Grid Soil Moisture} (SPL3SMP\_E, Version 5) [Data set]. NASA National Snow and Ice Data Center DAAC. \url{https://doi.org/10.5067/4DQ54OUIJ9DL}
+
+\bibitem[O'Neill et al.(2023)]{smapv6}
+O'Neill, P. E., Chan, S., Njoku, E. G., Jackson, T., Bindlish, R., Chaubell, J., \& Colliander, A. (2023). \emph{SMAP Enhanced L3 Radiometer Global and Polar Grid Daily 9 km EASE-Grid Soil Moisture} (SPL3SMP\_E, Version 6) [Data set]. NASA National Snow and Ice Data Center DAAC. \url{https://doi.org/10.5067/M20OXIZHY3RJ}
+
+\bibitem[Running et al.(2021)]{mod16a2gf}
+Running, S. W., Mu, Q., Zhao, M., \& Moreno, A. (2021). \emph{MODIS/Terra Net Evapotranspiration Gap-Filled 8-Day L4 Global 500m SIN Grid V061} [Data set]. NASA Land Processes DAAC. \url{https://doi.org/10.5067/MODIS/MOD16A2GF.061}
+
+\bibitem[Shukla \& Wood(2008)]{shukla2008}
+Shukla, S., \& Wood, A. W. (2008). Use of a standardized runoff index for characterizing hydrologic drought. \emph{Geophysical Research Letters}, 35, L02405. \url{https://doi.org/10.1029/2007GL032487}
+
+\bibitem[Thom(1958)]{thom1958}
+Thom, H. C. S. (1958). A note on the gamma distribution. \emph{Monthly Weather Review}, 86(4), 117--122. \url{https://doi.org/10.1175/1520-0493(1958)086<0117:ANOTGD>2.0.CO;2}
+
+\bibitem[Vicente-Serrano et al.(2010)]{vicente2010}
+Vicente-Serrano, S. M., Beguer\'{\i}a, S., \& L\'{o}pez-Moreno, J. I. (2010). A multiscalar drought index sensitive to global warming: the Standardized Precipitation Evapotranspiration Index. \emph{Journal of Climate}, 23(7), 1696--1718. \url{https://doi.org/10.1175/2009JCLI2909.1}
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,84 @@
+# =====================================================================
+# compare_maps.py — CHIRP rain, January vs July 2024, world (YAKU)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+stacked = false
+date_format = "iso"
+
+[paths]
+warehouse = "{warehouse}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[products.spi1]
+root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
+files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_01M/*_{period}.tif" }
+anomaly = "SPI"
+anomaly_name = "SPI-1"
+anomaly_statistic = "SPI, 1-month (6-pentad) accumulation, by CHC (climatology 1996–2025)"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+statistic = "monthly total (sum of the six CHC pentads)"
+source = "UCSB CHC CHIRP v3"
+source_short = "CHIRP"
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 500, region_mean = false }
+anomaly_style = { region_mean = false }
+
+[[panels]]
+product = "spi1"
+period = "2024-01"
+kind = "value"
+
+[[panels]]
+product = "spi1"
+period = "2024-07"
+kind = "value"
+
+[view]
+aoi_alias = "GL"
+aoi_name = { en = "World", pt = "Mundo" }
+# world view: CHIRP covers 60°S–60°N, land and ocean
+crs = "+proj=eqearth +datum=WGS84 +units=m +no_defs"
+frame = "bbox"
+shape = "bbox"
+bbox = [-180, -90, 180, 90]  # whole globe; CHIRP data end at 60°S and 60°N
+pad = 0.0
+outline = "globe"  # map bounded by the projection outline
+graticule_steps = [60, 30]
+graticule_step = 60
+# 0.05° x 7200 x 2400 = 17 M cells: draw the mean of 3 x 3 cells (0.15°)
+aggregate = 3
+max_cells = 4000000
+veil = false
+key = false
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+home_iso3 = ""
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 10000
+
+[region]
+path = ""
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/chirp/gl/compare_maps"
+name = "CHIRP_PPT_2024-01_2024-07"
+versions = ["clean"]

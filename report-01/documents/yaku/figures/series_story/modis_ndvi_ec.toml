@@ -1,0 +1,104 @@
+# =====================================================================
+# series_story.py — MODIS NDVI and its z-score over Ecuador, 2015–2025 (YAKU)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+# Month titles: "iso" (01 | Jan ... 12 | Dec) or "long" (Jan ... Dec)
+date_format = "iso"
+
+[paths]
+# Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
+warehouse = "{warehouse}"
+
+# ---------------------------------------------------------------------
+[page]
+# Journal page widths (mm). The map is a square of the single-column width.
+width_single_mm = 80
+width_double_mm = 170
+
+# ---------------------------------------------------------------------
+[product]
+root = "{warehouse}/NASA/MODIS-NDVI-10K/V100/T1/ASSETS"
+normal_period = "2001–2021"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "NASA MODIS MOD13A3 v061, 10 km"
+source_short = "MODIS"
+statistic = "monthly NDVI"
+anomaly = "Z"
+anomaly_style = { region_mean = false }
+anomaly_series_file = "{cache}/MODIS-NDVI-10K-Z_series_EC.csv"
+
+[story]
+start = "2015-01"
+end = "2025-12"
+# Same months in every Ecuador series (runoff, NDVI, SMAP), so the figures read together:
+# those of the runoff story (era5_ec_q.toml)
+dates = ["2015-08", "2017-03", "2020-01", "2022-07", "2024-09"]
+n_maps = 5
+tick_months = 12
+short = false
+short_n_maps = 3
+short_tick_months = 12
+
+[style]
+cmap = "RdYlGn"
+cmap_range = [0.2, 1.0]  # from orange: the deep red end left out
+vmin = 0
+vmax = 0.9
+
+[grid]
+mean_decimals = 2
+
+[series]
+file = "{cache}/MODIS-NDVI-10K_series_EC.csv"
+rebuild = "auto"
+jobs = 4
+
+[[rows]]
+kind = "value"
+
+[[rows]]
+kind = "anomaly"
+
+[view]
+aoi_alias = "EC"
+aoi_name = { en = "Ecuador", pt = "Equador" }
+crs = "+proj=aea +lat_1=-4 +lat_2=1 +lat_0=-2 +lon_0=-78 +datum=WGS84 +units=m +no_defs"
+frame = "region"
+pad = 0.06
+aggregate = 1
+max_cells = 4000000
+graticule_step = 2
+veil = true
+veil_alpha = 0.75
+veil_color = "white"
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+# Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
+home_iso3 = ""  # no internal province borders
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# ---------------------------------------------------------------------
+# Study region (neutral grey outline). `where` is a pandas query on its attributes.
+# Leave path = "" for no region (then use frame = "bbox").
+[region]
+path = "{inputs}/ecuador.fgb"
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/modis-ndvi/ec/series_story"
+name = "MODIS_NDVI_Z_STORY"
+versions = ["clean"]

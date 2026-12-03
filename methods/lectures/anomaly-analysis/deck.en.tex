@@ -1,0 +1,88 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Normals and anomalies}
+\begin{document}
+
+\titlepagetext{Normals and anomalies of monthly rasters}{From a stack of maps to a reference, and from there to one month}{%
+Example: ERA5 potential evaporation \valRegionPlace\\
+Month followed through the lecture: \valWhen. Reference epoch: \valEpochA--\valEpochB}
+
+\begin{frame}{Data of the example}
+\begin{tabular}{@{}G{28mm}L{112mm}@{}}
+Variable & Potential evaporation (PET), monthly total (mm): the evaporation the atmosphere could drive if water were not limiting. It follows temperature and radiation, but has a true zero: \valRegionIn, the normal goes from \valLow{} mm in \valLowMonth{} to \valHigh{} mm in \valHighMonth\\
+Source & ERA5 reanalysis (Copernicus Climate Change Service)\\
+Grid & Native cells of 0.25° (about 25 km), drawn without smoothing: each square is one ERA5 value\\
+Window & \valCells{} × \valCells{} cells centred on \valRegionThe\valWater\\
+\valRegionLabel & \valRegionFull, \valArea{} km²; \valTouched{} cells touch it\\
+Period & \valFirst--\valLast, no missing months. Reference epoch $E$: \valEpochA--\valEpochB{} ($N$ = \valN{} years). ERA5 changed its definition of PET in November 2021: later months are not strictly comparable\\
+\end{tabular}
+\end{frame}
+
+\figpage{step_01}{1 A variable in space}
+\figpage{step_02}{2 A year is a sequence of rasters}
+\figpage{step_03_2}{3 Years stack into a series · \valShownB}
+\figpage{step_03_3}{3 Years stack into a series · \valShownC}
+\figpage{step_03_4}{3 Years stack into a series · \valShownD}
+\figpage{step_03_5}{3 Years stack into a series · \valShownE}
+\figpage{step_04}{4 The annual mean}
+\figpage{step_05}{5 Monthly mean and standard deviation}
+\figpage{step_06}{6 The climatological normal}
+
+\begin{frame}{What the normals are}{Every statistic is computed pixel by pixel}
+\begin{itemize}\setlength{\itemsep}{1.2mm}
+\item \textbf{Annual mean}: the 12 months of one year reduced to one map. For a monthly total such as evaporation or rainfall, 12 times this mean is the annual total.
+\item \textbf{Monthly mean and standard deviation}: one calendar month reduced over the years. They change whenever a year is added to the series.
+\item \textbf{Climatological normal} $\mu_m$, $\sigma_m$: the same two statistics over a fixed epoch $E$ (\valEpochA--\valEpochB), with the sample standard deviation ($N-1$). The reference no longer moves, and results can be compared.
+\item \textbf{Annual normal} $\mu_a$, $\sigma_a$: mean and standard deviation of the annual means over the epoch.
+\item $\sigma_a$ \textbf{is not the mean of the} $\sigma_m$. Here $\sigma_a$ = \valSdAnnual{} mm, while the $\sigma_m$ average \valSdMonths{} mm: months above and below normal partly cancel within a year.
+\item Years outside the epoch are compared with the normal but never enter it.
+\end{itemize}
+\end{frame}
+
+\figpage{step_07}{7 Absolute anomaly}
+\figpage{step_08}{8 Relative anomaly}
+\figpage{step_09}{9 Standardized anomaly}
+
+\begin{frame}{Which anomaly to use}{Always with the $\mu$ and $\sigma$ of the same calendar month as $X$}
+\begin{tabular}{@{}L{26mm}L{16mm}L{42mm}L{47mm}@{}}
+\toprule
+Anomaly & Unit & Answers & Take care\\
+\midrule
+Absolute\newline $A=X-\mu$ & that of $X$ & How far above or below normal? & The same $A$ can be common in one place or month and rare in another\\
+Relative\newline $R=100\,A/\mu$ & \% & What share of the normal amount? & Only with a true zero (evaporation, rainfall, flow), never °C; unstable where $\mu$ is near 0\\
+Standardized\newline $Z=A/\sigma$ & σ & How unusual is it for this place and month? & For skewed variables (monthly rainfall) $Z$ is not a normal quantile: use SPI\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\textbf{\valWhen{} \valRegionIn:} \valX{} mm against a normal of \valMu{} mm, so $A$ = \valA{} mm and $R$ = \valR~\%. The std of the average series in that month is \valSd{} mm, so $Z$ = \valZB.
+\end{frame}
+
+\figpage{step_10}{10 Synthesis}
+\figpage{step_11}{11 Zonal sampling}
+\figpage{step_12}{12 The order of operations matters}
+\figpage{step_13}{13 The difference grows with the area}
+
+\begin{frame}{Two regional indices: name the one you plot}
+\begin{tabular}{@{}L{41mm}L{47mm}L{46mm}@{}}
+\toprule
+ & A · standardize, then average & B · average, then standardize\\
+\midrule
+Measures & How unusual the pixels are, on average & How unusual the region is as a whole\\
+Needs & $\mu$, $\sigma$ of every pixel & $\mu$, $\sigma$ of the average series, per month\\
+Spread over the epoch & At most 1 (here \valSpreadA) & Exactly 1\\
+\valWhen & \valZA{} σ & \valZB{} σ\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item \textbf{A and B are mathematically different operations}, even when they almost agree. Over a small area the pixels vary together: here they differ by at most \valGap{} σ. The difference grows with the area: in a window of \valSide° it reaches \valGapWide{} σ, and the spread of A falls to \valSpreadWide.
+\item A threshold of ±1 or ±2 does not mean the same for A and for B.
+\item Absolute anomalies can be averaged before or after the subtraction (fixed cells and weights); $Z$ cannot.
+\item Each cell weighs as much as its area inside the region.
+\end{itemize}
+\end{frame}
+
+\end{document}

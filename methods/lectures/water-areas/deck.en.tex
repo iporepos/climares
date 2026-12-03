@@ -1,0 +1,84 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Drought hazard over Water Provision Areas}
+\begin{document}
+
+\titlepagetext{Drought hazard over Water Provision Areas}{From the intakes of a city to a low-flow rule learned at gauged rivers}{%
+\textbf{Mockup.} Catchments are schematic and every series is synthetic: the figures show the method, not results}
+
+\begin{frame}{Terms}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+Intake & Point where a municipality takes water from a river\\
+Contribution catchment & Area that drains to one intake\\
+Water Provision Area (WPA) & All contribution catchments of one municipality dissolved into one feature, in one or several parts\\
+SPI-$k$ & Standardized Precipitation Index of the rainfall summed over $k$ months: gamma distribution, per calendar month, reference epoch \valEpochA--\valEpochB\\
+Q\valQ & Flow exceeded \valQ{} \% of the time; low flow is any month below it. Replace it with the operational or demand threshold when that is known\\
+Donor & Gauged catchment whose rule is transferred to an intake without a gauge\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_01}{1 From intake catchments to a WPA}
+
+\begin{frame}{Dissolve first, then take the zonal statistics}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item Nested catchments overlap. Adding or averaging them one by one counts the shared area twice; the dissolved WPA counts it once.
+\item Keep the series of each catchment too. With parallel rivers, the mean of the WPA can look normal while one of the systems fails.
+\item Rainfall is averaged over the area first, and the SPI is computed from that series. The mean of pixel SPI values is a different index.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_02}{2 Hazard indicators}
+
+\begin{frame}{The indicators}{An event is a run of consecutive months below the threshold; one month above it ends the event}
+\begin{tabular}{@{}L{34mm}L{50mm}L{50mm}@{}}
+\toprule
+Indicator & Definition & Reads as\\
+\midrule
+Frequency & Months below the threshold ÷ months with data & How often\\
+Events & Number of runs & How many separate droughts\\
+Mean duration & Months below ÷ events & How long a typical one lasts\\
+Longest & Longest run & The worst case in the record\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+Frequency alone cannot rank the reliability of two areas: a standardized threshold has nearly the same frequency everywhere within its own epoch.
+\end{frame}
+
+\figpage{wpa_03}{3 Where is the response observed?}
+\figpage{wpa_04}{4 Calibrating the threshold}
+
+\begin{frame}{How the rule is scored}{Each month is a hit, a miss or a false alarm; Q\valQ{} and the rule are set on \valFirst--\valCalEnd{} and judged on \valValStart--\valLast}
+\begin{tabular}{@{}L{42mm}L{42mm}RR@{}}
+\toprule
+Score & Formula & Calibrated & Fixed\\
+\midrule
+Detected & hits ÷ (hits + misses) & \valDet{} \% & \valDetFixed{} \%\\
+False alarms & false ÷ (hits + false) & \valFA{} \% & \valFAFixed{} \%\\
+Critical success index (CSI) & hits ÷ (hits + misses + false) & \valCSI & \valCSIFixed\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item Calibrated: SPI-\valK{} < \valTau. Fixed: SPI-\valKFixed{} < \valTauFixed. The numbers are synthetic.
+\item The calibrated rule detects more low-flow months at the price of more false alarms: report all three scores.
+\item The SPI epoch (\valEpochA--\valEpochB) reaches into the validation years. Only rainfall is shared, never the discharge.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_05}{5 Regionalization}
+
+\begin{frame}{From the mockup to real data}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+Intakes & Location, municipality and source river of every intake; catchments delineated on one terrain model\\
+Rainfall & Gridded monthly series that covers the epoch, averaged over each catchment and over each WPA\\
+Discharge & Gauges with long records that overlap the rainfall; rivers regulated by dams screened out\\
+Threshold & Q\valQ, or the operational or demand threshold where the utility has one\\
+Donors & Chosen by similarity (climate, geology, land use, area), not by distance alone\\
+Test & Leave one gauge out, predict it from the others, report detections, false alarms and CSI\\
+\end{tabular}
+\end{frame}
+
+\end{document}

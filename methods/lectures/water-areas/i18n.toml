@@ -1,0 +1,63 @@
+# Texts of the figures. {fields} are filled by the script.
+t1 = { en = "1 · From intake catchments to a Water Provision Area", pt = "1 · Das bacias de captação à Área de Provisão de Água (WPA)" }
+s1 = { en = "WPA = dissolve of all contribution catchments of one municipality (schematic)", pt = "WPA = fusão de todas as bacias de contribuição de um município (esquema)" }
+single = { en = "Single", pt = "Única" }
+disjoint = { en = "Disjoint (parallel rivers)", pt = "Separadas (rios paralelos)" }
+nested = { en = "Nested", pt = "Aninhadas" }
+tree = { en = "Tree (mixed)", pt = "Árvore (mista)" }
+dissolve = { en = "dissolve", pt = "fundir" }
+wpa_one = { en = "WPA · 1 catchment", pt = "WPA · 1 bacia" }
+wpa_many = { en = "WPA · {n} catchments", pt = "WPA · {n} bacias" }
+foot1 = { en = "○ intake · overlaps count once · a disjoint WPA is one multipart feature", pt = "○ captação · sobreposições contam uma vez · uma WPA separada é uma só feição multiparte" }
+
+t2 = { en = "2 · Collapsing a time series into hazard indicators", pt = "2 · Da série temporal aos indicadores de perigo" }
+s2 = { en = "Zonal rainfall over each WPA → SPI-{k} → months and events below {u} (synthetic data)", pt = "Chuva zonal em cada WPA → SPI-{k} → meses e eventos abaixo de {u} (dados sintéticos)" }
+city_a = { en = "WPA of city A", pt = "WPA da cidade A" }
+city_b = { en = "WPA of city B", pt = "WPA da cidade B" }
+epoch = { en = "Epoch {e0}–{e1}", pt = "Época {e0}–{e1}" }
+frequency = { en = "frequency", pt = "frequência" }
+months = { en = "months", pt = "meses" }
+events = { en = "events", pt = "eventos" }
+mean_duration = { en = "mean duration", pt = "duração média" }
+longest = { en = "longest", pt = "mais longo" }
+mo = { en = "mo", pt = "meses" }
+note2 = { en = "A standardized index is rescaled to each area's own history: in the epoch, P(SPI < {u}) is near {p} % by construction.\nCompare duration, clustering and change after the epoch. Reliability needs an external threshold: discharge or demand.", pt = "Um índice padronizado é reescalado pela história de cada área: na época, P(SPI < {u}) é próximo de {p} % por construção.\nCompare duração, agrupamento e mudança após a época. Confiabilidade exige um limiar externo: vazão ou demanda." }
+
+t3 = { en = "3 · Where is the response observed?", pt = "3 · Onde a resposta é observada?" }
+s3 = { en = "Gauged catchments rarely coincide with intake catchments (schematic)", pt = "As bacias monitoradas raramente coincidem com as de captação (esquema)" }
+upstream = { en = "① upstream (nested inside)", pt = "① a montante (dentro do alvo)" }
+downstream = { en = "② downstream (contains target)", pt = "② a jusante (contém o alvo)" }
+neighbour = { en = "③ neighbour", pt = "③ vizinha" }
+distant = { en = "④ distant, similar?", pt = "④ distante, semelhante?" }
+key_intake = { en = "intake (target, ungauged)", pt = "captação (alvo, sem medição)" }
+key_gauge = { en = "stream gauge", pt = "estação fluviométrica" }
+key_fill = { en = "target catchment", pt = "bacia alvo" }
+key_dash = { en = "gauged catchment", pt = "bacia monitorada" }
+screening = { en = "Donor screening", pt = "Seleção de doadoras" }
+screening_list = { en = "· shared drainage area\n· area ratio\n· climate, geology, land use\n· dams and withdrawals\n· record length and overlap", pt = "· área de drenagem em comum\n· razão entre as áreas\n· clima, geologia, uso da terra\n· barragens e retiradas\n· extensão e sobreposição das séries" }
+
+t4 = { en = "4 · Calibrating the threshold where the river is measured", pt = "4 · Calibrar o limiar onde o rio é medido" }
+s4 = { en = "Gauged catchment: which SPI window and threshold best flag months with flow below Q{q}? (synthetic data)", pt = "Bacia monitorada: que janela e limiar do SPI melhor indicam os meses com vazão abaixo da Q{q}? (dados sintéticos)" }
+discharge = { en = "Observed discharge, synthetic units (red: below Q{q}, set on {c0}–{c1})", pt = "Vazão observada, unidades sintéticas (vermelho: abaixo da Q{q}, definida em {c0}–{c1})" }
+spi_cal = { en = "Catchment SPI-{k} (red: below the calibrated threshold {u})", pt = "SPI-{k} da bacia (vermelho: abaixo do limiar calibrado {u})" }
+calibration = { en = "calibration ←", pt = "calibração ←" }
+validation = { en = "→ validation", pt = "→ validação" }
+skill = { en = "Calibration skill (critical success index, CSI)", pt = "Desempenho na calibração (índice crítico de sucesso, CSI)" }
+threshold = { en = "threshold τ", pt = "limiar τ" }
+validation_years = { en = "Validation {v0}–{v1}", pt = "Validação {v0}–{v1}" }
+detected = { en = "detected", pt = "detectados" }
+false_alarms = { en = "false alarms", pt = "alarmes falsos" }
+calibrated = { en = "calibrated", pt = "calibrado" }
+fixed = { en = "fixed", pt = "fixo" }
+
+t5 = { en = "5 · Regionalization: transfer the rule, then apply it", pt = "5 · Regionalização: transferir a regra e depois aplicá-la" }
+s5 = { en = "Learn at gauged donor catchments, apply with local rainfall at the intake catchments (schematic)", pt = "Aprender nas bacias doadoras monitoradas, aplicar com a chuva local nas bacias de captação (esquema)" }
+gauged = { en = "GAUGED (donors)", pt = "MONITORADAS (doadoras)" }
+ungauged = { en = "UNGAUGED (intake catchments of the WPA)", pt = "SEM MEDIÇÃO (bacias de captação da WPA)" }
+box_rain_g = { en = "zonal rainfall\nover gauged catchment", pt = "chuva zonal\nna bacia monitorada" }
+box_rain_u = { en = "zonal rainfall\nover intake catchment", pt = "chuva zonal\nna bacia de captação" }
+box_cal = { en = "calibrate k, τ\nand validate", pt = "calibrar k, τ\ne validar" }
+box_flow = { en = "observed flow\nbelow Q{q}", pt = "vazão observada\nabaixo da Q{q}" }
+box_out = { en = "estimated low-flow\nfrequency and duration", pt = "frequência e duração\nestimadas de vazão baixa" }
+transfer = { en = "transfer k*, τ*\nweighted by donor similarity", pt = "transferir k*, τ*\nponderados pela semelhança" }
+note5 = { en = "Test the transfer: leave one gauge out, predict it from the others, and report the skill.", pt = "Teste a transferência: retire uma estação, estime-a pelas outras e informe o desempenho." }

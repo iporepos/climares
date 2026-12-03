@@ -7,6 +7,7 @@ or different variables, each panel = one product + one period + one kind:
     kind = "value"    the map of that period (MONTHLY / ANNUAL)
     kind = "normal"   its normal (MONTHLY_NORMALS / ANNUAL_NORMALS)
     kind = "anomaly"  its anomaly (MONTHLY_ANOMALY-<K> / ANNUAL_ANOMALY-<K>)
+    kind = "change"   the value map of `period` minus that of `baseline`, cell by cell
 
 Products are defined in the config ([products.<id>]), with the same keys as [product]
 in month_anomaly configs, plus their colours (`style`, `anomaly_style`).
@@ -37,7 +38,7 @@ from view_map import (emit, passes, write_meta, BELOW_DETAILS_IN, LEGEND_GAP_IN,
                       frame_ratio, get_lang, lang_suffix, load_config, load_map_context, log_values,
                       no_redraws, output_dir, outside_room, read_source, save_config_copy, t, tr, use_style)
 
-KINDS = ("value", "normal", "anomaly")
+KINDS = ("value", "normal", "anomaly", "change")
 
 
 def panel_inputs(prod, period, kind_map, iso):
@@ -47,7 +48,7 @@ def panel_inputs(prod, period, kind_map, iso):
         v, n, a, when, season = resolve_patterns(prod["root"], period, prod["files"])
     else:
         v, n, a, when, season = resolve_files(prod["root"], period, akind)
-    path = {"value": v, "normal": n, "anomaly": a}[kind_map]
+    path = {"value": v, "normal": n, "anomaly": a, "change": v}[kind_map]
     if path is None:
         raise FileNotFoundError(f"No {kind_map} file for {period} in {prod['root']}")
     panel_inputs.anomaly_path = a  # for mask_like_anomaly
@@ -70,6 +71,8 @@ def panel_inputs(prod, period, kind_map, iso):
 def nc_ref(path, prod, kind, period):
     """Raster reference; NetCDF: the period's time step and the product's variable for this kind."""
     ref = {"path": str(path)}
+    if kind != "anomaly" and "scale" in prod:  # explicit scale of the value maps, when the name's code misleads
+        ref["scale"] = prod["scale"]
     if Path(path).suffix == ".nc":
         ref["time"] = f"{period}-01" if "-" in period else f"{period}-01-01"
         var = prod.get("variables", {}).get(kind)
@@ -102,10 +105,16 @@ def main():
         if kind not in KINDS:
             raise ValueError(f"panel kind must be one of {KINDS}, got {kind!r}")
         path, when, span, normal_label, akind = panel_inputs(prod, str(p["period"]), kind, iso)
-        categorical = is_categorical(prod.get("style")) and kind != "anomaly"
+        categorical = is_categorical(prod.get("style")) and kind not in ("anomaly", "change")
         period = str(p["period"])
         d_info = read_source(nc_ref(path, prod, kind, period), crs, extent, *grid, categorical=categorical)
         a_path = panel_inputs.anomaly_path
+        if kind == "change":  # minus the baseline, on the same source grid
+            b_path = panel_inputs(prod, str(p["baseline"]), "value", iso)[0]
+            b_data, _ = read_source(nc_ref(b_path, prod, "value", str(p["baseline"])), crs, extent, *grid)
+            if b_data.shape != d_info[0].shape:
+                raise ValueError("change: the two periods have different grids")
+            d_info = (d_info[0] - b_data, d_info[1])
         if prod.get("mask_like_anomaly") and kind != "anomaly" and a_path is not None:
             # e.g. ERA5 land fields stored as 0 over the sea: keep the anomaly's cells only
             a_data, _ = read_source(nc_ref(a_path, prod, "anomaly", period), crs, extent, *grid)
@@ -129,6 +138,12 @@ def main():
             a_unit = unit if spec["unit"] == "product" else spec["unit"]
             bar = spec["label"] + (f" ({a_unit})" if a_unit else "")
             statistic = f"{spec['statistic']}; normal {normal_label}"
+        elif kind == "change":
+            style = anomaly_style(prod.get("change_style", {}), "A")
+            title = t("title_change", name=name, src=src, start=p["baseline"], end=when)
+            c_unit = tr(prod.get("change_unit", "")) or unit
+            bar = t("change_label") + (f" ({c_unit})" if c_unit else "")
+            statistic = f"{prod.get('statistic', 'value')}: {when} minus {p['baseline']}"
         else:
             style = dict(prod.get("style", {}))
             for key in ("lower_bound", "upper_bound"):
@@ -189,7 +204,9 @@ def main():
                                  panels[0]["style"].get("legend_min_ncol", 2))
 
     out_dir = output_dir(cfg)
-    default = "compare_" + "_".join(f"{p['product']}-{p.get('kind', 'value')}-{p['period']}" for p in specs)
+    default = "compare_" + "_".join(f"{p['product']}-{p.get('kind', 'value')}-"
+                                    + (f"{p['baseline']}-" if p.get("kind") == "change" else "") + f"{p['period']}"
+                                    for p in specs)
     out_name = ((cfg.get("output", {}).get("name") or default)
                 + ("_stacked" if stacked else "") + aoi_suffix(cfg) + lang_suffix())
     n = len(panels)

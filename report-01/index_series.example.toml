@@ -1,0 +1,77 @@
+# =====================================================================
+# index_series.py — configuration template
+# Copy to index_series.local.toml (git-ignored), edit, then run:
+#   python index_series.py --config index_series.local.toml [--lang pt] [--svg]
+# Yearly area-weighted means of index maps over the study region (or the frame without one).
+# documents/catalog/build.py generates configs like this one for each of its areas.
+# =====================================================================
+
+[paths]
+# Root of the data warehouse
+warehouse = "/path/to/planalto"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[figure]
+title = { en = "Land use indices | La Plata basin", pt = "Índices de uso da terra | Bacia do Prata" }
+ylabel = { en = "Share of the area (%)", pt = "Parcela da área (%)" }
+# Top of the y axis; omit for the next ten above the largest mean
+ymax = 100
+
+[series]
+# First and last year (inclusive)
+years = [1985, 2023]
+# Cached table (index, year, mean, coverage), relative to this file; recomputed when the
+# files, region, frame or aggregation change
+file = "cache/index_series_PLATA.csv"
+
+# One line per index, named at its end with the first and last values; {year} in the path
+[[indices]]
+id = "nat"
+name = { en = "Natural cover", pt = "Cobertura natural" }
+color = "#2f8a3c"
+path = "{warehouse}/ZENODO/PLATA-LULC-MB-INDEX/V100/T1/ASSETS/NAT_01K/PLATA_LULC-MB-INDEX_NAT_01K_X1C_{year}.tif"
+
+[[indices]]
+id = "agr"
+name = { en = "Farming", pt = "Agropecuária" }
+color = "#c8781e"
+path = "{warehouse}/ZENODO/PLATA-LULC-MB-INDEX/V100/T1/ASSETS/AGR_01K/PLATA_LULC-MB-INDEX_AGR_01K_X1C_{year}.tif"
+
+# Area: same keys as in view_map.example.toml
+[view]
+aoi_alias = "PLATA"
+aoi_name = { en = "La Plata basin", pt = "Bacia do Prata" }
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+frame = "region"          # or "bbox" with bbox = [lon_min, lat_min, lon_max, lat_max]
+pad = 0.04
+# k: means of k x k cells; needed when the frame holds more than max_cells
+aggregate = 2
+max_cells = 4000000
+
+# Read with the map context (not drawn)
+[basemap]
+home_iso3 = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+
+# Study region; path = "" for none
+[region]
+path = "/path/to/plata_basin.fgb"
+layer = ""
+where = ""
+
+# Details text (details version and meta.json)
+[details]
+source = "PLATA-LULC-MB-INDEX v1.0.0 (MapBiomas)"
+statistic = "area-weighted mean of the cell values"
+
+[output]
+dir = "outputs/brazil/brazil/index_series"
+# File name without extension (area alias added)
+name = "INDEX-SERIES"
+versions = ["details", "clean"]

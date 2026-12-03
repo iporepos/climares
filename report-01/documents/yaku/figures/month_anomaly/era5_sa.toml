@@ -1,0 +1,85 @@
+# =====================================================================
+# month_anomaly.py — ERA5 deposit preview (SA): rain and SPI-1, May 2024
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# Preview image of the Zenodo record "ERA5 monthly statistics, South America":
+# a) monthly total precipitation, b) SPI-1, both from the record's files (warehouse copy).
+# =====================================================================
+
+[figure]
+date_format = "iso"
+
+[paths]
+warehouse = "{warehouse}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[product]
+# ERA5 archive of the extent: yearly NetCDF files with 12 monthly time steps
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-01M_SA_{year}.nc" }
+variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+period = "2024-05"
+anomaly = "SPI"
+anomaly_name = "SPI-1"
+anomaly_statistic = "SPI, 1-month accumulation, gamma fit per calendar month over 1991–2020"
+normal_period = "1991–2020"
+name = { en = "Precipitation", pt = "Precipitação" }
+short_name = { en = "Rain", pt = "Chuva" }
+unit = { en = "mm/month", pt = "mm/mês" }
+lower_bound = 0
+source = "Copernicus ERA5, monthly statistics of daily totals (this deposit)"
+source_short = "ERA5"
+statistic = "monthly total of daily totals"
+
+[month_style]
+cmap = "BuPu"
+cmap_range = [0.08, 1.0]
+vmin = 0
+vmax = 500
+region_mean = false
+
+[anomaly_style]
+region_mean = false
+
+[view]
+aoi_alias = "SA"
+aoi_name = { en = "South America", pt = "América do Sul" }
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# whole deposit extent, no study region
+frame = "bbox"
+shape = "bbox"
+bbox = [-83.125, -56.375, -32.875, 13.125]
+pad = 0.02
+aggregate = 1
+max_cells = 4000000
+graticule_step = 10
+veil = false
+key = false
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+home_iso3 = ""
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 2000
+
+[region]
+path = ""
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/era5/sa/month_anomaly"
+name = "ERA5_PPT_SPI-01M_2024-05"
+# YAKU report: English, clean version only, plus <name>.meta.json
+versions = ["clean"]

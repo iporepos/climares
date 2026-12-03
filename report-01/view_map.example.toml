@@ -107,6 +107,9 @@ region_mean = true
 # every other end is a sharp tip. Omit a bound if there is none.
 lower_bound = 0
 auto_percentiles = [2, 98]
+# Logarithmic colour scale (skewed counts, e.g. population); needs vmin > 0; cells at 0 are
+# not drawn. Ticks: one per order of magnitude.
+# log = true
 # Symmetric limits at the 95th percentile of |values|, signed ticks (anomalies)
 symmetric = false
 reverse = false

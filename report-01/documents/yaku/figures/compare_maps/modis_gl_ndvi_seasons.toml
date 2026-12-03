@@ -1,0 +1,82 @@
+# =====================================================================
+# compare_maps.py — MODIS NDVI, March vs September 2024, world (YAKU)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+stacked = false
+date_format = "iso"
+
+[paths]
+warehouse = "{warehouse}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[products.ndvi]
+root = "{warehouse}/NASA/MODIS-NDVI-10K/V100/T1/ASSETS"
+anomaly = "Z"
+normal_period = "2001–2021"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+statistic = "monthly NDVI (MOD13A3)"
+source = "NASA MODIS MOD13A3 v061, 10 km"
+source_short = "MODIS"
+style = { cmap = "RdYlGn", cmap_range = [0.2, 1.0], vmin = 0, vmax = 0.9, region_mean = false }
+anomaly_style = { region_mean = false }
+
+[[panels]]
+product = "ndvi"
+period = "2024-03"
+kind = "value"
+
+[[panels]]
+product = "ndvi"
+period = "2024-09"
+kind = "value"
+
+[view]
+aoi_alias = "GL"
+aoi_name = { en = "World", pt = "Mundo" }
+# world view
+crs = "+proj=eqearth +datum=WGS84 +units=m +no_defs"
+frame = "bbox"
+shape = "bbox"
+bbox = [-180, -90, 180, 90]  # whole globe
+pad = 0.0
+outline = "globe"  # map bounded by the projection outline
+graticule_steps = [60, 30]
+graticule_step = 60
+# 0.09° x 4000 x 1640 = 6.6 M cells: draw the mean of 2 x 2 cells (0.18°)
+aggregate = 2
+max_cells = 4000000
+veil = false
+key = false
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+home_iso3 = ""
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 10000
+
+[region]
+path = ""
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/modis-ndvi/gl/compare_maps"
+name = "MODIS_NDVI_2024-03_2024-09"
+versions = ["clean"]

@@ -1,0 +1,91 @@
+# =====================================================================
+# compare_maps.py — Cross-comparison: soil water, ERA5 (deep) vs SMAP (surface), May 2024, SA (YAKU)
+# Built by documents/yaku/build.py, which fills {warehouse}, {inputs}, {cache} and {figures}
+# =====================================================================
+
+[figure]
+stacked = false
+date_format = "iso"
+
+[paths]
+warehouse = "{warehouse}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[products.era5_sw]
+root = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA"
+files = { value = "SWVL4/MONTHLY/COPERNICUS_ERA5_SWVL4_MONTHLY-MEAN-DMEAN_SA_{year}.nc", anomaly = "SWVL4/MONTHLY_ANOMALY-Z/COPERNICUS_ERA5_SWVL4_MONTHLY-MEAN-DMEAN-ANOMALY-Z_SA_{year}.nc" }
+variables = { value = "swvl4_mean_dmean", anomaly = "swvl4_mean_dmean_anomaly_z" }
+mask_like_anomaly = true
+anomaly = "Z"
+name = { en = "Deep soil water (100–289 cm)", pt = "Água no solo profundo (100–289 cm)" }
+unit = "m³/m³"
+lower_bound = 0
+statistic = "monthly mean of daily mean volumetric soil water, layer 4 (100–289 cm)"
+source = "Copernicus ERA5, monthly statistics of daily values (get-era5)"
+source_short = "ERA5"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 1.0], vmin = 0, vmax = 0.6, region_mean = false }
+
+[products.smap_sm]
+root = "{warehouse}/NASA/SMAP/V100/T1/ASSETS/SM"
+anomaly = "Z"
+name = { en = "Surface soil moisture (~5 cm)", pt = "Umidade do solo superficial (~5 cm)" }
+unit = "m³/m³"
+lower_bound = 0
+upper_bound = 1
+statistic = "monthly mean of weekly composites (surface, ~5 cm)"
+source = "NASA SMAP L3 enhanced (SPL3SMP_E v005/v006), 9 km"
+source_short = "SMAP"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 1.0], vmin = 0, vmax = 0.6, region_mean = false }
+
+[[panels]]
+product = "era5_sw"
+period = "2024-05"
+kind = "value"
+
+[[panels]]
+product = "smap_sm"
+period = "2024-05"
+kind = "value"
+
+[view]
+aoi_alias = "SA"
+aoi_name = { en = "South America", pt = "América do Sul" }
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# whole deposit extent, no study region
+frame = "bbox"
+shape = "bbox"
+bbox = [-83.125, -56.375, -32.875, 13.125]
+pad = 0.02
+aggregate = 1
+max_cells = 4000000
+graticule_step = 10
+veil = false
+key = false
+
+[basemap]
+coast_color = "#666666"  # darker coast line (YAKU)
+home_iso3 = ""
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+rivers = false
+lakes = false
+simplify_m = 2000
+
+[region]
+path = ""
+layer = ""
+where = ""
+color = "#4d4d4d"
+color_veil = "#1f1f1f"
+
+[output]
+dir = "{figures}/compare/sa/compare_maps"
+name = "ERA5_SMAP_SOIL_2024-05"
+versions = ["clean"]

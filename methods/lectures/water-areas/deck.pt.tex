@@ -1,0 +1,84 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Perigo de seca em Áreas de Provisão de Água}
+\begin{document}
+
+\titlepagetext{Perigo de seca em Áreas de Provisão de Água}{Das captações de uma cidade a uma regra de vazão baixa aprendida em rios monitorados}{%
+\textbf{Maquete.} As bacias são esquemáticas e todas as séries são sintéticas: as figuras mostram o método, não resultados}
+
+\begin{frame}{Termos}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+Captação & Ponto em que um município retira água de um rio\\
+Bacia de contribuição & Área que drena para uma captação\\
+Área de Provisão de Água (WPA) & Todas as bacias de contribuição de um município fundidas em uma feição, com uma ou várias partes\\
+SPI-$k$ & Índice de Precipitação Padronizado da chuva somada em $k$ meses: distribuição gama, por mês do calendário, época de referência \valEpochA--\valEpochB\\
+Q\valQ & Vazão excedida em \valQ{} \% do tempo; vazão baixa é todo mês abaixo dela. Troque pelo limiar operacional ou de demanda quando for conhecido\\
+Doadora & Bacia monitorada cuja regra é transferida para uma captação sem estação\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_01}{1 Das bacias de captação à WPA}
+
+\begin{frame}{Primeiro fundir, depois calcular as estatísticas zonais}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item Bacias aninhadas se sobrepõem. Somá-las ou tirar a média uma a uma conta duas vezes a área comum; a WPA fundida a conta uma vez.
+\item Guarde também a série de cada bacia. Com rios paralelos, a média da WPA pode parecer normal enquanto um dos sistemas falha.
+\item Primeiro se calcula a chuva média na área, e dessa série o SPI. A média dos SPI dos pixels é outro índice.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_02}{2 Indicadores de perigo}
+
+\begin{frame}{Os indicadores}{Um evento é uma sequência de meses consecutivos abaixo do limiar; um mês acima dele encerra o evento}
+\begin{tabular}{@{}L{34mm}L{50mm}L{50mm}@{}}
+\toprule
+Indicador & Definição & Lê-se como\\
+\midrule
+Frequência & Meses abaixo do limiar ÷ meses com dados & Com que frequência\\
+Eventos & Número de sequências & Quantas secas distintas\\
+Duração média & Meses abaixo ÷ eventos & Quanto dura uma seca típica\\
+Mais longo & Sequência mais longa & O pior caso da série\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+A frequência sozinha não ordena a confiabilidade de duas áreas: um limiar padronizado tem quase a mesma frequência em todo lugar dentro da sua própria época.
+\end{frame}
+
+\figpage{wpa_03}{3 Onde a resposta é observada?}
+\figpage{wpa_04}{4 Calibrar o limiar}
+
+\begin{frame}{Como a regra é avaliada}{Cada mês é um acerto, uma falha ou um alarme falso; a Q\valQ{} e a regra são definidas em \valFirst--\valCalEnd{} e avaliadas em \valValStart--\valLast}
+\begin{tabular}{@{}L{42mm}L{46mm}RR@{}}
+\toprule
+Medida & Fórmula & Calibrado & Fixo\\
+\midrule
+Detectados & acertos ÷ (acertos + falhas) & \valDet{} \% & \valDetFixed{} \%\\
+Alarmes falsos & falsos ÷ (acertos + falsos) & \valFA{} \% & \valFAFixed{} \%\\
+Índice crítico de sucesso (CSI) & acertos ÷ (acertos + falhas + falsos) & \valCSI & \valCSIFixed\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item Calibrado: SPI-\valK{} < \valTau. Fixo: SPI-\valKFixed{} < \valTauFixed. Os números são sintéticos.
+\item A regra calibrada detecta mais meses de vazão baixa ao custo de mais alarmes falsos: informe as três medidas.
+\item A época do SPI (\valEpochA--\valEpochB) entra nos anos de validação. Só a chuva é compartilhada, nunca a vazão.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_05}{5 Regionalização}
+
+\begin{frame}{Da maquete aos dados reais}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+Captações & Localização, município e rio de cada captação; bacias delimitadas em um único modelo de terreno\\
+Chuva & Série mensal em grade que cubra a época, com média em cada bacia e em cada WPA\\
+Vazão & Estações com séries longas que se sobreponham à chuva; rios regulados por barragens excluídos\\
+Limiar & Q\valQ, ou o limiar operacional ou de demanda quando a companhia tiver um\\
+Doadoras & Escolhidas por semelhança (clima, geologia, uso da terra, área), não só por distância\\
+Teste & Retirar uma estação, estimá-la pelas outras, informar detecções, alarmes falsos e CSI\\
+\end{tabular}
+\end{frame}
+
+\end{document}

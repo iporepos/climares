@@ -1,0 +1,87 @@
+# Texts of the figures. {fields} are filled by the script.
+months = { en = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", pt = "Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez" }
+std = { en = "Std ({unit})", pt = "Desvio padrão ({unit})" }
+a_unit = { en = "Absolute anomaly ({unit})", pt = "Anomalia absoluta ({unit})" }
+r_pct = { en = "Relative anomaly (%)", pt = "Anomalia relativa (%)" }
+z_sigma = { en = "Standardized anomaly (σ)", pt = "Anomalia padronizada (σ)" }
+
+t1 = { en = "1 · A variable in space", pt = "1 · Uma variável no espaço" }
+s1 = { en = "One raster: {name}, {when} (ERA5, cells of 0.25°)", pt = "Um raster: {name}, {when} (ERA5, células de 0,25°)" }
+one_pixel = { en = "one pixel = one value", pt = "um pixel = um valor" }
+outline = { en = "outline: {name}", pt = "contorno: {name}" }
+water_note = { en = ". Grey: water cells (less than {min} mm in a normal year), where ERA5 gives almost no PET. They are {lost} \\% {of} and stay out of its average", pt = ". Cinza: células de água (menos de {min} mm em um ano normal), onde o ERA5 quase não tem ETP. São {lost} \\% {of} e ficam fora da média" }
+grey = { en = "grey: water, no data", pt = "cinza: água, sem dados" }
+t2 = { en = "2 · A year is a sequence of rasters", pt = "2 · Um ano é uma sequência de rasters" }
+s2 = { en = "Twelve monthly time steps on a shared grid and colour scale", pt = "Doze passos mensais na mesma grade e na mesma escala de cores" }
+gaps = { en = " (⋮ years not drawn)", pt = " (⋮ anos não desenhados)" }
+time_months = { en = "time (months)", pt = "tempo (meses)" }
+t3 = { en = "3 · Years stack into a series", pt = "3 · Os anos se empilham em uma série" }
+s3 = { en = "Then {year}: the same twelve months, grid and colour scale{gaps}", pt = "Depois {year}: os mesmos doze meses, a mesma grade e a mesma escala de cores{gaps}" }
+t4 = { en = "4 · The annual mean", pt = "4 · A média anual" }
+s4 = { en = "Across each row: the twelve months of a year become one map", pt = "Em cada linha: os doze meses de um ano viram um mapa" }
+annual = { en = "Annual\nmean", pt = "Média\nanual" }
+by_pixel_year = { en = "pixel by pixel, one map per year, same unit and colours as the months", pt = "pixel a pixel, um mapa por ano, mesma unidade e mesmas cores dos meses" }
+t5 = { en = "5 · Monthly mean and standard deviation", pt = "5 · Média e desvio padrão mensais" }
+s5 = { en = "Down each column: the same month in every year of the series, {y0}–{y1}", pt = "Em cada coluna: o mesmo mês em todos os anos da série, {y0}–{y1}" }
+monthly_mean = { en = "monthly\nmean", pt = "média\nmensal" }
+monthly_std = { en = "monthly\nstd", pt = "desvio\nmensal" }
+by_pixel_all = { en = "pixel by pixel, all n = {n} years", pt = "pixel a pixel, todos os n = {n} anos" }
+t6 = { en = "6 · The climatological normal", pt = "6 · A normal climatológica" }
+s6 = { en = "The same statistics over a fixed reference epoch, {e0}–{e1}: the other years stay outside", pt = "As mesmas estatísticas em uma época de referência fixa, {e0}–{e1}: os demais anos ficam fora" }
+by_pixel_epoch = { en = "pixel by pixel, N = {n} years of epoch E", pt = "pixel a pixel, N = {n} anos da época E" }
+epoch_years = { en = "reference epoch · {n} years", pt = "época de referência · {n} anos" }
+time_years = { en = "time (years)", pt = "tempo (anos)" }
+reduce_stack = { en = "reduce the {month} stack", pt = "reduzir a pilha de {month}" }
+normal_mean = { en = "normal\nmean", pt = "média\nnormal" }
+normal_std = { en = "normal\nstd", pt = "desvio\nnormal" }
+annual_normal = { en = "annual\nnormal", pt = "normal\nanual" }
+annual_std = { en = "annual\nstd", pt = "desvio\nanual" }
+
+t7 = { en = "7 · Absolute anomaly", pt = "7 · Anomalia absoluta" }
+s7 = { en = "How far is this time step from its own month's normal?", pt = "Quanto este passo de tempo se afasta da normal do seu próprio mês?" }
+t8 = { en = "8 · Relative anomaly", pt = "8 · Anomalia relativa" }
+s8 = { en = "The anomaly as a percentage of the month's normal mean", pt = "A anomalia como porcentagem da média normal do mês" }
+note_r = { en = "Only for variables with a true zero: 0 mm means no evaporation, so −50 % is half the normal amount.\nThe zero of °C is arbitrary, and a percentage of a temperature has no physical meaning.", pt = "Só para variáveis com zero verdadeiro: 0 mm é nenhuma evaporação, e −50 % é metade do total normal.\nO zero de °C é arbitrário, e uma porcentagem de temperatura não tem sentido físico." }
+t9 = { en = "9 · Standardized anomaly", pt = "9 · Anomalia padronizada" }
+s9 = { en = "The anomaly in units of the month's normal variability", pt = "A anomalia em unidades da variabilidade normal do mês" }
+month_normal = { en = "{month} normal", pt = "normal de {month}" }
+
+t10 = { en = "10 · Synthesis: from time series to anomalies", pt = "10 · Síntese: da série temporal às anomalias" }
+s10 = { en = "{name} of {when} against the {e0}–{e1} normal (ERA5)", pt = "{name} de {when} em relação à normal {e0}–{e1} (ERA5)" }
+all_rasters = { en = "all {month} rasters in the epoch", pt = "todos os rasters de {month} da época" }
+syn_mean = { en = "normal mean", pt = "média normal" }
+syn_std = { en = "normal std", pt = "desvio padrão normal" }
+syn_step = { en = "time step", pt = "passo de tempo" }
+syn_abs = { en = "absolute", pt = "absoluta" }
+syn_rel = { en = "relative", pt = "relativa" }
+syn_sta = { en = "standardized", pt = "padronizada" }
+mean = { en = "mean", pt = "média" }
+std_op = { en = "std", pt = "desvio" }
+
+t11 = { en = "11 · Zonal sampling: from rasters to a time series", pt = "11 · Amostragem zonal: dos rasters a uma série temporal" }
+s11 = { en = "Average the pixels inside {the}, weighted by the area inside it, one time step after another", pt = "Média dos pixels {of}, ponderada pela área interna de cada um, um passo de tempo após o outro" }
+zonal_mean = { en = "zonal\nmean", pt = "média\nzonal" }
+series_x = { en = "Average {in}: {name} ({unit})", pt = "Média {in}: {name} ({unit})" }
+series_z = { en = "Average of the pixel standardized anomalies {in} (σ)", pt = "Média das anomalias padronizadas dos pixels {in} (σ)" }
+foot_zonal = { en = "shaded: reference epoch · dashed: new PET definition in ERA5 · circle: {when} · thick outline: cells that touch {the}", pt = "sombreado: época de referência · tracejado: nova definição de ETP no ERA5 · círculo: {when} · contorno grosso: células que tocam {the}" }
+
+t12 = { en = "12 · The order of operations matters", pt = "12 · A ordem das operações importa" }
+s12 = { en = "Averaging z-scores is not the same as z-scoring the average", pt = "A média dos escores z não é o escore z da média" }
+legend_ab = { en = "Fill: A · average of pixel z-scores      Line: B · z-score of the average series      ({y0}–{y1})", pt = "Preenchimento: A · média dos escores z dos pixels      Linha: B · escore z da série média      ({y0}–{y1})" }
+axis_a = { en = "A · mean of z-scores", pt = "A · média dos escores z" }
+axis_b = { en = "B · z-score of mean", pt = "B · escore z da média" }
+head_a = { en = "A · standardize, then average", pt = "A · padronizar, depois tirar a média" }
+head_b = { en = "B · average, then standardize", pt = "B · tirar a média, depois padronizar" }
+head_why = { en = "Why they differ: pixels partly cancel each other", pt = "Por que diferem: os pixels se cancelam em parte" }
+spread = { en = "Over the epoch", pt = "Na época" }
+spread_row = { en = "spread (σ)", pt = "dispersão (σ)" }
+beyond_row = { en = "months beyond ±2", pt = "meses além de ±2" }
+spread_why = { en = "spread: std, mean of\nthe 12 calendar months", pt = "dispersão: desvio padrão,\nmédia dos 12 meses" }
+small_here = { en = "Here the two almost agree: in a small\narea the pixels vary together ($\\rho_{ij}$ near 1).\nThe operations are still different.", pt = "Aqui os dois quase coincidem: em uma\nárea pequena os pixels variam juntos\n($\\rho_{ij}$ perto de 1). As operações são distintas." }
+
+t13 = { en = "13 · The difference grows with the area", pt = "13 · A diferença cresce com a área" }
+s13 = { en = "The same two indices over larger windows around the region", pt = "Os mesmos dois índices em janelas maiores em torno da região" }
+legend_wide = { en = "Window of {side}° × {side}°      Fill: A · average of pixel z-scores      Line: B · z-score of the average series      ({y0}–{y1})", pt = "Janela de {side}° × {side}°      Preenchimento: A · média dos escores z dos pixels      Linha: B · escore z da série média      ({y0}–{y1})" }
+window_row = { en = "window of {side}°", pt = "janela de {side}°" }
+largest_gap = { en = "largest |A − B|", pt = "maior |A − B|" }
+why_larger = { en = "Distant pixels are often anomalous in opposite ways and cancel in both averages. B divides by the\nsmall σ of the average series and keeps a spread of 1; A divides by the σ of each pixel, and shrinks.\nSpread and months beyond ±2: over the epoch. Largest |A − B|: whole series. Land cells only.", pt = "Pixels distantes têm muitas vezes anomalias opostas, que se cancelam nas duas médias. B divide pelo\nσ pequeno da série média e mantém dispersão 1; A divide pelo σ de cada pixel, e encolhe.\nDispersão e meses além de ±2: na época. Maior |A − B|: série toda. Só células de terra." }

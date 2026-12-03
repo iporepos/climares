@@ -415,6 +415,8 @@ def build_color(style, data, raster_path, scale):
     if norm is None or "vmin" in style or "vmax" in style:
         if symmetric and vmin < 0 < vmax and not np.isclose(-vmin, vmax):
             norm = mcolors.TwoSlopeNorm(vcenter=0.0, vmin=vmin, vmax=vmax)  # grey stays at 0
+        elif style.get("log", False):  # skewed counts (e.g. population); cells at 0 are left undrawn
+            norm = mcolors.LogNorm(vmin=vmin, vmax=vmax)
         else:
             norm = mcolors.Normalize(vmin=vmin, vmax=vmax)
     return cmap, norm, symmetric
@@ -1001,6 +1003,9 @@ def colorbar_and_mean(ax, view, panel, data, info, cmap, norm, symmetric, region
     style = panel.get("style", {})
     if style.get("ticks"):
         ticks = [float(t) for t in style["ticks"]]
+    elif style.get("log", False):  # one tick per order of magnitude
+        ticks = [10.0 ** e for e in range(int(np.ceil(np.log10(norm.vmin) - 1e-9)),
+                                          int(np.floor(np.log10(norm.vmax) + 1e-9)) + 1)]
     else:
         centred = symmetric and np.isclose(-norm.vmin, norm.vmax)  # asymmetric min/max: plain ticks
         loc = plt.MaxNLocator(4 if centred else 5, symmetric=centred, steps=[1, 2, 2.5, 5, 10])
@@ -1033,6 +1038,8 @@ def colorbar_and_mean(ax, view, panel, data, info, cmap, norm, symmetric, region
     else:
         cb.set_ticks(ticks)
         cb.ax.xaxis.set_major_formatter(fs.SIGNED if symmetric else fs.PLAIN)
+    if style.get("log", False):
+        cb.ax.minorticks_off()
     return cb, stats
 
 
