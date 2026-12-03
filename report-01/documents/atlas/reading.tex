@@ -1,0 +1,34 @@
+% How to read the pages: shared by the Atlas Águas documents. \valLimit...: limits in checks.toml
+\section{How to read this document}
+
+Each city has a page of tables and two maps. The \textbf{full view} shows every catchment that
+supplies the city; the \textbf{zoom view} is centred on the intakes and names them, with the
+aqueducts of its systems. Cities are ordered by urban population (\valYear).
+
+\textbf{Terms.} An \emph{intake} is the point where raw water is taken from a river, a reservoir or a
+well. A \emph{catchment} is the land that drains to one surface intake. The \emph{provisioning area} is
+all the catchments that supply a city put together, including those that reach it through transfers.
+Wells have no catchment, so a city supplied only by groundwater has no provisioning area.
+
+\textbf{Tables.} The supply shares are the part of the urban population served by each source, as
+given in the Atlas. ``Drawn'' tells if a catchment was made automatically or replaced by hand.
+``Reference'' is filled for intakes in reservoirs: the largest upstream area of the rivers that cross
+the reservoir (HydroRIVERS), which does not depend on the catchments of the database. Intakes marked
+\emph{minor} are linked to the city but to none of the systems that supply it.
+
+\textbf{Flags.} A flag is a reason to look at the map, not a proven error. A city gets one when:
+\begin{itemize}
+  \item its supply shares do not add up to 100\,\% (more than \valLimitShareTolerance{} points off), or a
+        share has no intake of its type;
+  \item a surface intake has no catchment, stands more than \valLimitOutsideKm{} km outside it, or has one
+        smaller than \valLimitSmallCatchmentKm{} km²;
+  \item an intake is more than \valLimitEdgeKm{} km inside its automatic catchment, so that the catchment goes
+        on downstream of it (reservoirs left out);
+  \item intakes more than \valLimitSameCatchmentKm{} km apart have one and the same automatic catchment;
+  \item the reference area of a reservoir is more than \valLimitReservoirRatio{} times the catchment of its intake;
+  \item the provisioning area is under \valLimitMPerInhabitant{} m² per inhabitant, or the surface demand of
+        the city alone is above \valLimitYieldLsKm{} L/s per km² of it;
+  \item each registered groundwater intake would serve more than \valLimitPeoplePerWell{} people;
+  \item a surface intake is not in permanent use, or is in none of the city's supply systems;
+  \item it has no provisioning area.
+\end{itemize}

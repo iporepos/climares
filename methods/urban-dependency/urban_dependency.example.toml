@@ -1,0 +1,25 @@
+# =====================================================================
+# urban_dependency.py — configuration template
+# Copy to urban_dependency.local.toml (git-ignored), edit, then run:
+#   python urban_dependency.py --config urban_dependency.local.toml [--force]
+# Relative paths start at the folder of this file.
+# =====================================================================
+
+[input]
+# Atlas Águas database (harmonized, T2)
+database = "/path/to/planalto/ANA/ATLAS-AGUAS/Y2021/T2/ASSETS/ANA_ATLASAGUAS_DB_BRAZIL_2021.gpkg"
+# Year of the urban population: 2020, or 2035 (projection)
+year = 2020
+
+[grid]
+# Equal-area projection in metres, so that every cell has the same area
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+# Cell side (m)
+cell_m = 1000
+
+[output]
+dir = "outputs"
+# Name of the files (.tif, .gpkg, .meta.json); change it together with the year and the cell
+name = "ATLASAGUAS_URBAN-DEPENDENCY_01K_2020"
+# Written in the tags of the raster
+source = "ANA, Atlas Águas 2021 (harmonized database, T2)"

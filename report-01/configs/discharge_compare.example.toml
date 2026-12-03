@@ -1,0 +1,82 @@
+# =====================================================================
+# discharge_compare.py — configuration template
+# Copy to discharge_compare.local.toml (git-ignored), edit, then run from report-01/:
+#   python discharge_compare.py --config configs/discharge_compare.local.toml [--lang pt] [--svg]
+# =====================================================================
+
+[paths]
+# Root of the data warehouse ({warehouse} below)
+warehouse = "/path/to/planalto"
+ana = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_FLU_DAILY.gpkg"
+camels = "{warehouse}/ZENODO/CAMELS-BR/V12/T2/ASSETS/ZENODO_CAMELS-BR_FLU_DAILY.gpkg"
+cabra = "{warehouse}/ZENODO/CABRA/V1/T2/ASSETS/ZENODO_CABRA_DAILY.gpkg"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+# Gauges to compare, from upstream to downstream: 8-digit ANA code and name
+[[gauges]]
+code = "86510000"
+name = "Muçum"
+[[gauges]]
+code = "86720000"
+name = "Encantado"
+[[gauges]]
+code = "86879300"
+name = "Estrela"
+[[gauges]]
+code = "86895000"
+name = "Porto Mariante"
+[[gauges]]
+code = "86950000"
+name = "Taquari"
+
+[figure]
+# agreement (four panels and the table) or series (daily discharge in the days when CABra and ANA differ most)
+content = "agreement"
+# Gauge of panels b, c and d, and of the series: one that is in the three databases
+gauge = "86510000"
+
+[compare]
+# Two values are equal when they differ by less than this share of the first (the databases round differently)
+equal = 0.001
+# Days a year needs in a database to have a yearly maximum
+min_days = 350
+# Window of the series: length of the period searched for, and days added on each side
+zoom_days = 45
+zoom_margin_days = 8
+# Lowest stage of panel c (m)
+stage_from_m = 3
+
+# Name and colour of each database, in the order of the strips of panel a
+[databases]
+ana = { name = { en = "ANA HIDRO-WS1", pt = "ANA HIDRO-WS1" }, color = "#1c5cab" }
+camels = { name = { en = "CAMELS-BR", pt = "CAMELS-BR" }, color = "#e0a030" }
+cabra = { name = { en = "CABra", pt = "CABra" }, color = "#c8461e" }
+
+[labels]
+days_title = { en = "Days with discharge, Taquari river", pt = "Dias com vazão, rio Taquari" }
+ratio_title = { en = "Discharge relative to ANA, {gauge}", pt = "Vazão em relação à ANA, {gauge}" }
+stage_title = { en = "Discharge at high stages, {gauge}", pt = "Vazão em cotas altas, {gauge}" }
+series_title = { en = "Daily discharge at {gauge}, where CABra and ANA differ most", pt = "Vazão diária em {gauge}, onde CABra e ANA mais diferem" }
+# strftime code of the dates of the series
+date_format = { en = "%Y-%m-%d", pt = "%d/%m/%Y" }
+max_title = { en = "Highest day of each year, {gauge}", pt = "Maior dia de cada ano, {gauge}" }
+ana_discharge = { en = "ANA discharge (m³/s)", pt = "Vazão da ANA (m³/s)" }
+ratio = { en = "Discharge / ANA discharge", pt = "Vazão / vazão da ANA" }
+stage = { en = "Stage, ANA (m)", pt = "Cota, ANA (m)" }
+discharge = { en = "Discharge (m³/s)", pt = "Vazão (m³/s)" }
+yearly_max = { en = "Discharge (m³/s)", pt = "Vazão (m³/s)" }
+
+# Details text (details version)
+[details]
+source = "ANA HIDRO-WS1 2025, CAMELS-BR v1.2, CABra v1 (T2 databases)"
+
+[output]
+dir = "../outputs/discharge-compare"
+# File name without extension
+name = "taquari"
+# "details" (text under the panels) and/or "clean"; meta: also write <name>.meta.json
+versions = ["details", "clean"]
+meta = true

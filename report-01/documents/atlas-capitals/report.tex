@@ -1,0 +1,28 @@
+% Atlas Águas, state capitals. Built by build.py, which writes values.tex, summary.tex and cities.tex.
+\documentclass[10pt]{article}
+\usepackage{atlas}
+\input{values}
+
+\title{Urban water supply of the Brazilian state capitals\\[2mm]\large Intakes, catchments and provisioning areas in the Atlas Águas database}
+\author{\valSignature}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+Where does the water of a city come from, and is it well described in the database? This document
+goes through the 27 state capitals, Brasília included: \valPopulation{} million urban inhabitants
+in \valYear. The data are those of the ANA Atlas Águas 2021, harmonized and enhanced: intakes,
+supply systems, and the catchment of every surface intake. \valFlagged{} of the \valCities{} cities
+have at least one flag, that is, something worth checking on the maps.
+
+\input{reading}
+
+\clearpage
+\section{Summary}
+\begin{summarytable}
+\input{summary}
+\end{summarytable}
+
+\input{cities}
+\end{document}

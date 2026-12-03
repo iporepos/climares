@@ -13,8 +13,8 @@ warehouse_root = "/path/to/warehouse"
 # One [[transfers]] block per source folder and file pattern.
 #   id         short name (--only)
 #   group      blocks run together with --only <group>
-#   src        local source folder (absolute, or relative to this config)
-#   match      pattern of the file path relative to src; {year} = 4 digits, any other
+#   src        local source folder, or a zip to extract (absolute, or relative to this config)
+#   match      pattern of the file path relative to src (or in the zip); {year} = 4 digits, any other
 #              {token} = one path segment or part of one
 #   dest       destination path relative to warehouse_root, reusing the tokens
 #              (renames and sub-folders)
@@ -130,3 +130,61 @@ group = "amazonia"
 src = "/path/to/outputs/climares/amazonia_lulc_index"
 match = "AMAZONIA_LULC-MB-INDEX.{kind}.json"
 dest = "ZENODO/AMAZONIA-LULC-MB-INDEX/V100/T1/ASSETS/AMAZONIA_LULC-MB-INDEX.{kind}.json"
+
+# ---- BR-DWGD v3.2.4 (Xavier et al. 2022), as downloaded: zips extracted into T0, original file names.
+# DAILY and MONTHLY grids, CONTROLS (control information of the daily grids), OBSERVED (station series behind them)
+[[transfers]]
+id = "brdwgd-monthly"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/BR-DWGD_monthly.zip"
+match = "{file}.nc"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/MONTHLY/{file}.nc"
+
+[[transfers]]
+id = "brdwgd-daily-ppt-tas"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/pr_Tmax_Tmin_NetCDF_Files.zip"
+match = "{file}.nc"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/DAILY/{file}.nc"
+
+[[transfers]]
+id = "brdwgd-daily-others"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/ETo_u2_RH_Rs_NetCDF_Files.zip"
+match = "{file}.nc"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/DAILY/{file}.nc"
+
+[[transfers]]
+id = "brdwgd-controls-ppt-tas"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/Controls_pr_Tmax_Tmin_NetCDF_Files.zip"
+match = "{file}.nc"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/CONTROLS/{file}.nc"
+
+[[transfers]]
+id = "brdwgd-controls-others"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/Controls_u2_RH_Rs_NetCDF_Files.zip"
+match = "{file}.nc"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/CONTROLS/{file}.nc"
+
+[[transfers]]
+id = "brdwgd-observed-ppt"
+group = "brdwgd"
+src = "/path/to/downloads/xavier"
+match = "pr.npz"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/OBSERVED/pr.npz"
+
+[[transfers]]
+id = "brdwgd-observed-others"
+group = "brdwgd"
+src = "/path/to/downloads/xavier/Observed_data"
+match = "{file}.{ext}"
+dest = "UFES/BR-DWGD/V324/T0/ASSETS/OBSERVED/{file}.{ext}"
+
+[[transfers]]
+id = "brdwgd-readme"
+group = "brdwgd"
+src = "/path/to/downloads/xavier"
+match = "README.txt"
+dest = "UFES/BR-DWGD/V324/README.txt"

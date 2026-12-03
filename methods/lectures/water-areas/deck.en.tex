@@ -47,7 +47,39 @@ Frequency alone cannot rank the reliability of two areas: a standardized thresho
 \end{frame}
 
 \figpage{wpa_03}{3 Where is the response observed?}
-\figpage{wpa_04}{4 Calibrating the threshold}
+\begin{frame}{Calibration in plain words}{Section 4 goes through it one step at a time}
+A smoke alarm has a sensitivity knob. Too low, and it sleeps through a fire; too high, and it rings at every toast. To set it, one needs fires that are known to have happened.
+
+\vspace{3mm}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+The fire & A month in which the river is low\\
+The smoke & Missing rain, measured by the SPI\\
+The knobs & Two: how many months of rain to add (the window $k$), and how dry is dry (the threshold $\tau$)\\
+The known fires & The flow record of a gauge\\
+Calibration & Turning the two knobs until the alarm agrees best with the known fires\\
+Validation & Checking the alarm, without touching it, on other years\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_04_1}{4.1 Two series of the same catchment}
+\figpage{wpa_04_2}{4.2 Mark the truth}
+\figpage{wpa_04_3}{4.3 Try a rule}
+\figpage{wpa_04_4}{4.4 Compare month by month}
+\figpage{wpa_04_5}{4.5 Move the threshold}
+\figpage{wpa_04_6}{4.6 Try every threshold}
+\figpage{wpa_04_7}{4.7 Repeat for every window}
+\figpage{wpa_04_8}{4.8 Validate}
+
+\begin{frame}{The recipe}{The whole calibration, with the numbers of this example (synthetic)}
+\begin{enumerate}\setlength{\itemsep}{2mm}
+\item Split the record: \valFirst--\valCalEnd{} to learn, \valValStart--\valLast{} to test.
+\item In the learning years, mark the months with flow below Q\valQ: \valLowMonths{} of \valCalMonths.
+\item Take one window and one threshold, and flag the months with SPI-$k$ < $\tau$.
+\item Count hits, misses and false alarms, and compute the CSI.
+\item Repeat steps 3 and 4 for all \valTests{} combinations, and keep the one with the highest CSI: SPI-\valK{} < \valTau.
+\item Apply that rule to the test years and report the scores on the next page.
+\end{enumerate}
+\end{frame}
 
 \begin{frame}{How the rule is scored}{Each month is a hit, a miss or a false alarm; Q\valQ{} and the rule are set on \valFirst--\valCalEnd{} and judged on \valValStart--\valLast}
 \begin{tabular}{@{}L{42mm}L{42mm}RR@{}}

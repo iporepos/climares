@@ -1,9 +1,9 @@
 # =====================================================================
 # index_series.py — configuration template
 # Copy to index_series.local.toml (git-ignored), edit, then run:
-#   python index_series.py --config index_series.local.toml [--lang pt] [--svg]
+#   python index_series.py --config configs/index_series.local.toml [--lang pt] [--svg]
 # Yearly area-weighted means of index maps over the study region (or the frame without one).
-# documents/catalog/build.py generates configs like this one for each of its areas.
+# documents/raster-catalog/build.py generates configs like this one for each of its areas.
 # =====================================================================
 
 [paths]
@@ -25,7 +25,7 @@ ymax = 100
 years = [1985, 2023]
 # Cached table (index, year, mean, coverage), relative to this file; recomputed when the
 # files, region, frame or aggregation change
-file = "cache/index_series_PLATA.csv"
+file = "../cache/index_series_PLATA.csv"
 
 # One line per index, named at its end with the first and last values; {year} in the path
 [[indices]]
@@ -71,7 +71,7 @@ source = "PLATA-LULC-MB-INDEX v1.0.0 (MapBiomas)"
 statistic = "area-weighted mean of the cell values"
 
 [output]
-dir = "outputs/brazil/brazil/index_series"
+dir = "../outputs/brazil/brazil/index_series"
 # File name without extension (area alias added)
 name = "INDEX-SERIES"
 versions = ["details", "clean"]

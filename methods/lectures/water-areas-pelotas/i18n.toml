@@ -1,0 +1,95 @@
+# Texts of the figures. {fields} are filled by the script.
+month_names = { en = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec", pt = "jan fev mar abr mai jun jul ago set out nov dez" }
+mo = { en = "mo", pt = "meses" }
+months = { en = "months", pt = "meses" }
+events = { en = "events", pt = "eventos" }
+
+t1 = { en = "1 · From the intakes of {city} to its Water Provision Area", pt = "1 · Das captações de {city} à sua Área de Provisão de Água (WPA)" }
+s1 = { en = "WPA = dissolve of the contribution catchments of all surface intakes of the municipality", pt = "WPA = fusão das bacias de contribuição de todas as captações superficiais do município" }
+dissolve = { en = "dissolve", pt = "fundir" }
+nested = { en = "nested", pt = "aninhada" }
+separate = { en = "separate", pt = "separada" }
+catchment = { en = "catchment", pt = "bacia" }
+position = { en = "position", pt = "posição" }
+people = { en = "people served", pt = "pessoas atendidas" }
+share = { en = "share", pt = "parcela" }
+sum = { en = "Sum of the catchments: {a} km²", pt = "Soma das bacias: {a} km²" }
+overlap = { en = "Counted twice: {a} km²", pt = "Contados duas vezes: {a} km²" }
+gaps = { en = "Gaps closed between neighbours: {a} km²", pt = "Frestas fechadas entre vizinhas: {a} km²" }
+wpa = { en = "Water Provision Area: {a} km²", pt = "Área de Provisão de Água: {a} km²" }
+foot1 = { en = "○ intake · people: urban population of 2020 by water source · data: Atlas Águas (ANA, 2021)", pt = "○ captação · pessoas: população urbana de 2020 por manancial · dados: Atlas Águas (ANA, 2021)" }
+
+t2 = { en = "2 · From rainfall cells to one index for the whole area", pt = "2 · Das células de chuva a um índice para toda a área" }
+s2 = { en = "Average the rainfall over the WPA first, then compute the SPI-{k} of that single series", pt = "Primeiro a média da chuva na WPA, depois o SPI-{k} dessa série única" }
+cells = { en = "Rainfall of {when}, CHIRP cells of 0.05°", pt = "Chuva de {when}, células CHIRP de 0,05°" }
+rain_unit = { en = "rainfall (mm/month)", pt = "chuva (mm/mês)" }
+weights = { en = "numbers: weight of each cell (%),\nits share of the WPA ({n} cells)", pt = "números: peso de cada célula (%),\nsua parcela da WPA ({n} células)" }
+zonal = { en = "weighted mean: {v} mm", pt = "média ponderada: {v} mm" }
+monthly_rain = { en = "Mean rainfall over the WPA (mm/month; red: months summed below)", pt = "Chuva média na WPA (mm/mês; vermelho: meses somados abaixo)" }
+gamma = { en = "{k}-month totals ending in {m} (mm), {e0}–{e1}, and fitted gamma probability", pt = "Totais de {k} meses até {m} (mm), {e0}–{e1}, e probabilidade gama ajustada" }
+gamma_read = { en = "{v} mm → probability {p} % → SPI-{k} = {z}", pt = "{v} mm → probabilidade {p} % → SPI-{k} = {z}" }
+spi_series = { en = "SPI-{k} of the WPA (shaded: reference epoch)", pt = "SPI-{k} da WPA (sombreado: época de referência)" }
+
+t3 = { en = "3 · Collapsing the series into hazard indicators", pt = "3 · Da série aos indicadores de perigo" }
+s3 = { en = "Months and events with SPI-{k} below {u}, in the reference epoch (shaded) and after it", pt = "Meses e eventos com SPI-{k} abaixo de {u}, na época de referência (sombreada) e depois dela" }
+wpa_of = { en = "WPA of {city}, {a} km²", pt = "WPA de {city}, {a} km²" }
+frequency = { en = "frequency", pt = "frequência" }
+mean_duration = { en = "mean duration", pt = "duração média" }
+longest = { en = "longest", pt = "mais longo" }
+note3 = { en = "In the epoch, P(SPI < {u}) is near {p} % for any area, by construction: frequency cannot rank two cities.\nCompare duration, clustering and the change after the epoch. Reliability needs an external threshold: discharge or demand.", pt = "Na época, P(SPI < {u}) é próximo de {p} % em qualquer área, por construção: a frequência não ordena duas cidades.\nCompare duração, agrupamento e mudança após a época. Confiabilidade exige um limiar externo: vazão ou demanda." }
+
+t4 = { en = "4 · Where is the response observed?", pt = "4 · Onde a resposta é observada?" }
+s4 = { en = "No gauge sits at an intake, but two measure the same streams; four more are candidate donors", pt = "Nenhuma estação fica em uma captação, mas duas medem os mesmos arroios; outras quatro são candidatas a doadoras" }
+upstream = { en = "upstream, inside {name}", pt = "a montante, dentro de {name}" }
+downstream = { en = "downstream, contains {name}", pt = "a jusante, contém {name}" }
+neighbour = { en = "neighbour", pt = "vizinha" }
+distant = { en = "distant", pt = "distante" }
+gauge = { en = "stream gauge", pt = "estação fluviométrica" }
+relation = { en = "relation to the intakes", pt = "relação com as captações" }
+rain_year = { en = "rain\n(mm/year)", pt = "chuva\n(mm/ano)" }
+yield = { en = "Q{q}\n(L/s/km²)", pt = "Q{q}\n(L/s/km²)" }
+dams = { en = "large\ndams", pt = "grandes\nbarragens" }
+months_data = { en = "months\nof data", pt = "meses\nde dados" }
+foot4 = { en = "○ intake · ▲ stream gauge · orange: WPA · dashed: gauged catchment · data: ANA (flow), GSIM (catchments, dams), CHIRP (rain)", pt = "○ captação · ▲ estação · laranja: WPA · tracejado: bacia monitorada · dados: ANA (vazão), GSIM (bacias, barragens), CHIRP (chuva)" }
+
+t5 = { en = "5 · Low flow has a season, the SPI does not", pt = "5 · A vazão baixa tem estação do ano, o SPI não" }
+s5 = { en = "Low flow = month with mean flow below Q{q}, the flow exceeded {q} % of the time in the calibration years", pt = "Vazão baixa = mês com vazão média abaixo da Q{q}, a vazão excedida em {q} % do tempo nos anos de calibração" }
+flow = { en = "{river} at {name}: monthly flow (m³/s, log scale; red: below Q{q} = {v}, set on {c0}–{c1})", pt = "{river} em {name}: vazão mensal (m³/s, escala log; vermelho: abaixo da Q{q} = {v}, definida em {c0}–{c1})" }
+calibration = { en = "calibration ←", pt = "calibração ←" }
+validation = { en = "→ validation", pt = "→ validação" }
+low_by_month = { en = "Months with flow below Q{q}, all gauges, calibration", pt = "Meses com vazão abaixo da Q{q}, todas as estações, calibração" }
+dry_by_month = { en = "Months with SPI-{k} < {u}, same gauges and years", pt = "Meses com SPI-{k} < {u}, mesmas estações e anos" }
+in_season = { en = "{p} in {s}", pt = "{p} em {s}" }
+note5 = { en = "A dry winter month lowers the SPI, but the river still runs. The rule must look at the season too.", pt = "Um mês seco de inverno baixa o SPI, mas o rio continua correndo. A regra também precisa olhar a estação do ano." }
+
+t6 = { en = "6 · Calibrating the rule where the river is measured", pt = "6 · Calibrar a regra onde o rio é medido" }
+s6 = { en = "{name}: which SPI window and threshold, inside the low-flow season, best flag months below Q{q}?", pt = "{name}: que janela e limiar do SPI, dentro da estação de vazão baixa, melhor indicam os meses abaixo da Q{q}?" }
+spi_cal = { en = "Catchment SPI-{k} (red: flagged, below {u} in {s})", pt = "SPI-{k} da bacia (vermelho: indicados, abaixo de {u} em {s})" }
+agreement = { en = "Low-flow months: hit (black), missed (blue), false alarm (red)", pt = "Meses de vazão baixa: acerto (preto), perdido (azul), alarme falso (vermelho)" }
+observed = { en = "observed", pt = "observado" }
+flagged = { en = "flagged", pt = "indicado" }
+skill = { en = "Calibration skill (critical success index, CSI)", pt = "Desempenho na calibração (índice crítico de sucesso, CSI)" }
+threshold = { en = "threshold τ", pt = "limiar τ" }
+validation_years = { en = "Validation {v0}–{v1}", pt = "Validação {v0}–{v1}" }
+rule = { en = "rule", pt = "regra" }
+detected = { en = "detected", pt = "detectados" }
+false_alarms = { en = "false", pt = "falsos" }
+calibrated = { en = "SPI + season", pt = "SPI + estação" }
+spi_only = { en = "SPI alone", pt = "só SPI" }
+season_only = { en = "season alone", pt = "só estação" }
+fixed = { en = "fixed SPI", pt = "SPI fixo" }
+
+t7 = { en = "7 · Does the rule travel? Leave one gauge out", pt = "7 · A regra viaja? Retirar uma estação de cada vez" }
+s7 = { en = "Each gauge is predicted with the rule learned at the others, as if it had no record", pt = "Cada estação é estimada com a regra aprendida nas outras, como se não tivesse registro" }
+transferred = { en = "transferred rule", pt = "regra transferida" }
+csi_axis = { en = "CSI in the validation years {v0}–{v1}", pt = "CSI nos anos de validação {v0}–{v1}" }
+rule_others = { en = "rule learned at the others", pt = "regra aprendida nas outras" }
+note7 = { en = "The test hides the gauge and the years: the rule comes from other rivers and from the calibration period.\nFlow is used only to judge. This is the skill to expect at an intake without a gauge.", pt = "O teste esconde a estação e os anos: a regra vem de outros rios e do período de calibração.\nA vazão só serve para julgar. É este o desempenho a esperar em uma captação sem estação." }
+
+t8 = { en = "8 · The rule applied to the intakes of {city}", pt = "8 · A regra aplicada às captações de {city}" }
+s8 = { en = "Months flagged as low flow: {rule} in {s}, with the rainfall of each catchment", pt = "Meses indicados como de vazão baixa: {rule} em {s}, com a chuva de cada bacia" }
+row8 = { en = "{name} · {n} people ({p})", pt = "{name} · {n} pessoas ({p})" }
+axis8 = { en = "Each column is one low-flow season, named by the year it ends in", pt = "Cada coluna é uma estação de vazão baixa, com o nome do ano em que termina" }
+mean_months = { en = "mean\n(months)", pt = "média\n(meses)" }
+longest_months = { en = "longest\n(months)", pt = "mais longo\n(meses)" }
+note8 = { en = "The catchments are neighbours: their SPI series correlate at {r} or more, so the rule flags nearly the same months in all of them.\nFlagged means that the stream is probably low, not that the supply failed: a reservoir such as Santa Bárbara stores water.", pt = "As bacias são vizinhas: seus SPI têm correlação de {r} ou mais, e a regra indica quase os mesmos meses em todas.\nIndicado significa que o arroio provavelmente está baixo, não que o abastecimento falhou: um reservatório como Santa Bárbara armazena água." }

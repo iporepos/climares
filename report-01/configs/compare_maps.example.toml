@@ -1,26 +1,16 @@
 # =====================================================================
-# month_anomaly.py — configuration template
-# Copy to month_anomaly.local.toml (git-ignored), edit, then run:
-#   python month_anomaly.py --config month_anomaly.local.toml [--svg]
-# Two maps side by side (double column): a) the month, b) its anomaly.
-# Any string may use {warehouse}, replaced by [paths].warehouse.
+# compare_maps.py — configuration template
+# Copy to <name>.local.toml (git-ignored), edit, then run:
+#   python compare_maps.py --config <name>.local.toml [--lang pt] [--svg]
+# 2 or 3 map panels side by side (or stacked): the same variable on different dates,
+# or different variables. Each panel = one product + one period + one kind.
+# Texts shown in figures can be translated: name = { en = "...", pt = "..." }.
 # =====================================================================
-# Texts shown in figures (names, units, titles, area names) can be translated:
-#   name = { en = "Precipitation", pt = "Precipitação" }   (a plain string = all languages)
-# Language: --lang pt, or `lang` under [figure]; fixed texts are in i18n.toml.
 
 [figure]
-# Dates in titles and details: "iso" (2024-05; normal "2001–2021 (05)") or
-# "long" (May 2024; normal "May 2001–2021")
+# Dates in titles: "iso" (2024-05) or "long" (May 2024)
 date_format = "iso"
-# Maps side by side (double column):
-#   ["value", "anomaly"]            a) value, b) anomaly
-#   ["value", "normal", "anomaly"]  a) value, b) its normal, c) anomaly
-#                                   (value and normal share one colour scale;
-#                                   short titles and compact details)
-panels = ["value", "anomaly"]
-# Stacked: single-column figure with the panels one below the other (e.g. social
-# media); file names get "_stacked"; titles use short_name
+# Panels one below the other in a single column (file names get "_stacked")
 stacked = false
 
 [paths]
@@ -34,76 +24,58 @@ width_single_mm = 80
 width_double_mm = 170
 
 # ---------------------------------------------------------------------
-[product]
-# Product folder holding MONTHLY/ and MONTHLY_ANOMALY-Z/, -A/, -R/
-root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET"
-# Period: a month "YYYY-MM" (MONTHLY* folders) or a year "YYYY" (ANNUAL* folders:
-# the annual mean map, the annual normal and the annual anomaly)
-period = "2024-05"
-# Anomaly kind: "Z" z-score (default), "A" absolute (product unit), "R" relative (%),
-# "SPI" / "SRI" standardized precipitation / runoff index files
+# Products used by the panels: same keys as [product] in month_anomaly configs, plus
+# `style` (colours of value and normal maps) and `anomaly_style` (anomaly maps).
+[products.ndvi]
+root = "{warehouse}/NASA/MODIS-NDVI-01K/V100/T1/ASSETS"
 anomaly = "Z"
-# Name and unit as printed in titles and colour-bar titles
-name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
-# Short name for the narrow three-map titles ("AET, May 2024"); default: name
-short_name = { en = "AET", pt = "ETR" }
-unit = { en = "mm/month", pt = "mm/mês" }
-# Products outside this folder layout: explicit file patterns relative to root, with
-# {period} and/or {year}; NetCDF files with several time steps (e.g. one year of months)
-# are read at the period's step, `variables` names the NetCDF variable per map:
-# files = { value = "PPT/MONTHLY/*_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/*_SA_{year}.nc" }
-# variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
-# anomaly = "SPI"            # a standardized index instead of Z / A / R
-# anomaly_name = "SPI-1"     # its title and colour-bar label
-# anomaly_statistic = "..."  # its description in the details text
-# Theoretical range of the product: a colour-bar end at a bound is flat (nothing
-# lies beyond); every other end is a sharp tip. Omit a bound if there is none.
-lower_bound = 0
-# Mask the value (and normal) map wherever the anomaly has no data, e.g. ERA5 land
-# fields stored as 0 over the sea. Default false.
-# mask_like_anomaly = true
-# Details text (details version only)
-source = "NASA MODIS MOD16A2 (V100)"
-# Short source name, shown in the panel titles: "Precipitation (CHIRPS), May 2024"
+name = "NDVI"
+unit = ""
+lower_bound = -1
+upper_bound = 1
+source = "NASA MODIS NDVI, 1 km (V100)"
 source_short = "MODIS"
-# Statistic of the value map (for a year: e.g. "annual mean of monthly totals")
-statistic = "monthly total"
+statistic = "monthly mean"
+style = { cmap = "gist_earth_r", cmap_range = [0.1, 0.75], auto_percentiles = [2, 98] }
+# NetCDF products (e.g. ERA5): file patterns relative to root ({year} or {period}) and the
+# variable of each kind, as in month_anomaly configs
+# files = { value = "PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM-SPI-01M_SA_{year}.nc" }
+# variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+# Mask value maps wherever the anomaly has no data (e.g. ERA5 land fields stored as 0
+# over the sea; needs files.anomaly). Default false.
+# mask_like_anomaly = true
 
-# Optional panel title overrides
-# [titles]
-# a = "Evapotranspiration, May 2024"
-# b = "Anomaly vs 2001–2021"
+# Scale of the value maps, when the code in the file name misleads (e.g. a "01C" that is a
+# grid size): a number; default: read from the file name.
+# scale = 1
+# "change" panels: unit (default `unit`) and colours (as anomaly_style; e.g. limit = 50)
+# change_unit = { en = "percentage points", pt = "pontos percentuais" }
+# change_style = { limit = 50 }
+
+# Class maps: a product with style = { kind = "categorical", classes = { table = "...",
+# code = "code", color = "color", label = { en = "label", pt = "label_pt" } } } draws each
+# cell in its class colour; one legend of the classes present in any panel goes below the
+# row of maps (all panels of the same product; side by side only). [view] aggregate = k
+# reads the mode of k x k cells. Options as in view_map.example.toml ([style]).
 
 # ---------------------------------------------------------------------
-# Colours of map a (same keys as [style] in view_map.example.toml)
-[month_style]
-# gist_earth reversed (light = low), first 10 % dropped so the low tip is not white
-cmap = "gist_earth_r"
-cmap_range = [0.1, 1.0]
-auto_percentiles = [2, 98]
-# Colour-bar range (min, max) in physical units; omit for auto percentiles
-# vmin = 0
-# vmax = 200
-# Explicit colour-bar ticks; omit for automatic
-# ticks = [0, 50, 100, 150, 200]
-# Region mean: triangle on the colour bar, value as a tick label (1 decimal)
-region_mean = true
+# Panels, in order (a, b[, c]). Keys:
+#   product  id of a [products.<id>] table
+#   period   "YYYY-MM" or "YYYY"
+#   kind     "value", "normal", "anomaly" or "change" (the value of `period` minus that of `baseline`)
+#   baseline kind = "change" only: the earlier period, e.g. "1985"
+#   title    optional override; style: optional colour overrides for this panel
+#   scale    panels with the same `scale` share one colour range (default: same
+#            product and kind share it, so dates compare); "" = own range
+[[panels]]
+product = "ndvi"
+period = "2023-05"
+kind = "value"
 
-# Clip the colour map: keep only [start, end] of it (fractions 0-1), e.g. [0.1, 1.0]
-# drops its first 10 % (applied before `reverse`)
-# cmap_range = [0.0, 1.0]
-# Colours of map b. Diverging; grey at 0.
-#   limit: range ±limit. Default 3 for Z (bar -3 to +3, ticks every 1, so months
-#          compare); A and R default to the 95th percentile of |values|.
-#   vmin / vmax: explicit range, overrides `limit` (may be asymmetric; grey stays at 0)
-[anomaly_style]
-# limit = 3
-# vmin = -2
-# vmax = 4
-# ticks = [-2, 0, 2, 4]
-# Anomalies are always blue = positive, red = negative ("anomaly" scale)
-# cmap = "anomaly"
-region_mean = true
+[[panels]]
+product = "ndvi"
+period = "2024-05"
+kind = "value"
 
 # ---------------------------------------------------------------------
 [view]
@@ -189,10 +161,9 @@ lat = -30.03
 
 # ---------------------------------------------------------------------
 [output]
-# Relative to this config file
 # Group folder first (yaku, brazil/brazil, brazil/rsh), then the product (yaku: era5, modis-ndvi, ...) and region (sa, euw, ec, gl), then the script's folder
-dir = "outputs/yaku/month_anomaly"
-# File name without extension; "" = <monthly file name>_vs_ANM-<kind>
+dir = "../outputs/yaku/compare_maps"
+# File name without extension; "" = compare_<product>-<kind>-<period>_... (area alias added)
 name = ""
 # Versions written: "details" (details text under the panels) and/or "clean" (for the
 # report). Default both.

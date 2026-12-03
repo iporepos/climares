@@ -1,0 +1,91 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Drought hazard over a Water Provision Area: \valCity}
+\begin{document}
+
+\titlepagetext{Drought hazard over a Water Provision Area}{The water system of \valCity, from its intakes to a low-flow rule learned at gauged rivers}{%
+Real data, \valFirst--\valLast: Atlas Águas, CHIRP rainfall, and the rain and stream gauges of ANA}
+
+\begin{frame}{Terms}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+Intake & Point where the city takes water from a stream or reservoir\\
+Contribution catchment & Area that drains to one intake\\
+Water Provision Area (WPA) & All contribution catchments of one municipality dissolved into one feature\\
+SPI-$k$ & Standardized Precipitation Index of the rainfall summed over $k$ months: gamma distribution, per calendar month, reference epoch \valEpochA--\valEpochB\\
+Q\valQ & Monthly flow exceeded \valQ{} \% of the time in \valFirst--\valCalEnd; low flow is any month below it\\
+Low-flow season & Shortest run of calendar months that holds \valShare{} \% of the low-flow months\\
+Donor & Gauged catchment whose rule is transferred to an intake without a gauge\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_01}{1 From the intakes to the WPA}
+
+\begin{frame}{Dissolve first, then take the zonal statistics}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item Arroio Quilombo lies inside the catchment of Arroio Pelotas. Adding the four catchments gives \valSum{} km²; the dissolved WPA has \valWpa{} km².
+\item The edges of neighbouring catchments do not match exactly. Close the small gaps after the dissolve, or they remain as internal borders.
+\item Area is not importance: \valBig{} is one of the smallest catchments and serves \valBigShare{} \% of the urban population.
+\item Keep the series of each catchment too. The mean of the WPA is dominated by its largest part.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_02}{2 From rainfall cells to one index}
+
+\begin{frame}{How good is the rainfall?}{Mean of the WPA against the mean of \valStations{} rain gauges in and around it, \valRainMonths{} months}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item The correlation of the monthly totals is \valRainR, and the gridded total differs by \valRainBias{} \%. The volume is right; single months can be far off.
+\item CHIRP is made from satellite images and a model, without rain gauges. Its driest month over the WPA is \valDryMonth, with \valDryGrid{} mm, when the gauges measured \valDryObs{} mm.
+\item Every error of the rainfall passes to the SPI and limits the skill of any rule built on it.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_03}{3 Hazard indicators}
+\figpage{wpa_04}{4 Where is the response observed?}
+\figpage{wpa_05}{5 Low flow has a season}
+\figpage{wpa_06}{6 Calibrating the rule}
+
+\begin{frame}{How the rule is scored}{Each month is a hit, a miss or a false alarm; everything is set on \valFirst--\valCalEnd{} and judged on \valValStart--\valLast}
+\begin{tabular}{@{}L{38mm}L{36mm}RRR@{}}
+\toprule
+Score & Formula & SPI + season & SPI alone & Season alone\\
+\midrule
+Detected & hits ÷ (hits + misses) & \valDetCal{} \% & \valDetSpi{} \% & \valDetSea{} \%\\
+False alarms & false ÷ (hits + false) & \valFACal{} \% & \valFASpi{} \% & \valFASea{} \%\\
+Critical success index (CSI) & hits ÷ (hits + misses + false) & \valCSICal & \valCSISpi & \valCSISea\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item SPI + season: \valRule{} in \valSeason. SPI alone: \valRuleSpi{} in any month. Season alone: every month of the season is flagged.
+\item ``Season alone'' is the score to beat: it uses no rainfall at all.
+\item The SPI epoch (\valEpochA--\valEpochB) reaches into the validation years. Only rainfall is shared, never the flow.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_07}{7 Leave one gauge out}
+\figpage{wpa_08}{8 The rule applied to the intakes}
+
+\begin{frame}{What the real data add to the method}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+The season & The SPI removes the season, low flow does not. A rule for absolute low flow needs both\\
+The transfer & A rule learned at other rivers reaches a CSI of \valLooMin--\valLooMax. It beats the season alone at \valBeatSeason{} of \valGauges{} gauges and the fixed SPI-\valKFixed{} < \valTauFixed{} at \valBeatFixed\\
+The skill & Modest: about half of the low-flow months are found, and nearly half of the flags are false. Use the rule for frequency and timing, not to declare a shortage in one month\\
+The parts & The catchments are so close that rainfall cannot tell them apart. Storage, withdrawals and geology may, but they are not in the rule\\
+The threshold & Q\valQ{} is a flow statistic. The operational or demand threshold of each intake should replace it\\
+The reservoir & \valBig{} stores water: its hazard needs the volume of the reservoir, not only the inflow\\
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Data}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+Intakes, catchments, population & Atlas Águas (ANA, 2021), harmonized database; urban population of 2020 by water source\\
+Rainfall & CHIRP v3, monthly, 0.05° (Climate Hazards Center)\\
+Rain and stream gauges & ANA, daily: revised values, raw where there are none yet. A month needs \valMinDays{} days of data\\
+Gauged catchments & GSIM (Do et al., 2018)\\
+Base map & IBGE (land, water bodies), HydroRIVERS (rivers)\\
+\end{tabular}
+\end{frame}
+
+\end{document}

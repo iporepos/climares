@@ -6,12 +6,13 @@ figures and PDFs locally, into its own git-ignored `outputs/`.
 | Folder | Lecture | Data |
 |---|---|---|
 | `anomaly-analysis/` | From monthly rasters to normals, anomalies (absolute, relative, standardized) and regional series, in 13 steps | ERA5 potential evaporation over the Federal District (0.25° cells), read from the warehouse |
-| `water-areas/` | Drought hazard over Water Provision Areas: topologies, indicators, gauges, calibration, regionalization | **Mockup**: schematic catchments, synthetic series (no input data) |
+| `water-areas/` | Drought hazard over Water Provision Areas: topologies, indicators, gauges, calibration (walked through in eight steps), regionalization | **Mockup**: schematic catchments, synthetic series (no input data) |
+| `water-areas-pelotas/` | The same method with **real data**: the four intake catchments of Pelotas, SPI, six stream gauges, a low-flow rule calibrated, tested by leaving one gauge out and applied to the intakes, in 8 steps | Atlas Águas, CHIRP, ANA rain and stream gauges, GSIM, read from the warehouse |
 
 ## Build
 
 ```bash
-cd methods/lectures/anomaly-analysis            # or water-areas
+cd methods/lectures/anomaly-analysis            # or another lecture
 cp build.example.toml build.local.toml          # then edit: warehouse path, signature, footer
 python build.py --config build.local.toml       # [--lang en|pt] [--only figures|pdf]
 ```

@@ -1,0 +1,91 @@
+\documentclass[11pt]{beamer}
+\usepackage{lecture}
+\input{values}
+\title{Perigo de seca em uma Área de Provisão de Água: \valCity}
+\begin{document}
+
+\titlepagetext{Perigo de seca em uma Área de Provisão de Água}{O sistema de água de \valCity, das captações a uma regra de vazão baixa aprendida em rios monitorados}{%
+Dados reais, \valFirst--\valLast: Atlas Águas, chuva CHIRP e as estações pluviométricas e fluviométricas da ANA}
+
+\begin{frame}{Termos}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+Captação & Ponto onde a cidade retira água de um arroio ou reservatório\\
+Bacia de contribuição & Área que drena para uma captação\\
+Área de Provisão de Água (WPA) & Todas as bacias de contribuição de um município fundidas em uma só feição\\
+SPI-$k$ & Índice Padronizado de Precipitação da chuva somada em $k$ meses: distribuição gama, por mês do calendário, época de referência \valEpochA--\valEpochB\\
+Q\valQ & Vazão mensal excedida em \valQ{} \% do tempo em \valFirst--\valCalEnd; vazão baixa é todo mês abaixo dela\\
+Estação de vazão baixa & Menor sequência de meses do calendário que reúne \valShare{} \% dos meses de vazão baixa\\
+Doadora & Bacia monitorada cuja regra é transferida a uma captação sem estação\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_01}{1 Das captações à WPA}
+
+\begin{frame}{Primeiro fundir, depois calcular as estatísticas zonais}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item O Arroio Quilombo fica dentro da bacia do Arroio Pelotas. Somar as quatro bacias dá \valSum{} km²; a WPA fundida tem \valWpa{} km².
+\item As bordas de bacias vizinhas não coincidem exatamente. Feche as pequenas frestas depois da fusão, ou elas ficam como bordas internas.
+\item Área não é importância: \valBig{} é uma das menores bacias e atende \valBigShare{} \% da população urbana.
+\item Guarde também a série de cada bacia. A média da WPA é dominada por sua maior parte.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_02}{2 Das células de chuva a um índice}
+
+\begin{frame}{Quão boa é a chuva?}{Média da WPA contra a média de \valStations{} pluviômetros dentro e ao redor dela, \valRainMonths{} meses}
+\begin{itemize}\setlength{\itemsep}{2.5mm}
+\item A correlação dos totais mensais é \valRainR, e o total em grade difere em \valRainBias{} \%. O volume está certo; meses isolados podem errar muito.
+\item O CHIRP é feito de imagens de satélite e de um modelo, sem pluviômetros. Seu mês mais seco na WPA é \valDryMonth, com \valDryGrid{} mm, quando os pluviômetros mediram \valDryObs{} mm.
+\item Todo erro da chuva passa para o SPI e limita o desempenho de qualquer regra construída com ele.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_03}{3 Indicadores de perigo}
+\figpage{wpa_04}{4 Onde a resposta é observada?}
+\figpage{wpa_05}{5 A vazão baixa tem estação do ano}
+\figpage{wpa_06}{6 Calibrar a regra}
+
+\begin{frame}{Como a regra é avaliada}{Cada mês é acerto, perda ou alarme falso; tudo é definido em \valFirst--\valCalEnd{} e julgado em \valValStart--\valLast}
+\begin{tabular}{@{}L{38mm}L{36mm}RRR@{}}
+\toprule
+Medida & Fórmula & SPI + estação & Só SPI & Só estação\\
+\midrule
+Detectados & acertos ÷ (acertos + perdas) & \valDetCal{} \% & \valDetSpi{} \% & \valDetSea{} \%\\
+Alarmes falsos & falsos ÷ (acertos + falsos) & \valFACal{} \% & \valFASpi{} \% & \valFASea{} \%\\
+Índice crítico de sucesso (CSI) & acertos ÷ (acertos + perdas + falsos) & \valCSICal & \valCSISpi & \valCSISea\\
+\bottomrule
+\end{tabular}
+
+\vspace{3mm}
+\begin{itemize}\setlength{\itemsep}{1.5mm}
+\item SPI + estação: \valRule{} em \valSeason. Só SPI: \valRuleSpi{} em qualquer mês. Só estação: todos os meses da estação são indicados.
+\item ``Só estação'' é a marca a superar: não usa chuva nenhuma.
+\item A época do SPI (\valEpochA--\valEpochB) entra nos anos de validação. Só a chuva é compartilhada, nunca a vazão.
+\end{itemize}
+\end{frame}
+
+\figpage{wpa_07}{7 Retirar uma estação de cada vez}
+\figpage{wpa_08}{8 A regra aplicada às captações}
+
+\begin{frame}{O que os dados reais acrescentam ao método}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+A estação do ano & O SPI remove a estação do ano, a vazão baixa não. Uma regra para vazão baixa absoluta precisa dos dois\\
+A transferência & Uma regra aprendida em outros rios alcança CSI de \valLooMin--\valLooMax. Ela supera só a estação do ano em \valBeatSeason{} de \valGauges{} estações fluviométricas, e o SPI-\valKFixed{} < \valTauFixed{} fixo em \valBeatFixed\\
+O desempenho & Modesto: cerca de metade dos meses de vazão baixa é encontrada, e quase metade das indicações é falsa. Use a regra para frequência e época, não para declarar falta de água em um mês\\
+As partes & As bacias são tão próximas que a chuva não as distingue. Armazenamento, retiradas e geologia talvez as distingam, mas não estão na regra\\
+O limiar & A Q\valQ{} é uma estatística de vazão. O limiar operacional ou de demanda de cada captação deve substituí-la\\
+O reservatório & \valBig{} armazena água: seu perigo depende do volume do reservatório, não só da vazão de entrada\\
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Dados}
+\begin{tabular}{@{}G{32mm}L{108mm}@{}}
+Captações, bacias, população & Atlas Águas (ANA, 2021), base harmonizada; população urbana de 2020 por manancial\\
+Chuva & CHIRP v3, mensal, 0,05° (Climate Hazards Center)\\
+Pluviômetros e estações fluviométricas & ANA, diários: valores consistidos, brutos onde ainda não há. Um mês precisa de \valMinDays{} dias com dados\\
+Bacias monitoradas & GSIM (Do et al., 2018)\\
+Mapa de base & IBGE (terra, massas d'água), HydroRIVERS (rios)\\
+\end{tabular}
+\end{frame}
+
+\end{document}

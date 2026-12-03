@@ -1,0 +1,97 @@
+% Urban supply catalog. Built by build.py, which writes values.tex (numbers, \graphicspath),
+% table.tex and cities.tex (one \cityfigure per city) from the results of the figures.
+\documentclass[10pt,a4paper]{article}
+\usepackage[hmargin=2cm,vmargin=15mm,includefoot]{geometry}
+\setlength{\intextsep}{6pt}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,xcolor,float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks,bookmarksopen=true]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setcounter{secnumdepth}{0}
+\input{values}
+
+\newcommand{\mapfigure}[2]{\begin{figure}[H]\centering\includegraphics[width=170mm]{#1_\valAlias_clean.jpg}\caption{#2}\end{figure}}
+% \cityfigure{name (state)}{code}{file}{population}{area}{m2 per inhabitant}{intakes}
+\newcommand{\cityfigure}[7]{\begin{figure}[H]\centering\phantomsection\label{city:#2}\pdfbookmark[2]{#1}{city-#2}%
+  \includegraphics[width=170mm]{#3}\caption{#1: #4 urban inhabitants, provisioning area of #5 km², #6 m² per
+  inhabitant, surface intakes: #7.}\end{figure}}
+
+\title{Urban supply catalog\\[2mm]\large Where the water of the cities comes from, in Brazil and in the Rio Grande do Sul hydrologic zone (RSH)}
+\author{\valSignature}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+A city drinks from land that is often far outside its limits. This catalog shows that land in four
+steps: the points where water is taken, the area that drains to each point, the number of people who
+depend on each place, and how much land each city has for its supply. Every figure shows Brazil and
+the RSH.
+
+The data are those of the ANA Atlas Águas 2021, harmonized, with the urban population of \valYear.
+Only surface water is considered: wells have no drainage area. A city that also uses wells is shown
+with its whole population.
+
+\section{1. Intakes}
+Brazil has \valIntakes{} urban surface intakes, which serve \valPeople{} million people. In the RSH there
+are \valIntakesRegion, for \valPeopleRegion{} million. When several intakes feed one supply system, its
+population is split equally among them, so nobody is counted twice.
+
+\mapfigure{intakes}{Urban surface intakes by population served. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\clearpage
+\section{2. Catchments}
+Each intake receives the water of its catchment and, in some systems, of areas brought in by
+transfers. The median area is \valMedian{} km² in Brazil and \valMedianRegion{} km² for the intakes in the
+RSH, but the range covers seven orders of magnitude. Small areas (red) are drawn on top of large ones (blue).
+
+\mapfigure{catchments}{Drainage area of each urban intake, transfers included. Colour and line width
+grow with the area. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\clearpage
+\section{3. Dependency}
+Here the population served by each intake is spread evenly over its drainage area, and all intakes are
+added up. The cells add up to the population served. A dark cell is land on which many people depend
+for each km², because the area is small, the cities are large, or many intakes lie downstream.
+
+\mapfigure{dependency}{Urban population that depends on each km² of land. Each colour scale ends at
+the largest value in its own map. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\clearpage
+\section{4. Cities}
+The \emph{provisioning area} of a city is the union of the drainage areas of all its intakes. The scatter
+compares it with the urban population for the \valMunicipalities{} Brazilian municipalities with surface
+supply, \valMunicipalitiesRegion{} of them in the RSH. Along a dashed line, every city has the same area per
+inhabitant.
+
+Population says little about area: what matters is where the city takes its water. Ten cities of the state of Rio Grande do Sul were chosen by hand to span that space.
+Cities on large rivers, such as Uruguaiana and Porto Xavier, share the land of a whole basin with many
+others. Cities near the divides, such as Garibaldi, Erechim and Caxias do Sul, depend on a few small catchments.
+
+\mapfigure{cities}{Ten cities of Rio Grande do Sul. \textbf{a}, provisioning area against urban population;
+\textbf{b}, their provisioning areas, with a dot at the intakes of each city. Colours show the area in both panels.}
+
+\begin{table}[H]\centering\small
+\caption{The ten cities, from the largest to the smallest. Last column: share of the RSH municipalities
+with surface supply that have less area per inhabitant.}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+ & City & Urban & Provisioning & m² per & Surface & RSH with \\
+ & & population & area (km²) & inhabitant & intakes & less (\%) \\ \midrule
+\input{table}
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{One city at a time}
+The map zooms on the provisioning area of each city, so its scale changes from figure to figure. The
+black triangle marks the city on the colour scale, which is the same for all.
+
+\input{cities}
+
+\end{document}

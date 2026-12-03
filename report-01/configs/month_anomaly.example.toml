@@ -1,13 +1,27 @@
 # =====================================================================
-# view_map.py — configuration template
-# Copy to view_map.local.toml (git-ignored), edit, then run:
-#   python view_map.py --config view_map.local.toml [--svg]
+# month_anomaly.py — configuration template
+# Copy to month_anomaly.local.toml (git-ignored), edit, then run:
+#   python month_anomaly.py --config configs/month_anomaly.local.toml [--svg]
+# Two maps side by side (double column): a) the month, b) its anomaly.
 # Any string may use {warehouse}, replaced by [paths].warehouse.
-# Style follows the house figure spec (FIGURES.md / figstyle.py).
 # =====================================================================
 # Texts shown in figures (names, units, titles, area names) can be translated:
 #   name = { en = "Precipitation", pt = "Precipitação" }   (a plain string = all languages)
 # Language: --lang pt, or `lang` under [figure]; fixed texts are in i18n.toml.
+
+[figure]
+# Dates in titles and details: "iso" (2024-05; normal "2001–2021 (05)") or
+# "long" (May 2024; normal "May 2001–2021")
+date_format = "iso"
+# Maps side by side (double column):
+#   ["value", "anomaly"]            a) value, b) anomaly
+#   ["value", "normal", "anomaly"]  a) value, b) its normal, c) anomaly
+#                                   (value and normal share one colour scale;
+#                                   short titles and compact details)
+panels = ["value", "anomaly"]
+# Stacked: single-column figure with the panels one below the other (e.g. social
+# media); file names get "_stacked"; titles use short_name
+stacked = false
 
 [paths]
 # Root of the data warehouse (the folder holding NASA/, UCSB/, COPERNICUS/ ...)
@@ -20,18 +34,76 @@ width_single_mm = 80
 width_double_mm = 170
 
 # ---------------------------------------------------------------------
-[raster]
-# GeoTIFF (.tif) or NetCDF (.nc) file
-path = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET/MONTHLY/NASA_MODIS_AET_10K_010_2024-01.tif"
-# Band (1-based). In daily NetCDF files each band is one day.
-band = 1
-# NetCDF only: pick the band by date "YYYY-MM-DD" (overrides `band`). "" otherwise.
-time = ""
-# NetCDF only: variable name if the file holds several. "" otherwise.
-variable = ""
-# Value scale. "auto" reads the file-name code: _010_ x0.1, _01C_ x0.01, _001_ x1;
-# or a number (e.g. 0.1)
-scale = "auto"
+[product]
+# Product folder holding MONTHLY/ and MONTHLY_ANOMALY-Z/, -A/, -R/
+root = "{warehouse}/NASA/MODIS-ET/V100/T1/ASSETS/AET"
+# Period: a month "YYYY-MM" (MONTHLY* folders) or a year "YYYY" (ANNUAL* folders:
+# the annual mean map, the annual normal and the annual anomaly)
+period = "2024-05"
+# Anomaly kind: "Z" z-score (default), "A" absolute (product unit), "R" relative (%),
+# "SPI" / "SRI" standardized precipitation / runoff index files
+anomaly = "Z"
+# Name and unit as printed in titles and colour-bar titles
+name = { en = "Actual evapotranspiration", pt = "Evapotranspiração real" }
+# Short name for the narrow three-map titles ("AET, May 2024"); default: name
+short_name = { en = "AET", pt = "ETR" }
+unit = { en = "mm/month", pt = "mm/mês" }
+# Products outside this folder layout: explicit file patterns relative to root, with
+# {period} and/or {year}; NetCDF files with several time steps (e.g. one year of months)
+# are read at the period's step, `variables` names the NetCDF variable per map:
+# files = { value = "PPT/MONTHLY/*_SA_{year}.nc", anomaly = "PPT/MONTHLY_SPI-01M/*_SA_{year}.nc" }
+# variables = { value = "ppt_sum_dsum", anomaly = "ppt_spi_01m" }
+# anomaly = "SPI"            # a standardized index instead of Z / A / R
+# anomaly_name = "SPI-1"     # its title and colour-bar label
+# anomaly_statistic = "..."  # its description in the details text
+# Theoretical range of the product: a colour-bar end at a bound is flat (nothing
+# lies beyond); every other end is a sharp tip. Omit a bound if there is none.
+lower_bound = 0
+# Mask the value (and normal) map wherever the anomaly has no data, e.g. ERA5 land
+# fields stored as 0 over the sea. Default false.
+# mask_like_anomaly = true
+# Details text (details version only)
+source = "NASA MODIS MOD16A2 (V100)"
+# Short source name, shown in the panel titles: "Precipitation (CHIRPS), May 2024"
+source_short = "MODIS"
+# Statistic of the value map (for a year: e.g. "annual mean of monthly totals")
+statistic = "monthly total"
+
+# Optional panel title overrides
+# [titles]
+# a = "Evapotranspiration, May 2024"
+# b = "Anomaly vs 2001–2021"
+
+# ---------------------------------------------------------------------
+# Colours of map a (same keys as [style] in view_map.example.toml)
+[month_style]
+# gist_earth reversed (light = low), first 10 % dropped so the low tip is not white
+cmap = "gist_earth_r"
+cmap_range = [0.1, 1.0]
+auto_percentiles = [2, 98]
+# Colour-bar range (min, max) in physical units; omit for auto percentiles
+# vmin = 0
+# vmax = 200
+# Explicit colour-bar ticks; omit for automatic
+# ticks = [0, 50, 100, 150, 200]
+# Region mean: triangle on the colour bar, value as a tick label (1 decimal)
+region_mean = true
+
+# Clip the colour map: keep only [start, end] of it (fractions 0-1), e.g. [0.1, 1.0]
+# drops its first 10 % (applied before `reverse`)
+# cmap_range = [0.0, 1.0]
+# Colours of map b. Diverging; grey at 0.
+#   limit: range ±limit. Default 3 for Z (bar -3 to +3, ticks every 1, so months
+#          compare); A and R default to the 95th percentile of |values|.
+#   vmin / vmax: explicit range, overrides `limit` (may be asymmetric; grey stays at 0)
+[anomaly_style]
+# limit = 3
+# vmin = -2
+# vmax = 4
+# ticks = [-2, 0, 2, 4]
+# Anomalies are always blue = positive, red = negative ("anomaly" scale)
+# cmap = "anomaly"
+region_mean = true
 
 # ---------------------------------------------------------------------
 [view]
@@ -75,65 +147,6 @@ veil_alpha = 0.75
 veil_color = "white"
 
 # ---------------------------------------------------------------------
-[style]
-# Class maps (pixel values = class codes, e.g. MapBiomas LULC): set kind = "categorical"
-# and a class table instead of cmap; cells take their class colour, a legend of the classes
-# present goes below the map (no colour bar, no region mean), and [view] aggregate = k
-# reads the mode of k x k cells (fast on files with overviews).
-#   kind = "categorical"
-#   classes = { table = "path/to/classes.csv", code = "code", color = "color",
-#               label = { en = "label", pt = "label_pt" }, exclude = [] }
-#     table: CSV ('#' lines skipped), relative to this config; label: one column, or one
-#     per language; exclude: codes left undrawn
-#   legend_ncol = 3       legend columns (default: as many as fit)
-#   legend_min_ncol = 2   automatic columns: long labels wrap to reach at least this many
-# The legend title is [colorbar] title.
-# Colour map: "qml" (the QGIS style next to the raster, same name .qml),
-# a house scale: "anomaly" (blue = positive, red = negative; use for all
-# anomalies), "diverging_up_adverse" (high = red), "diverging_down_adverse"
-# (low = red), "plasma_cut", "squeezed", "ordinal_blue",
-# or any matplotlib name ("YlGnBu", "Blues" ...)
-cmap = "gist_earth_r"
-# Optional explicit QML file (cmap = "qml")
-# qml = "{warehouse}/.../style.qml"
-# Colour-bar range (min, max) in physical units; omit for QML range or auto percentiles
-# vmin = 0
-# vmax = 200
-# Explicit colour-bar ticks; omit for automatic
-# ticks = [0, 50, 100, 150, 200]
-# Region mean: triangle on the colour bar, value as a tick label (1 decimal)
-region_mean = true
-# Theoretical range of the variable: a colour-bar end at a bound is flat;
-# every other end is a sharp tip. Omit a bound if there is none.
-lower_bound = 0
-auto_percentiles = [2, 98]
-# Logarithmic colour scale (skewed counts, e.g. population); needs vmin > 0; cells at 0 are
-# not drawn. Ticks: one per order of magnitude.
-# log = true
-# Symmetric limits at the 95th percentile of |values|, signed ticks (anomalies)
-symmetric = false
-reverse = false
-# Clip the colour map: keep only [start, end] of it (fractions 0-1), e.g. [0.1, 1.0]
-# drops its first 10 % (applied before `reverse`)
-cmap_range = [0.1, 1.0]
-
-[colorbar]
-# Title above the bar, in plain words with the unit
-title = { en = "Actual evapotranspiration (mm/month)", pt = "Evapotranspiração real (mm/mês)" }
-
-# ---------------------------------------------------------------------
-[figure]
-# Panel letter ("" for a one-panel figure) and a short title (~40 characters)
-letter = ""
-title = { en = "Evapotranspiration (MODIS), 2024-01", pt = "Evapotranspiração (MODIS), 2024-01" }
-
-# Details text (details version only); grid, n and file name are added
-[details]
-source = "NASA MODIS MOD16A2 (V100)"
-statistic = "monthly total"
-period = "2024-01"
-
-# ---------------------------------------------------------------------
 [basemap]
 # Natural Earth layers (10 m). Home country by ISO3 code, filled a shade darker.
 # home_iso3 = "" for no home country (e.g. world maps)
@@ -168,15 +181,6 @@ color = "#4d4d4d"
 color_veil = "#1f1f1f"
 
 # ---------------------------------------------------------------------
-# Extra vector layers (optional), drawn above the borders.
-# Keys: path, layer, where, color, linewidth, zorder, marker, markersize
-# [[layers]]
-# path = "{warehouse}/.../basins.gpkg"
-# layer = "basins"
-# color = "#6b6b6b"
-# linewidth = 0.4
-
-# ---------------------------------------------------------------------
 # Place labels (5 pt). Keys: text, lon, lat, offset [x, y] in pt, ha
 [[places]]
 text = "Porto Alegre"
@@ -187,9 +191,8 @@ lat = -30.03
 [output]
 # Relative to this config file
 # Group folder first (yaku, brazil/brazil, brazil/rsh), then the product (yaku: era5, modis-ndvi, ...) and region (sa, euw, ec, gl), then the script's folder
-dir = "outputs/yaku/view_map"
-# File name without extension; "" = raster file name.
-# Writes <name>.jpg (details) and <name>_clean.jpg (clean), 600 dpi.
+dir = "../outputs/yaku/month_anomaly"
+# File name without extension; "" = <monthly file name>_vs_ANM-<kind>
 name = ""
 # Versions written: "details" (details text under the panels) and/or "clean" (for the
 # report). Default both.

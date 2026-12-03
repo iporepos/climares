@@ -1,0 +1,5 @@
+# Cities of this document: the 30 largest of Rio Grande do Sul, by urban population of `year`
+[cities]
+uf = "RS"
+n = 30
+year = 2020

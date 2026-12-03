@@ -1,5 +1,5 @@
 # =====================================================================
-# Figure catalog — configuration template
+# Raster catalog — configuration template
 # Copy to build.local.toml (git-ignored), edit, then run:
 #   python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
 # =====================================================================
@@ -14,7 +14,7 @@ regions = "/path/to/regions"
 cache = "../../cache"
 
 [output]
-# Folder of the results: catalog.pdf, figures/<area>/, areas/, derived/, configs/, latex/ (about 12 GB)
+# Folder of the results: raster-catalog.pdf, figures/<area>/, areas/, derived/, configs/, latex/ (about 12 GB)
 dir = "outputs"
 # Signature under the title ("" = none)
 signature = "Prepared by <name> for <project>"

@@ -1,0 +1,22 @@
+# =====================================================================
+# Atlas Águas: state capitals — configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--only figures|pdf]
+# =====================================================================
+
+# Local folders, absolute or relative to this file
+[paths]
+# Root of the data warehouse (the folder holding ANA/, IBGE/, WWF/, NATURALEARTH/ ...)
+warehouse = "/path/to/planalto"
+# build-atlasaguas repository: its map script is called, never changed
+repo = "/path/to/build-atlasaguas"
+
+[output]
+# Folder of the results: atlas-capitals.pdf, cities.csv, shares.csv, intakes.csv, maps/, configs/, latex/
+dir = "outputs"
+# Signature under the title ("" = none)
+signature = "Prepared by <name> for <project>"
+# Author line in the credits of the maps
+map_author = "<name> (<year>). <institution>"
+# Python of the build-atlasaguas repository (relative to it)
+atlas_python = ".venv/bin/python"

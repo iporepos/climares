@@ -1,20 +1,20 @@
 """
 build.py
 --------
-Builds the figure catalog, figures and PDF, into the local (git-ignored) outputs folder.
+Builds the raster catalog, figures and PDF, into the local (git-ignored) outputs folder.
 
 Run::
 
     python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
 
-The pages are in catalog.tex, the figures in catalog.toml: areas x products x periods. Steps:
+The pages are in raster-catalog.tex, the figures in raster-catalog.toml: areas x products x periods. Steps:
 
   derived  rasters that the warehouse does not hold ([derived]) -> <outputs>/derived/
   areas    polygons that no source file holds (union of layers, or the footprint of a raster)
            -> <outputs>/areas/<alias>.gpkg
-  configs  every [[sets]] entry of catalog.toml becomes one config per figure -> <outputs>/configs/
+  configs  every [[sets]] entry of raster-catalog.toml becomes one config per figure -> <outputs>/configs/
   figures  built with the report's rebuild_all.py (only what changed) -> <outputs>/figures/<area>/
-  pdf      previews + list of the figures (latex/body.tex) + catalog.tex -> <outputs>/catalog.pdf
+  pdf      previews + list of the figures (latex/body.tex) + raster-catalog.tex -> <outputs>/raster-catalog.pdf
 
 Set kinds: "panels" (compare_maps.py), "normals" (normals_grid.py), "story" (series_story.py),
 "index_series" (index_series.py). Figures whose input files do not exist are left out and listed
@@ -289,7 +289,7 @@ def tex_escape(s):
 
 
 def build_pdf(cfg, opts, out):
-    """Previews of the figures and the list of the figures by area and set, then catalog.tex."""
+    """Previews of the figures and the list of the figures by area and set, then raster-catalog.tex."""
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     ldir = out / "latex"
@@ -326,7 +326,7 @@ def build_pdf(cfg, opts, out):
         n += 1
         body.append(f"\\fig{{{m['stem']}}}{{{tex_escape(m['dir'] + '/' + m['stem'])}}}")
     (ldir / "body.tex").write_text("\n".join(body) + "\n", encoding="utf-8")
-    doc.compile_tex(HERE / "catalog.tex", out, ldir / "img", {"Signature": tex_escape(opts.get("signature", ""))})
+    doc.compile_tex(HERE / "raster-catalog.tex", out, ldir / "img", {"Signature": tex_escape(opts.get("signature", ""))})
     print(f"catalog: {n} figures")
     if missing:
         print(f"not built, left out ({len(missing)}): " + ", ".join(missing))
@@ -336,7 +336,7 @@ def main():
     args = doc.arguments(__doc__)
     build, out = doc.load(args.config)
     paths, opts = build["paths"], build["output"]
-    with open(HERE / "catalog.toml", "rb") as f:
+    with open(HERE / "raster-catalog.toml", "rb") as f:
         cfg = tomllib.load(f)
     cfg = fill(cfg, {"{outputs}": str(out), "{repo}": str(REPORT.parent), **{f"{{{k}}}": v for k, v in paths.items()}})
     cfg["paths"] = {"warehouse": paths["warehouse"]}

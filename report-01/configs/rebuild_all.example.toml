@@ -1,7 +1,7 @@
 # =====================================================================
 # rebuild_all.py — configuration template
 # Copy to rebuild_all.local.toml (git-ignored), edit, then run:
-#   python rebuild_all.py --config rebuild_all.local.toml
+#   python rebuild_all.py --config configs/rebuild_all.local.toml
 # Rebuilds the listed figures whose config or code changed (see rebuild_all.py).
 # =====================================================================
 
@@ -13,111 +13,111 @@ langs = ["en", "pt"]
 jobs = 1
 
 # Build state (fingerprints of configs and code, files written), relative to this file
-state = "outputs/.rebuild_state.json"
+state = "../outputs/.rebuild_state.json"
 
 # Output folders deleted before a full rebuild (--force without --only) (relative to this file; must be inside
 # report-01/), so no stale figure survives
-clean = ["outputs/yaku", "outputs/brazil"]
+clean = ["../outputs/yaku", "../outputs/brazil"]
 # Paths inside the clean folders that the clean keeps (e.g. hand-written files)
 keep = []
 
-# The figures of the documents (documents/: catalog, YAKU report) are not listed here: each
+# The figures of the documents (documents/: raster catalog, YAKU report) are not listed here: each
 # document builds its own with its build.py.
 # One [[runs]] per figure: script and its config (relative to this file); optional
 # `group` (yaku, brazil, rsh) selects runs with --only <group>; `langs`, `set` as below.
 # Add a run for every config you want rebuilt (e.g. one per month or product).
 [[runs]]
-script = "view_map.py"
+script = "../view_map.py"
 config = "view_map.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_pet.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_smap.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_ndvi.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_aet3.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_chirps.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_era5_euw.local.toml"
 group = "yaku"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_ndvi_ec.local.toml"
 group = "yaku"
 
 [[runs]]
-script = "normals_grid.py"
+script = "../normals_grid.py"
 config = "normals_grid.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_ndvi_gl.local.toml"
 group = "yaku"
 
 # Stacked (single-column) versions, from the same configs: `set` = --set overrides
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_ndvi_gl.local.toml"
 group = "yaku"
 set = ["figure.stacked=true"]
 
 [[runs]]
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 config = "month_anomaly_aet3.local.toml"
 group = "rsh"
 set = ["figure.stacked=true"]
 
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_ndvi_dates.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_rain_soil.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 set = ["story.short=true"]
 
 # Whole SMAP record (all months), long variant: same config, range and ticks overridden
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 # maps: 2017-01; a typical winter (2018-08) and the following summer (2019-02) of one
@@ -128,7 +128,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
 
 # Whole SMAP record with an anomaly row (c), and a comparison row with rain (CHIRPS)
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
@@ -136,7 +136,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
        'rows=[{kind="value"}, {kind="anomaly"}]']
 
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0", "style.vmax=0.6",
@@ -146,7 +146,7 @@ set = ['story.start=""', 'story.end=""', "story.tick_months=12", "style.vmin=0.0
 # Short story, Portuguese: soil moisture and its anomaly over the whole record; maps = a
 # regular May (2016-05, z +0.19), the driest May (2020-05, z -0.99), the wettest (2024-05)
 [[runs]]
-script = "series_story.py"
+script = "../series_story.py"
 config = "series_story_smap.local.toml"
 group = "rsh"
 langs = ["pt"]
@@ -157,19 +157,19 @@ set = ["story.short=true", 'story.start=""', 'story.end=""', "story.short_tick_m
 # Zenodo previews of the LULC index deposits: natural cover (NAT) 1985 vs 2020, English only
 # (copied into the deposits by zenodo/zenodo_package.py, [[extras]])
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_nat_plata.local.toml"
 group = "brazil"
 langs = ["en"]
 
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_nat_amazonia.local.toml"
 group = "brazil"
 langs = ["en"]
 
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_nat_brazil.local.toml"
 group = "brazil"
 langs = ["en"]
@@ -177,13 +177,13 @@ langs = ["en"]
 # Class maps (categorical style): Plata LULC 2020 (single map) and the Zenodo preview of the
 # PLATA-LULC-MB deposit (1985 vs 2020, copied by zenodo/zenodo_package.py), English only
 [[runs]]
-script = "view_map.py"
+script = "../view_map.py"
 config = "view_lulc_plata.local.toml"
 group = "brazil"
 langs = ["en"]
 
 [[runs]]
-script = "compare_maps.py"
+script = "../compare_maps.py"
 config = "compare_lulc_plata.local.toml"
 group = "brazil"
 langs = ["en"]

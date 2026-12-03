@@ -153,6 +153,12 @@ def monthly_files(prod):
 # =======================================================================
 
 
+def mean_area(cfg, ctx):
+    """Polygon of the area statistics: the study region or, without one, the area shown."""
+    crs, region, extent, _ = ctx
+    return region if region is not None else frame_geom(cfg.get("view", {}), crs, extent)
+
+
 def cell_geometry(X, Y):
     """Projected area and centre of every cell (corners X, Y: rows+1 x cols+1)."""
     xa, xb, xc, xd = X[:-1, :-1], X[:-1, 1:], X[1:, 1:], X[1:, :-1]
@@ -237,7 +243,7 @@ def series_table(cfg, ctx, grid):
     # region cells and areas, from the first file's grid
     _, info = read_source(files[0]["ref"], crs, extent, *grid)
     area, cx, cy = cell_geometry(info["X"], info["Y"])
-    area_geom = region if region is not None else frame_geom(cfg.get("view", {}), crs, extent)  # no region: area shown
+    area_geom = mean_area(cfg, ctx)
     shapely.prepare(area_geom)
     inside = shapely.contains_xy(area_geom, cx, cy)
     t = time.perf_counter()
@@ -274,17 +280,18 @@ def hist_table(cfg, ctx, files, layers, norm, bins):
     key = {"files": [[f["name"], int(os.path.getmtime(f["path"]))] for f in files], "crs": crs,
            "region": {k: cfg.get("region", {}).get(k) for k in ("path", "layer", "where")},
            "extent": [round(v, 1) for v in extent], "range": [round(float(norm.vmin), 6), round(float(norm.vmax), 6)],
-           "bins": bins, "stats": "area-weighted histogram; v1"}
+           "bins": bins, "stats": "area-weighted histogram; v1" + ("" if region is not None else "; area shown")}
     fp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
     if mode == "auto" and path.exists() and meta_path.exists() \
             and json.loads(meta_path.read_text()).get("fingerprint") == fp:
         return read_table(path), f"{path.name} (cache)"
     edges = np.linspace(norm.vmin, norm.vmax, bins + 1)
     rows = []
-    shapely.prepare(region)
+    area_geom = mean_area(cfg, ctx)
+    shapely.prepare(area_geom)
     for m, (data, info) in enumerate(layers, 1):
         area, cx, cy = cell_geometry(info["X"], info["Y"])
-        valid = shapely.contains_xy(region, cx, cy) & ~np.ma.getmaskarray(data)
+        valid = shapely.contains_xy(area_geom, cx, cy) & ~np.ma.getmaskarray(data)
         v = np.clip(data.data[valid], edges[0], edges[-1])
         h, _ = np.histogram(v, bins=edges, weights=area[valid])
         share = h / h.sum() if h.sum() else h
@@ -388,11 +395,10 @@ def draw_mini(ax, cfg, ctx, data, info, cmap, norm, title, nd=None):
     region_color = rcfg.get("color_veil", REGION_GREY_DARK) if veil else rcfg.get("color", REGION_GREY)
     fs.draw_top(ax, base, region, region_color=region_color)
     fs.unit_borders(ax, base)
-    stats = None
+    stats = area_mean(data, info["X"], info["Y"], mean_area(cfg, ctx))
     if region is not None:
         gpd.GeoSeries([region], crs=crs).simplify(fs.SIMPLIFY_M).boundary.plot(
             ax=ax, color="white", linewidth=REGION_LW + 2 * REGION_BUFFER_PT, zorder=2.58)
-        stats = area_mean(data, info["X"], info["Y"], region)
     for side in ax.spines.values():  # frame only (draw_top hides it); no graticule
         side.set_visible(True)
         side.set_color(fs.INK_MUTED)

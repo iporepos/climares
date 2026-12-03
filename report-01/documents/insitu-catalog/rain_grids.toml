@@ -1,0 +1,155 @@
+# =====================================================================
+# In-situ catalog: rain of May 2024 in gridded products (script report-01/rain_grids.py). Read by
+# build.py, which fills {warehouse} and {figures} and writes one config per figure: days, month.
+# =====================================================================
+
+[paths]
+brdwgd_day = "{warehouse}/UFES/BR-DWGD/V324/T0/ASSETS/DAILY/pr_20010101_20251231_BR-DWGD_UFES_UTEXAS_v_3.2.4.nc"
+brdwgd_month = "{warehouse}/UFES/BR-DWGD/V324/T0/ASSETS/MONTHLY/pr_1961_2025_BR-DWGD_monthly_v_3.2.4.nc"
+era5_month = "{warehouse}/COPERNICUS/ERA5/V1/T1/ASSETS/SA/PPT/MONTHLY/COPERNICUS_ERA5_PPT_MONTHLY-SUM-DSUM_SA_2024.nc"
+ana_rain = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_PLU_DAILY.gpkg"
+inmet_hourly = "{warehouse}/INMET/HOURLY/V200/T2/ASSETS/INMET_HOURLY_DB_BRAZIL_2026.gpkg"
+inmet_daily = "{warehouse}/INMET/DAILY/V200/T2/ASSETS/INMET_DAILY_DB_BRAZIL_2026.gpkg"
+# One file per month
+chirp_month = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS/PPT/MONTHLY/UCSB_CHIRPS-V3_PPT_30D_O_2024-05.tif"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[figure]
+# days or month: one of [sets] below
+content = "days"
+
+[view]
+aoi_alias = "RSH"
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+
+# Grids: key of [paths]; variable (NetCDF); dated = the file has a time axis, where the date of the panel is looked up
+[products.brdwgd_day]
+file = "brdwgd_day"
+variable = "pr"
+dated = true
+name = "BR-DWGD"
+source = "BR-DWGD v3.2.4, daily rain (12 UTC of the day before to 12 UTC)"
+
+[products.brdwgd_month]
+file = "brdwgd_month"
+variable = "pr"
+dated = true
+name = "BR-DWGD"
+source = "BR-DWGD v3.2.4, monthly rain, 0.1°"
+
+[products.era5_month]
+file = "era5_month"
+variable = "ppt_sum_dsum"
+dated = true
+name = "ERA5"
+source = "Copernicus ERA5, monthly total (UTC days), 0.25°"
+
+[products.chirp_month]
+file = "chirp_month"
+dated = false
+name = "CHIRP"
+source = "UCSB CHC CHIRP v3, monthly total, 0.05°"
+
+# Station databases: key of [paths]; specs = columns of the records, the first with a value counts;
+# step between values; marker (matplotlib), its area (pt²) and drawing order
+[stations.ana_rain]
+file = "ana_rain"
+specs = ["ppt_daily_ana_revised", "ppt_daily_ana_raw"]
+step = "1D"
+name = "ANA"
+marker = "o"
+size = 3
+order = 0
+
+[stations.inmet_hourly]
+file = "inmet_hourly"
+specs = ["ppt_hourly_inmet"]
+step = "1h"
+name = "INMET"
+marker = "v"
+size = 7
+order = 1
+
+[stations.inmet_daily]
+file = "inmet_daily"
+specs = ["ppt_daily_inmet"]
+step = "1D"
+name = "INMET"
+marker = "v"
+size = 7
+order = 1
+
+# Figures: panels (product and time step of the file), maps per row, title of each panel, colour scale (mm).
+# lower_bound: the scale has no tip at that end
+[sets.days]
+columns = 2
+title = { en = "{date}", pt = "{date}" }
+date_format = { en = "%Y-%m-%d", pt = "%d/%m/%Y" }
+unit = { en = "Rain (mm/day)", pt = "Chuva (mm/dia)" }
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 200, lower_bound = 0 }
+panels = [
+  { product = "brdwgd_day", date = "2024-04-30" },
+  { product = "brdwgd_day", date = "2024-05-01" },
+  { product = "brdwgd_day", date = "2024-05-02" },
+  { product = "brdwgd_day", date = "2024-05-03" },
+]
+
+# min_share: smallest share of the values of the month for a station to count (0.95: one day missing at most)
+[sets.month]
+columns = 4
+min_share = 0.95
+title = { en = "{name}, {date}", pt = "{name}, {date}" }
+date_format = { en = "%Y-%m", pt = "%m/%Y" }
+unit = { en = "Rain (mm/month)", pt = "Chuva (mm/mês)" }
+style = { cmap = "BuPu", cmap_range = [0.08, 1.0], vmin = 0, vmax = 800, lower_bound = 0 }
+panels = [
+  { stations = ["ana_rain", "inmet_hourly", "inmet_daily"], date = "2024-05-01", name = { en = "Measured", pt = "Medida" }, source = "ANA HIDRO-WS1 2025 (daily); INMET automatic and conventional stations" },
+  { product = "brdwgd_month", date = "2024-05-31" },
+  { product = "era5_month", date = "2024-05-01" },
+  { product = "chirp_month", date = "2024-05-01" },
+]
+
+# The region, union of these layers (as in the raster catalog)
+[region]
+name = { en = "Rio Grande do Sul hydrologic zone (RSH)", pt = "Zona hidrológica do Rio Grande do Sul (RSH)" }
+short = { en = "RSH", pt = "RSH" }
+pad = 0.1
+graticule_step = 2
+layers = [
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_uruguai" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_lagoadospatos" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_litoralnorte" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "riograndedosul" },
+]
+
+# Basemap of the regional windows
+[detail]
+home = "BR"
+countries = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_pais_a" }
+states = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_unidade_federacao_a" }
+water = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "hid_massa_dagua_a" }
+river_lines = { path = "/vsizip/{warehouse}/WWF/HYDRORIVERS/V1/SRC/HydroRIVERS_v10_sa_shp.zip/HydroRIVERS_v10_sa_shp/HydroRIVERS_v10_sa.shp" }
+# Rivers drawn in windows up to this wide: smallest upstream area (km²) of each line width (pt)
+rivers = [
+  { up_to_km = 60, upland_km2 = [10, 50, 500, 5000], width_pt = [0.2, 0.35, 0.6, 0.9] },
+  { up_to_km = 250, upland_km2 = [50, 500, 5000, 50000], width_pt = [0.15, 0.3, 0.5, 0.8] },
+  { up_to_km = 100000, upland_km2 = [500, 2000, 10000, 100000], width_pt = [0.2, 0.3, 0.5, 0.8] },
+]
+
+# Land of the neighbours and of the country, outline of the region
+[colors]
+land = "#f4f3f0"
+home = "#e8e7e3"
+region = "#000000"
+
+[labels]
+country = { en = "Brazil", pt = "Brasil" }
+
+[output]
+dir = "{figures}"
+name = "rain_days"
+versions = ["details", "clean"]
+meta = true

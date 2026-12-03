@@ -1,7 +1,7 @@
 # methods — how the source data were retrieved
 
 Scripts and configs that retrieved or first processed the hydroclimatic source data of
-the warehouse, kept here **as a record of the method**. They are not run from this
+the warehouse, kept here **as a record of the method**. Except for `urban-dependency/` and `lectures/`, they are not run from this
 repository: the code is copied verbatim; in the configs, local paths are replaced by
 placeholders (`/path/to/warehouse`, `/path/to/outputs`, `/path/to/inputs`). Each config
 holds the years of its last run (the scripts were run in batches of years).
@@ -19,7 +19,11 @@ ERA5 (hourly → daily → monthly statistics, normals, anomalies, SPI and SRI) 
 by the separate `get-era5` repository; its NetCDF files record the steps in their
 attributes.
 
-`lectures/` is different: it holds two method lectures that **are** built from this repository
+`urban-dependency/` is run from this repository: `urban_dependency.py` computes how many people depend
+on each 1 km cell for their water (Atlas Águas), as a GeoTIFF with the intakes and contributing areas
+behind it (see `urban-dependency/README.md`).
+
+`lectures/` is different too: it holds the method lectures that **are** built from this repository
 (see `lectures/README.md`).
 
 ## Facts the methods text needs

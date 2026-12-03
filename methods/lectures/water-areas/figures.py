@@ -2,8 +2,8 @@
 figures.py
 ----------
 Synthetic data and figures of the lecture (mockup): drought hazard over Water Provision Areas
-(WPA), from the intake catchments to a rule transferred from gauged rivers. Five figures. Run
-through build.py.
+(WPA), from the intake catchments to a rule transferred from gauged rivers. Five sections; the fourth,
+the calibration, is walked through in eight figures. Run through build.py.
 """
 
 import sys
@@ -20,6 +20,9 @@ import lecture as lec  # noqa: E402
 from lecture import INK, MUTED, canvas, chart, num, text, tr, wire  # noqa: E402
 
 LIGHT, DARK, TARGET, DRY, WATER = "#9ecae1", "#3182bd", "#fdbf6f", "#c0392b", "#2166ac"
+MISS = "#3182bd"
+COLORS = {"hit": INK, "miss": MISS, "false": DRY}                     # outcome of one month
+CURVES = ["#bdbdbd", "#969696", "#636363", "#000000"]
 
 
 # SYNTHETIC HYDROLOGY
@@ -68,6 +71,9 @@ class Data:
         self.index = {k: self.spi(p, k) for k in {*self.windows, self.k0}}
         use = np.arange(self.n) >= max(self.windows) - 1            # same months for every window
         c, v = use & self.in_cal, ~self.in_cal
+        self.use_cal = c
+        self.trials, self.zoom = cal["trials"], cal["zoom"]
+        self.first_try = (self.k0, self.trials[1])
         self.csi = {k: np.array([skill(self.low[c], self.index[k][c] < u)[2] for u in self.taus]) for k in self.windows}
         self.k = max(self.windows, key=lambda k: self.csi[k].max())
         self.best = int(np.argmax(self.csi[self.k]))
@@ -221,43 +227,191 @@ def gauges(d):
     return fig
 
 
-def calibration(d):
-    q, u = d.exceed, num(d.tau)
-    c0, c1 = d.y0, d.cal_end
-    fig, ax = canvas(tr("t4"), tr("s4", q=q))
-    a = chart(fig, .9, 6.65, 14.7, 2.1, tr("discharge", q=q, c0=c0, c1=c1))
-    a.plot(d.time, d.q, color=WATER, lw=.9)
-    a.axhline(d.qlow, color=DRY, ls="--", lw=1)
-    a.fill_between(d.time, d.q, d.qlow, where=d.low, interpolate=True, color=DRY, lw=0)
-    b = chart(fig, .9, 3.85, 14.7, 2.0, tr("spi_cal", k=d.k, u=u))
-    z = d.index[d.k]
-    b.plot(d.time, z, color=INK, lw=.8)
-    b.axhline(d.tau, color=DRY, ls="--", lw=1)
-    b.fill_between(d.time, z, d.tau, where=z < d.tau, interpolate=True, color=DRY, lw=0)
-    b.set_ylim(-3.5, 4.2)
-    for p in (a, b):
-        p.set_xlim(d.y0, d.y1 + 1)
-        p.axvline(c1 + 1, color=INK, lw=1.2)
-    b.text(c1 + .8, 3.5, tr("calibration"), ha="right", fontsize=11.5)
-    b.text(c1 + 1.2, 3.5, tr("validation"), fontsize=11.5)
-    c = chart(fig, .9, .85, 7.0, 2.2, tr("skill"))
-    c.xaxis.set_major_formatter(FuncFormatter(lec.tick))
-    for k, color in zip(d.windows, ["#bdbdbd", "#969696", "#636363", "#000000"]):
-        c.plot(d.taus, d.csi[k], color=color, lw=1.6, label=f"SPI-{k}")
-    c.plot(d.tau, d.csi[d.k][d.best], "o", ms=9, mfc="none", mec=DRY, mew=2)
-    c.axvline(d.u0, color=MUTED, ls=":")
-    c.set_ylim(0)
-    c.set_xlabel(tr("threshold"), fontsize=11.5)
-    c.legend(frameon=False, fontsize=11, loc="center left", bbox_to_anchor=(1, .5))
-    x, cols = 9.6, (13.0, 14.65, 15.6)
-    text(ax, x, 2.65, tr("validation_years", v0=c1 + 1, v1=d.y1), 12.5, ha="left", weight="bold")
-    for cx, s in zip(cols, (tr("detected"), tr("false_alarms"), "CSI")):
-        text(ax, cx, 2.2, s, 12.5, MUTED, ha="right")
-    for y, key, v in [(1.75, "calibrated", d.val), (1.3, "fixed", d.ref)]:
-        text(ax, x, y, tr(key), 12.5, ha="left")
-        for cx, s in zip(cols, (f"{num(100 * v[0], 0)} %", f"{num(100 * v[1], 0)} %", num(v[2], 2))):
-            text(ax, cx, y, s, 12.5, ha="right")
-    text(ax, x, .7, f"{tr('calibrated')}: SPI-{d.k} < {u}  ·  {tr('fixed')}: SPI-{d.k0} < {num(d.u0)}", 12, MUTED, ha="left")
+def outcomes(d, k, tau, where):
+    """Hits, misses and false alarms of the rule SPI-k < tau, as months, inside `where`."""
+    flag = np.nan_to_num(d.index[k], nan=9) < tau
+    return {"hit": d.low & flag & where, "miss": d.low & ~flag & where, "false": ~d.low & flag & where}
+
+
+def counts(o):
+    n = {key: int(v.sum()) for key, v in o.items()}
+    return n, n["hit"] / max(sum(n.values()), 1)
+
+
+def strip(a, d, o, y=0, h=1):
+    """One coloured bar per month: hit, miss, false alarm."""
+    for key, v in o.items():
+        a.bar(d.time[v], h, bottom=y, width=1 / 12, color=COLORS[key], lw=0)
+
+
+def legend(ax, x, y, gap=3.4):
+    for n, key in enumerate(COLORS):
+        ax.add_patch(Rectangle((x + n * gap, y - .12), .24, .24, fc=COLORS[key], ec="none"))
+        text(ax, x + n * gap + .36, y, tr(key), 12.5, ha="left")
+
+
+def two_series(d, step):
+    """Steps 1 to 3: discharge above, SPI below, in the calibration years; the rest is set aside."""
+    q, (k, tau) = d.exceed, d.first_try
+    fig, ax = canvas(tr(f"c{step}_t"), tr(f"c{step}_s", q=q, k=k, u=num(tau)))
+    for n, (y, key, v, color) in enumerate(((5.55, "c_flow", d.q, WATER), (2.2, "c_spi", d.index[k], INK))):
+        a = chart(fig, .9, y, 14.7, 2.75, tr(key, k=k))
+        a.plot(d.time, np.where(d.in_cal, v, np.nan), color=color, lw=1)
+        a.set_xlim(d.y0, d.y1 + 1)
+        a.set_ylim((0, d.q.max() * 1.05) if n == 0 else (-3.5, 4.2))
+        a.axvspan(d.cal_end + 1, d.y1 + 1, color="#000000", alpha=.06, lw=0)
+        a.text((d.cal_end + 2 + d.y1) / 2, np.mean(a.get_ylim()), tr("aside", v0=d.cal_end + 1, v1=d.y1), ha="center", va="center",
+               fontsize=12.5, color=MUTED, linespacing=1.5)
+        line, bad = ((d.qlow, d.low) if n == 0 else (tau, np.nan_to_num(d.index[k], nan=9) < tau))
+        if step >= 2 + n:
+            a.plot([d.y0, d.cal_end + 1], [line, line], color=(MISS, DRY)[n], lw=1.2, ls="--")
+            for b in d.time[bad & (d.in_cal if n == 0 else d.use_cal)]:
+                a.axvspan(b - 1 / 24, b + 1 / 24, color=(MISS, DRY)[n], alpha=.45, lw=0)
+            a.text(d.cal_end + 1.1, line, f"Q{q}" if n == 0 else f"τ = {num(tau)}", va="center", fontsize=12, color=(MISS, DRY)[n], weight="bold")
+    n_cal, n_low = int(d.in_cal.sum()), int((d.low & d.in_cal).sum())
+    n_flag = int(((np.nan_to_num(d.index[k], nan=9) < tau) & d.use_cal).sum())
+    text(ax, .9, 1.0, tr(f"c{step}_n", q=q, n=n_cal, low=n_low, k=k, u=num(tau), flag=n_flag, p=100 - q), 14, ha="left", linespacing=1.6)
+    return fig
+
+
+def month_by_month(d):
+    """Step 4: the two lists of months compared, in a short window and then in all the calibration years."""
+    k, tau = d.first_try
+    fig, ax = canvas(tr("c4_t"), tr("c4_s", k=k, u=num(tau)))
+    y0, y1 = d.zoom
+    w = np.flatnonzero((d.time > y0) & (d.time < y1 + 1))
+    x, c = 3.1, 12.5 / w.size
+    o = outcomes(d, k, tau, d.use_cal)
+    flag = np.nan_to_num(d.index[k], nan=9) < tau
+    for y, v, line, color, label in ((6.95, d.q, d.qlow, MISS, tr("c4_flow", q=d.exceed)), (5.05, d.index[k], tau, DRY, tr("c4_spi", k=k, u=num(tau)))):
+        a = fig.add_axes([x / lec.W, y / lec.H, c * w.size / lec.W, 1.5 / lec.H])
+        a.plot(np.arange(w.size) + .5, v[w], "-o", color=INK, lw=1, ms=4)
+        a.axhline(line, color=color, lw=1.2, ls="--")
+        a.set(xlim=(0, w.size), xticks=[], yticks=[])
+        a.spines[["top", "right", "bottom"]].set_visible(False)
+        text(ax, x - .2, y + .75, label, 13, ha="right", linespacing=1.4)
+    names = tr("month_letters")
+    rows = ((4.35, d.low, MISS, "c4_low"), (3.75, flag, DRY, "c4_flag"))
+    for n, t in enumerate(w):
+        for y, v, color, _ in rows:
+            ax.add_patch(Rectangle((x + n * c + .03, y), c - .06, .45, fc=color if v[t] else "#f0f0f0", ec="none"))
+        key = next((key for key, v in o.items() if v[t]), None)
+        ax.add_patch(Rectangle((x + n * c + .03, 2.95), c - .06, .5, fc=COLORS[key] if key else "white", ec="#d0d0d0", lw=.8))
+        if key:
+            text(ax, x + (n + .5) * c, 3.2, tr(f"{key}_letter"), 13, "white", weight="bold")
+        text(ax, x + (n + .5) * c, 2.72, names[t % 12], 10, MUTED)
+    for y, _, _, key in rows:
+        text(ax, x - .2, y + .22, tr(key), 13, ha="right")
+    text(ax, x - .2, 3.2, tr("c4_out"), 13, ha="right", weight="bold")
+    for n, yr in enumerate(range(y0, y1 + 1)):
+        text(ax, x + (12 * n + 6) * c, 2.42, str(yr), 11, MUTED)
+    n, csi = counts(o)
+    text(ax, .4, 1.7, tr("c4_all", c0=d.y0, c1=d.cal_end), 13.5, ha="left", weight="bold")
+    for m, key in enumerate(COLORS):
+        ax.add_patch(Rectangle((.4 + 2.5 * m, .95), .42, .42, fc=COLORS[key], ec="none"))
+        text(ax, .61 + 2.5 * m, 1.16, tr(f"{key}_letter"), 13, "white", weight="bold")
+        text(ax, .95 + 2.5 * m, 1.16, f"{n[key]} {tr(key + '_n')}", 13.5, ha="left")
+    text(ax, 8.9, 1.16, f"CSI = {tr('csi_words')} = {n['hit']} ÷ ({n['hit']} + {n['miss']} + {n['false']}) = {num(csi, 2)}", 13.5, ha="left", weight="bold")
+    text(ax, .4, .45, tr("c4_foot", m=max(d.windows) - 1, w=max(d.windows)), 11.5, MUTED, ha="left", linespacing=1.4)
+    return fig
+
+
+def move_threshold(d):
+    """Step 5: the same SPI series with a strict, a middle and a loose threshold."""
+    k = d.first_try[0]
+    fig, ax = canvas(tr("c5_t"), tr("c5_s", k=k))
+    z = np.where(d.in_cal, d.index[k], np.nan)
+    for x, key in ((11.5, "hit"), (12.65, "miss"), (13.95, "false"), (15.5, None)):
+        text(ax, x, 8.85, tr(key + "_n") if key else "CSI", 12.5, COLORS.get(key, INK), ha="right" if not key else "center", weight="bold")
+    for n, (tau, name) in enumerate(zip(d.trials, ("strict", "try", "loose"))):
+        y = 6.45 - 2.4 * n
+        o = outcomes(d, k, tau, d.use_cal)
+        a = chart(fig, .9, y, 9.6, 1.75, tr(name, k=k, u=num(tau)))
+        a.plot(d.time, z, color=INK, lw=.8)
+        a.axhline(tau, color=DRY, lw=1.4, ls="--")
+        strip(a, d, o, y=-4.6, h=1)
+        a.set(xlim=(d.y0, d.cal_end + 1), ylim=(-4.6, 3.6), yticks=[-2, 0, 2], xticks=range(d.y0 // 5 * 5 + 5, d.cal_end + 1, 5))
+        m, csi = counts(o)
+        for x, key in ((11.5, "hit"), (12.65, "miss"), (13.95, "false")):
+            text(ax, x, y + .85, str(m[key]), 19, COLORS[key], weight="bold")
+        text(ax, 15.5, y + .85, num(csi, 2), 19, ha="right", weight="bold")
+    legend(ax, .9, 1.05)
+    text(ax, .9, .5, tr("c5_n"), 14, ha="left")
+    return fig
+
+
+def skill_curves(d, step):
+    """Steps 6 and 7: the score of every threshold, for one window and then for all."""
+    k0 = d.first_try[0]
+    fig, ax = canvas(tr(f"c{step}_t"), tr(f"c{step}_s", k=k0, n=len(d.taus), m=len(d.windows)))
+    a = chart(fig, 1.2, 2.3, 9.3, 6.2, "")
+    a.xaxis.set_major_formatter(FuncFormatter(lec.tick))
+    a.set(xlim=(d.taus[0], d.taus[-1]), ylim=(0, 1.15 * max(v.max() for v in d.csi.values())))
+    a.set_xlabel(tr("c_axis"), fontsize=13)
+    a.set_ylabel(tr("c_score"), fontsize=13)
+    if step == 7:
+        for k, color in zip(d.windows, CURVES):
+            a.plot(d.taus, d.csi[k], color=color, lw=1.8)
+            top = int(np.argmax(d.csi[k]))
+            a.plot(d.taus[top], d.csi[k][top], "o", ms=8, mfc=color, mec="white", zorder=4)
+    else:
+        a.plot(d.taus, d.csi[k0], "-o", color=INK, lw=1.8, ms=4)
+        for tau in d.trials:
+            v = d.csi[k0][np.argmin(abs(d.taus - tau))]
+            a.plot(tau, v, "o", ms=12, mfc="white", mec=INK, mew=2, zorder=4)
+            a.annotate(num(v, 2), (tau, v), (12, -14), textcoords="offset points", ha="left", fontsize=12.5)
+    k = d.k if step == 7 else k0
+    b = int(np.argmax(d.csi[k]))
+    a.plot(d.taus[b], d.csi[k][b], "o", ms=17, mfc="none", mec=DRY, mew=2.5, zorder=5)
+    a.annotate(f"SPI-{k} < {num(d.taus[b])}", (d.taus[b], d.csi[k][b]), (0, 16), textcoords="offset points", ha="center",
+               fontsize=14, color=DRY, weight="bold")
+    x = 11.2
+    if step == 6:
+        text(ax, x, 8.0, tr("c6_read"), 13.5, ha="left", va="top", linespacing=1.7)
+        text(ax, x, 3.3, tr("c6_dots"), 12.5, MUTED, ha="left", va="top", linespacing=1.5)
+    else:
+        text(ax, x, 8.2, tr("c7_head"), 13.5, ha="left", weight="bold")
+        for cx, s in ((x + 2.9, "τ"), (x + 4.2, "CSI")):
+            text(ax, cx, 7.7, s, 13, MUTED, ha="right")
+        for n, (k, color) in enumerate(zip(d.windows, CURVES)):
+            y, b = 7.2 - .55 * n, int(np.argmax(d.csi[k]))
+            best = k == d.k
+            ax.plot([x, x + .5], [y, y], color=color, lw=3)
+            for cx, s, ha in ((x + .7, f"SPI-{k}", "left"), (x + 2.9, num(d.taus[b]), "right"), (x + 4.2, num(d.csi[k][b], 2), "right")):
+                text(ax, cx, y, s, 13.5, DRY if best else INK, ha=ha, weight="bold" if best else "normal")
+        text(ax, x, 4.4, tr("c7_read"), 13.5, ha="left", va="top", linespacing=1.7)
+    text(ax, 1.2, .9, tr(f"c{step}_n", k=d.k, u=num(d.tau)), 14, ha="left", weight="bold" if step == 7 else "normal")
+    return fig
+
+
+def validation(d):
+    """Step 8: the chosen rule, unchanged, on the years set aside."""
+    v0, rule = d.cal_end + 1, f"SPI-{d.k} < {num(d.tau)}"
+    fig, ax = canvas(tr("c8_t"), tr("c8_s", rule=rule, v0=v0, v1=d.y1))
+    o = outcomes(d, d.k, d.tau, ~d.in_cal)
+    sel = ~d.in_cal
+    for y, v, line, color, label in ((6.75, d.q, d.qlow, MISS, tr("c8_flow", q=d.exceed, c0=d.y0, c1=d.cal_end)),
+                                     (4.5, d.index[d.k], d.tau, DRY, tr("c8_spi", rule=rule))):
+        a = chart(fig, .9, y, 14.7, 1.6, label)
+        a.plot(d.time[sel], v[sel], color=INK, lw=1)
+        a.axhline(line, color=color, lw=1.3, ls="--")
+        a.set_xlim(v0, d.y1 + 1)
+    s = chart(fig, .9, 3.35, 14.7, .4, "")
+    strip(s, d, o)
+    s.set(xlim=(v0, d.y1 + 1), ylim=(0, 1), yticks=[], xticks=[])
+    s.spines[["left", "bottom"]].set_visible(False)
+    legend(ax, .9, 2.95)
+    x = [.9, 6.6, 8.0, 9.8, 11.6, 13.6, 15.6]
+    heads = (tr("hit_n"), tr("miss_n"), tr("false_n"), tr("detected"), tr("false_alarms"), "CSI")
+    for cx, h in zip(x[1:], heads):
+        text(ax, cx, 2.35, h, 12.5, MUTED, ha="right")
+    for y, name, k, tau, bold in ((1.9, "calibrated", d.k, d.tau, "bold"), (1.45, "fixed", d.k0, d.u0, "normal")):
+        n, csi = counts(outcomes(d, k, tau, sel))
+        det, fa, _ = d.val if name == "calibrated" else d.ref
+        text(ax, x[0], y, f"{tr(name)}: SPI-{k} < {num(tau)}", 13.5, ha="left", weight=bold)
+        for cx, t in zip(x[1:], (n["hit"], n["miss"], n["false"], f"{num(100 * det, 0)} %", f"{num(100 * fa, 0)} %", num(csi, 2))):
+            text(ax, cx, y, str(t), 13.5, ha="right", weight=bold)
+    text(ax, .9, .7, tr("c8_n", cal=num(d.csi[d.k][d.best], 2), val=num(d.val[2], 2)), 13.5, ha="left", linespacing=1.5)
     return fig
 
 
@@ -294,7 +448,8 @@ def values(d):
     return {"First": d.y0, "Last": d.y1, "EpochA": d.epoch[0], "EpochB": d.epoch[1], "CalEnd": d.cal_end,
             "ValStart": d.cal_end + 1, "Q": d.exceed, "K": d.k, "Tau": num(d.tau), "KFixed": d.k0, "TauFixed": num(d.u0),
             "Det": num(100 * d.val[0], 0), "FA": num(100 * d.val[1], 0), "CSI": num(d.val[2], 2),
-            "DetFixed": num(100 * d.ref[0], 0), "FAFixed": num(100 * d.ref[1], 0), "CSIFixed": num(d.ref[2], 2)}
+            "DetFixed": num(100 * d.ref[0], 0), "FAFixed": num(100 * d.ref[1], 0), "CSIFixed": num(d.ref[2], 2), "Tests": len(d.taus) * len(d.windows),
+            "CalMonths": int(d.in_cal.sum()), "LowMonths": int((d.low & d.in_cal).sum())}
 
 
 def load(cfg):
@@ -303,4 +458,7 @@ def load(cfg):
 
 def draw(d, cfg):
     """{file name: figure}, in the current language."""
-    return {f"wpa_{n:02d}": make(d) for n, make in enumerate((topology, indicators, gauges, calibration, regional), 1)}
+    figs = {"wpa_01": topology(d), "wpa_02": indicators(d), "wpa_03": gauges(d)}
+    steps = [two_series(d, 1), two_series(d, 2), two_series(d, 3), month_by_month(d), move_threshold(d), skill_curves(d, 6),
+             skill_curves(d, 7), validation(d)]
+    return figs | {f"wpa_04_{n}": fig for n, fig in enumerate(steps, 1)} | {"wpa_05": regional(d)}

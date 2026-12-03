@@ -1,5 +1,5 @@
 # =====================================================================
-# Figure catalog: what it holds (areas, products, sets of figures). Read by build.py.
+# Raster catalog: what it holds (areas, products, sets of figures). Read by build.py.
 # Local paths come from the build config: {warehouse}, {regions}; {outputs} = its output folder,
 # {repo} = the repository.
 # <KEY> = the area's `vars`; in set panels <PRODUCT> and <PERIOD> = the set's products and periods.

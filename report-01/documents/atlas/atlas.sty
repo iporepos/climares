@@ -1,0 +1,56 @@
+% Page style of the Atlas Águas documents: A4 landscape, as the maps
+\ProvidesPackage{atlas}
+\RequirePackage[a4paper,landscape,margin=18mm]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{textcomp}
+\RequirePackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\RequirePackage{titling,graphicx,booktabs,longtable,array,enumitem,xcolor,eso-pic,needspace}
+\RequirePackage[hidelinks,bookmarksopen=true]{hyperref}
+\definecolor{muted}{HTML}{52514E}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{leftmargin=4mm,itemsep=0pt,parsep=1pt,topsep=1pt}
+\setcounter{secnumdepth}{0}
+\setlength{\LTleft}{0pt}
+\setlength{\LTpre}{2pt}
+\setlength{\LTpost}{2pt}
+\raggedbottom
+\setlength{\droptitle}{-18mm}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% \heading{text}: heading inside the page of a city
+\newcommand{\heading}[1]{\par\needspace{20mm}\vspace{3mm}{\large\bfseries #1}\par}
+
+% \city{name (UF)}{code}: first page of a city
+\newcommand{\city}[2]{\clearpage\phantomsection\label{city:#2}\section{#1 \normalfont\normalsize\color{muted} #2}}
+
+% \facts{population}{demand}{coverage}{provisioning area}{m2 per inhabitant}{operator}
+\newcommand{\facts}[6]{%
+  \begin{tabular}{@{}llllll@{}}
+    \color{muted}Urban population & \color{muted}Urban demand & \color{muted}Supply coverage &
+    \color{muted}Provisioning area & \color{muted}Area per inhabitant & \color{muted}Operator \\
+    #1 & #2 L/s & #3\,\% & #4 km² & #5 m² & \begin{minipage}[t]{80mm}\raggedright #6\end{minipage}
+  \end{tabular}\par}
+
+\newenvironment{sharestable}{\small
+  \begin{longtable}{@{}L{85mm}L{80mm}lrr@{}}
+    \toprule System & Source & Type & Share (\%) & Intakes of this type \\ \midrule \endhead \bottomrule \endlastfoot}
+  {\end{longtable}}
+
+\newenvironment{intakestable}{\small
+  \begin{longtable}{@{}L{66mm}L{60mm}L{52mm}rlr@{}}
+    \toprule Intake & Group in the Atlas & River or reservoir & Catchment (km²) & Drawn & Reference (km²) \\ \midrule \endhead
+    \bottomrule \endlastfoot}
+  {\end{longtable}}
+
+\newenvironment{summarytable}{\small
+  \begin{longtable}{@{}rL{58mm}rlrrrrrr@{}}
+    \toprule & City & Population & Sources & Surface & Surface & Groundwater & Provisioning & m² per & Flags \\
+    & & (thousand) & & share (\%) & intakes & intakes & area (km²) & inhabitant & \\ \midrule \endhead \bottomrule \endlastfoot}
+  {\end{longtable}}
+
+% \mappage{file}: a map on the whole page (it has its own title, legend and credits)
+\newcommand{\mappage}[1]{\clearpage\thispagestyle{empty}%
+  \AddToShipoutPictureBG*{\AtPageLowerLeft{\includegraphics[width=\paperwidth,height=\paperheight]{#1}}}\null}

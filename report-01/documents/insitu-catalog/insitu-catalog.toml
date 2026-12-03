@@ -1,0 +1,158 @@
+# =====================================================================
+# In-situ catalog: options of every figure (script report-01/insitu.py). Read by build.py, which fills
+# {warehouse}, {derived} and {figures} and writes one config per figure:
+# weather, rain, stream, catchments, catchments_region, check, network.
+# =====================================================================
+
+[paths]
+inmet_daily = "{warehouse}/INMET/DAILY/V200/T2/ASSETS/INMET_DAILY_DB_BRAZIL_2026.gpkg"
+inmet_hourly = "{warehouse}/INMET/HOURLY/V200/T2/ASSETS/INMET_HOURLY_DB_BRAZIL_2026.gpkg"
+ana_rain = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_PLU_DAILY.gpkg"
+ana_stream = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_FLU_DAILY.gpkg"
+cabra = "{warehouse}/ZENODO/CABRA/V1/T2/ASSETS/ZENODO_CABRA_DAILY.gpkg"
+camels = "{warehouse}/ZENODO/CAMELS-BR/V12/T2/ASSETS/ZENODO_CAMELS-BR_FLU_DAILY.gpkg"
+camels_rain = "{warehouse}/ZENODO/CAMELS-BR/V12/T2/ASSETS/ZENODO_CAMELS-BR_PLU_DAILY.gpkg"
+# Every station of the national network, with or without data
+network = "{warehouse}/ANA/RHN/V1/T0/ASSETS/geoft_estacao_hidrometeorologica.gpkg"
+# Catchments of the ANA stream gauges (get-catchments-fast, applications/ana-hidro, stage 3)
+derived = "{derived}"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[figure]
+# weather, rain, stream, catchments, catchments_region, check or network (set by build.py)
+content = "weather"
+
+# Panel a of the maps: the country
+[view]
+aoi_alias = "BRAZIL-RSH"
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+frame = "bbox"
+# wide enough for the Amazon headwaters and the whole RSH
+bbox = [-79.8, -35.0, -34.7, 5.3]
+pad = 0.04
+graticule_step = 10
+
+[basemap]
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/50M/V1/T0/ASSETS/physical/ne_50m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/50M/V1/T0/ASSETS/physical/ne_50m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+simplify_m = 2000
+
+# Panel b: the region, union of these layers (as in the raster catalog)
+[region]
+name = { en = "Rio Grande do Sul hydrologic zone (RSH)", pt = "Zona hidrológica do Rio Grande do Sul (RSH)" }
+short = { en = "RSH", pt = "RSH" }
+pad = 0.1
+graticule_step = 2
+layers = [
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_uruguai" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_lagoadospatos" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_litoralnorte" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "riograndedosul" },
+]
+
+# Basemap of the regional windows
+[detail]
+home = "BR"
+countries = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_pais_a" }
+states = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_unidade_federacao_a" }
+water = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "hid_massa_dagua_a" }
+river_lines = { path = "/vsizip/{warehouse}/WWF/HYDRORIVERS/V1/SRC/HydroRIVERS_v10_sa_shp.zip/HydroRIVERS_v10_sa_shp/HydroRIVERS_v10_sa.shp" }
+# Rivers drawn in windows up to this wide: smallest upstream area (km²) of each line width (pt)
+rivers = [
+  { up_to_km = 60, upland_km2 = [10, 50, 500, 5000], width_pt = [0.2, 0.35, 0.6, 0.9] },
+  { up_to_km = 250, upland_km2 = [50, 500, 5000, 50000], width_pt = [0.15, 0.3, 0.5, 0.8] },
+  { up_to_km = 100000, upland_km2 = [500, 2000, 10000, 100000], width_pt = [0.2, 0.3, 0.5, 0.8] },
+]
+
+# Land of the neighbours and of the country; the dark pair goes under coloured outlines
+[colors]
+land = "#f4f3f0"
+home = "#e8e7e3"
+dark_land = "#d6d4cf"
+dark_home = "#bdbbb5"
+# Outline of the region: black, apart from the colours of the catchments
+region = "#000000"
+
+# Stations with data in each year (network): years, and the lines of each row
+[network]
+first_year = 1900
+last_year = 2025
+ana = [
+  { series = "rain", color = "#1c5cab", label = { en = "Rain gauges", pt = "Pluviômetros" } },
+  { series = "stage", color = "#e0a030", label = { en = "Stream gauges, stage", pt = "Fluviométricas, cota" } },
+  { series = "discharge", color = "#c8461e", label = { en = "Stream gauges, discharge", pt = "Fluviométricas, vazão" } },
+]
+inmet = [
+  { series = "hourly", color = "#3987e5", label = { en = "Automatic, hourly", pt = "Automáticas, horárias" } },
+  { series = "daily", color = "#c8461e", label = { en = "Conventional, daily", pt = "Convencionais, diárias" } },
+]
+
+# Values per station and year, counted once from the records (slow)
+[cache]
+dir = "{cache}"
+
+# Classes of stations, the last on top: marker area (pt²), multiplied by region_scale in the region
+[points]
+region_scale = 2.5
+weather = [
+  { kind = "hourly", color = "#3987e5", size = 5, label = { en = "Automatic, hourly", pt = "Automática, horária" } },
+  { kind = "daily", color = "#c8461e", size = 7, label = { en = "Conventional, daily", pt = "Convencional, diária" } },
+]
+rain = [
+  { kind = "gauge", color = "#1c5cab", size = 1.5, label = { en = "Rain gauge with daily data", pt = "Pluviômetro com dados diários" } },
+]
+stream = [
+  { kind = "stage", color = "#e0a030", size = 2, label = { en = "Stage only", pt = "Só cota" } },
+  { kind = "both", color = "#1c5cab", size = 2, label = { en = "Stage and discharge", pt = "Cota e vazão" } },
+  { kind = "flow", color = "#c8461e", size = 3, label = { en = "Discharge only", pt = "Só vazão" } },
+]
+check = [
+  { kind = "ok", color = "#1c5cab", size = 1.5, label = { en = "Agrees", pt = "Concorda" } },
+  { kind = "open", color = "#8d8b86", size = 2.5, label = { en = "Not comparable", pt = "Não comparável" } },
+  { kind = "small", color = "#e0a030", size = 2.5, label = { en = "Too small", pt = "Pequena demais" } },
+  { kind = "large", color = "#c8461e", size = 2.5, label = { en = "Too large", pt = "Grande demais" } },
+]
+
+# Outlines: log colour scale from min_km2 to the largest area; thin to thick (pt)
+[catchments]
+cmap = "rainbow_r"
+min_km2 = 10
+widths_pt = [0.15, 0.8]
+
+[labels]
+units = { en = ["k", "M"], pt = ["mil", "mi"] }
+country = { en = "Brazil", pt = "Brasil" }
+weather_title = { en = "INMET weather stations", pt = "Estações meteorológicas do INMET" }
+rain_title = { en = "ANA rain gauges", pt = "Pluviômetros da ANA" }
+stream_title = { en = "ANA stream gauges", pt = "Estações fluviométricas da ANA" }
+published_title = { en = "Published: CABra and CAMELS-BR", pt = "Publicadas: CABra e CAMELS-BR" }
+new_title = { en = "New: the other ANA stream gauges", pt = "Novas: as outras estações da ANA" }
+check_title = { en = "New catchments against the area given by ANA", pt = "Novas bacias e a área informada pela ANA" }
+network_ana = { en = "ANA gauges with data, {place}", pt = "Estações da ANA com dados, {place}" }
+network_inmet = { en = "INMET stations with data, {place}", pt = "Estações do INMET com dados, {place}" }
+network_y = { en = "Stations in the year", pt = "Estações no ano" }
+catchments_key = { en = "Catchment area (km²)", pt = "Área da bacia (km²)" }
+
+# Source of each figure (details version)
+[details]
+weather = "INMET, daily and hourly databases (T2, V200)"
+rain = "ANA HidroWeb, HIDRO-WS1 2025 (T2)"
+stream = "ANA HidroWeb, HIDRO-WS1 2025 (T2)"
+catchments = "CABra; CAMELS-BR v1.2; get-catchments-fast, ANA-Hidro stage 3 (in progress)"
+catchments_region = "CABra; CAMELS-BR v1.2; get-catchments-fast, ANA-Hidro stage 3 (in progress)"
+check = "get-catchments-fast, ANA-Hidro stage 3 (in progress); area of the ANA register"
+network = "ANA HidroWeb, HIDRO-WS1 2025; INMET, daily and hourly databases (T2)"
+
+[output]
+dir = "{figures}"
+name = "insitu"
+versions = ["details", "clean"]
+meta = true

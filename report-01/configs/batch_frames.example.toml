@@ -1,13 +1,13 @@
 # =====================================================================
 # batch_frames.py — configuration template
 # Copy to batch_frames.local.toml (git-ignored), edit, then run:
-#   python batch_frames.py --config batch_frames.local.toml [--gif-only]
+#   python batch_frames.py --config configs/batch_frames.local.toml [--gif-only]
 # Runs a figure script once per period on an existing config (only the period and the
 # `set` values change, via the script's --set option), then makes an animated GIF.
 # =====================================================================
 
 # Figure script: "view_map.py" or "month_anomaly.py" (maps 1, 2 and 3)
-script = "month_anomaly.py"
+script = "../month_anomaly.py"
 # Its config (relative to this file); the batch never edits it
 config = "month_anomaly_ndvi_gl.local.toml"
 
@@ -19,7 +19,7 @@ period_key = "product.period"
 period_format = "{period}"
 
 # Frames and GIF go here (relative to this file)
-frames_dir = "outputs/yaku/batch/ndvi_gl_2024"
+frames_dir = "../outputs/yaku/batch/ndvi_gl_2024"
 
 # Languages ("en", "pt"); one GIF per language (Portuguese: name ends in _pt)
 langs = ["en"]

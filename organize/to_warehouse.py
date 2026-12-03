@@ -1,7 +1,7 @@
 """
 to_warehouse.py
 ---------------
-Copy finished outputs (local disk) into the warehouse, verified, with a manifest.
+Copy finished outputs or downloads (local disk) into the warehouse, verified, with a manifest.
 
 Each ``[[transfers]]`` block of the config maps files under a local source folder to
 warehouse paths with a pattern of tokens, e.g.::
@@ -12,7 +12,8 @@ warehouse paths with a pattern of tokens, e.g.::
 ``match`` is tested against each file's path relative to ``src``; ``{year}`` matches 4
 digits, any other ``{token}`` one path segment (or part of one). ``dest`` (relative to
 the warehouse root) reuses the tokens, so it can rename files and spread them into
-sub-folders.
+sub-folders. ``src`` may also be a zip file: its members are then extracted straight into
+the warehouse (tested against ``match`` by their path in the zip), and the zip stays.
 
 For every file:
 
@@ -44,7 +45,9 @@ import os
 import re
 import shutil
 import sys
+import time
 import tomllib
+import zipfile
 from pathlib import Path
 
 NEVER = (".aux.xml", ".tmp.tif", ".partial.tif", ".part")
@@ -78,9 +81,32 @@ def compile_match(match):
     return re.compile("^" + out + "$")
 
 
+class Member:
+    """A file inside a zip, with what the copy needs from a source path."""
+
+    def __init__(self, archive, info):
+        self.archive, self.info = archive, info
+        self.name, self.size = Path(info.filename).name, info.file_size
+
+    def __str__(self):
+        return f"{self.archive}!{self.info.filename}"
+
+    def open(self):
+        return zipfile.ZipFile(self.archive).open(self.info)  # checks the CRC at the end of the read
+
+
+def size(src):
+    return src.size if isinstance(src, Member) else src.stat().st_size
+
+
+def inside(p, src):
+    """Path of a source file relative to its folder or zip."""
+    return p.info.filename if isinstance(p, Member) else p.relative_to(src).as_posix()
+
+
 def sha256(path, chunk=8 << 20):
     h = hashlib.sha256()
-    with open(path, "rb") as f:
+    with path.open() if isinstance(path, Member) else open(path, "rb") as f:
         while b := f.read(chunk):
             h.update(b)
     return h.hexdigest()
@@ -95,15 +121,21 @@ def human(n):
 
 def plan_block(cfg, block, root):
     src = rel(cfg, block["src"])
-    if not src.is_dir():
-        raise SystemExit(f"[{block['id']}] source folder not found: {src}")
-    busy = [p for pat in BUSY for p in src.rglob(pat)]
+    if src.is_file() and zipfile.is_zipfile(src):
+        busy = []
+        with zipfile.ZipFile(src) as z:
+            files = [Member(src, i) for i in z.infolist() if not i.is_dir()]
+    elif src.is_dir():
+        busy = [p for pat in BUSY for p in src.rglob(pat)]
+        files = [p for p in sorted(src.rglob("*")) if p.is_file()]
+    else:
+        raise SystemExit(f"[{block['id']}] source folder (or complete zip) not found: {src}")
     rx = compile_match(block["match"])
     pairs = []
-    for p in sorted(src.rglob("*")):
-        if not p.is_file() or p.name.endswith(NEVER):
+    for p in files:
+        if p.name.endswith(NEVER):
             continue
-        m = rx.match(p.relative_to(src).as_posix())
+        m = rx.match(inside(p, src))
         if m:
             pairs.append((p, root / block["dest"].format(**m.groupdict())))
     return src, busy, pairs
@@ -129,12 +161,22 @@ def write_manifest(folder, rows):
 
 def copy_verified(src, dst):
     """Copy src to dst through dst.part; returns the verified SHA-256."""
-    want = sha256(src)
     dst.parent.mkdir(parents=True, exist_ok=True)
     part = dst.with_name(dst.name + ".part")
-    shutil.copy2(src, part)
+    if isinstance(src, Member):  # hashed while it is extracted: unpacking twice is slow
+        h = hashlib.sha256()
+        with src.open() as f, open(part, "wb") as g:
+            while b := f.read(8 << 20):
+                h.update(b)
+                g.write(b)
+        want = h.hexdigest()
+        stamp = time.mktime((*src.info.date_time, 0, 0, -1))
+        os.utime(part, (stamp, stamp))
+    else:
+        want = sha256(src)
+        shutil.copy2(src, part)
     got = sha256(part)
-    if got != want or part.stat().st_size != src.stat().st_size:
+    if got != want or part.stat().st_size != size(src):
         part.unlink()
         raise RuntimeError(f"verification failed for {dst} (sha256 {got[:12]} != {want[:12]})")
     os.replace(part, dst)
@@ -162,7 +204,7 @@ def main():
         src, busy, pairs = plan_block(cfg, block, root)
         overwrite = bool(block.get("overwrite", False))
         print(f"\n[{block['id']}] {src} -> {root / Path(block['dest']).parts[0]}/... "
-              f"({len(pairs)} file(s), {human(sum(p.stat().st_size for p, _ in pairs))})")
+              f"({len(pairs)} file(s), {human(sum(size(p) for p, _ in pairs))})")
         if busy:
             print(f"  REFUSED: {len(busy)} file(s) still being written in the source, e.g. "
                   f"{busy[0].relative_to(src)}; run again when the producing run has finished")
@@ -173,12 +215,12 @@ def main():
             continue
         new = [(a, b) for a, b in pairs if not b.exists()]
         exist = [(a, b) for a, b in pairs if b.exists()]
-        same_size = [(a, b) for a, b in exist if a.stat().st_size == b.stat().st_size]
-        diff_size = [(a, b) for a, b in exist if a.stat().st_size != b.stat().st_size]
+        same_size = [(a, b) for a, b in exist if size(a) == b.stat().st_size]
+        diff_size = [(a, b) for a, b in exist if size(a) != b.stat().st_size]
         print(f"  new {len(new)}, already there {len(exist)} (same size {len(same_size)}, "
               f"different size {len(diff_size)}){'; overwrite on' if overwrite else ''}")
         for a, b in pairs[:3]:
-            print(f"    e.g. {a.relative_to(src)} -> {b.relative_to(root)}")
+            print(f"    e.g. {inside(a, src)} -> {b.relative_to(root)}")
         if not args.apply:
             continue
 
@@ -188,9 +230,9 @@ def main():
             rows = manifests.setdefault(b.parent, read_manifest(b.parent) if b.parent.exists() else {})
             if b.exists():
                 sa = sha256(a)
-                if a.stat().st_size == b.stat().st_size and sha256(b) == sa:
+                if size(a) == b.stat().st_size and sha256(b) == sa:
                     totals["same"] += 1
-                    rows.setdefault(b.name, {"file": b.name, "bytes": a.stat().st_size, "sha256": sa,
+                    rows.setdefault(b.name, {"file": b.name, "bytes": size(a), "sha256": sa,
                                              "source": str(a), "copied_utc": now})
                     continue
                 if not overwrite:
@@ -198,10 +240,10 @@ def main():
                     totals["conflict"] += 1
                     continue
             digest = copy_verified(a, b)
-            rows[b.name] = {"file": b.name, "bytes": a.stat().st_size, "sha256": digest,
+            rows[b.name] = {"file": b.name, "bytes": size(a), "sha256": digest,
                             "source": str(a), "copied_utc": now}
             totals["copied"] += 1
-            totals["bytes"] += a.stat().st_size
+            totals["bytes"] += size(a)
             if k % 100 == 0 or k == len(pairs):
                 print(f"  {k}/{len(pairs)}", flush=True)
         for folder, rows in manifests.items():

@@ -1,0 +1,20 @@
+# =====================================================================
+# Urban supply catalog — configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
+# =====================================================================
+
+# Local folders, absolute or relative to this file
+[paths]
+# Root of the data warehouse (the folder holding ANA/, IBGE/, WWF/, ZENODO/, NATURALEARTH/ ...)
+warehouse = "/path/to/planalto"
+# Config of the dependency raster (copy of methods/urban-dependency/urban_dependency.example.toml)
+dependency = "../../../methods/urban-dependency/urban_dependency.local.toml"
+
+[output]
+# Folder of the results: urban-supply-catalog.pdf, figures/, configs/, latex/
+dir = "outputs"
+# Figures built in parallel
+jobs = 4
+# Signature under the title ("" = none)
+signature = "Prepared by <name> for <project>"

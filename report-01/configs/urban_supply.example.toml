@@ -1,0 +1,191 @@
+# =====================================================================
+# urban_supply.py — configuration template
+# Copy to urban_supply.local.toml (git-ignored), edit, then run from report-01/:
+#   python urban_supply.py --config configs/urban_supply.local.toml [--lang pt] [--svg]
+# documents/urban-supply-catalog/ has the same options for its figures (urban-supply-catalog.toml).
+# =====================================================================
+
+[paths]
+# Root of the data warehouse ({warehouse} below)
+warehouse = "/path/to/planalto"
+# Atlas Águas database
+atlas = "{warehouse}/ANA/ATLAS-AGUAS/Y2021/T2/ASSETS/ANA_ATLASAGUAS_DB_BRAZIL_2021.gpkg"
+
+[page]
+width_single_mm = 80
+width_double_mm = 170
+
+[figure]
+# intakes, catchments, dependency, cities or city; city: IBGE code of one of [[cities]], for "city"
+content = "intakes"
+city = ""
+# Population of this year (2020 or 2035)
+year = 2020
+
+# Intakes, contributing areas and dependency raster, made by methods/urban-dependency (same year and projection)
+[supply]
+layers = "../../methods/urban-dependency/outputs/ATLASAGUAS_URBAN-DEPENDENCY_01K_2020.gpkg"
+raster = "../../methods/urban-dependency/outputs/ATLASAGUAS_URBAN-DEPENDENCY_01K_2020.tif"
+
+# Panel a of the maps: the country
+[view]
+aoi_alias = "BRAZIL-RSH"
+crs = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+frame = "bbox"
+# wide enough for the Amazon headwaters and the whole RSH
+bbox = [-79.8, -35.0, -34.7, 5.3]
+pad = 0.04
+graticule_step = 10
+
+[basemap]
+home_iso3 = "BRA"
+file_units = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_1_states_provinces.shp"
+units_layer = ""
+file_countries = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/cultural/ne_10m_admin_0_countries.shp"
+file_rivers = "{warehouse}/NATURALEARTH/50M/V1/T0/ASSETS/physical/ne_50m_rivers_lake_centerlines.shp"
+file_lakes = "{warehouse}/NATURALEARTH/50M/V1/T0/ASSETS/physical/ne_50m_lakes.shp"
+file_land = "{warehouse}/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_land.shp"
+simplify_m = 2000
+
+# Panel b: the region, union of these layers (as in the raster catalog)
+[region]
+name = { en = "Rio Grande do Sul hydrologic zone (RSH)", pt = "Zona hidrológica do Rio Grande do Sul (RSH)" }
+short = { en = "RSH", pt = "RSH" }
+pad = 0.1
+graticule_step = 2
+layers = [
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_uruguai" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_lagoadospatos" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "watershed_litoralnorte" },
+  { path = "{warehouse}/ZENODO/RSH-LAYERS/V1/T1/ASSETS/RSH.gpkg", layer = "riograndedosul" },
+]
+
+# Basemap of the regional windows
+[detail]
+home = "BR"
+countries = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_pais_a" }
+states = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_unidade_federacao_a" }
+water = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "hid_massa_dagua_a" }
+river_lines = { path = "/vsizip/{warehouse}/WWF/HYDRORIVERS/V1/SRC/HydroRIVERS_v10_sa_shp.zip/HydroRIVERS_v10_sa_shp/HydroRIVERS_v10_sa.shp" }
+# Rivers drawn in windows up to this wide: smallest upstream area (km²) of each line width (pt)
+rivers = [
+  { up_to_km = 60, upland_km2 = [10, 50, 500, 5000], width_pt = [0.2, 0.35, 0.6, 0.9] },
+  { up_to_km = 250, upland_km2 = [50, 500, 5000, 50000], width_pt = [0.15, 0.3, 0.5, 0.8] },
+  { up_to_km = 100000, upland_km2 = [500, 2000, 10000, 100000], width_pt = [0.2, 0.3, 0.5, 0.8] },
+]
+
+# Land of the neighbours and of the country; the dark pair goes under coloured outlines
+# (catchments, cities, city)
+[colors]
+land = "#f4f3f0"
+home = "#e8e7e3"
+dark_land = "#d6d4cf"
+dark_home = "#bdbbb5"
+
+# Classes by population served; marker areas (pt²), multiplied by region_scale in panel b
+[intakes]
+edges = [10000, 100000, 1000000]
+sizes = [3, 4, 9, 25]
+region_scale = 2
+
+# Outlines: log colour scale from min_km2 to the largest area; thin to thick (pt).
+# The scale of the provisioning areas (cities, city) has the same colours
+[catchments]
+cmap = "rainbow_r"
+min_km2 = 10
+widths_pt = [0.15, 0.8]
+
+# Log scale from `min` inhabitants per cell to the largest cell in the window
+[dependency]
+min = 0.1
+
+[scatter]
+country_color = "#d2d0cb"
+region_color = "#8d8b86"
+others_color = "#4a4946"
+# Outlines of the other areas in the map (panel b)
+outline_color = "#7a7873"
+intake_color = "#0d0887"
+# Dashed lines of constant area per inhabitant
+per_inhabitant = [{ m2 = 100, label = "100 m²" }, { m2 = 10000, label = "1 ha" }, { m2 = 1000000, label = "1 km²" }]
+
+# Window of the "city" maps: margin on each side (share of the longer side), and smallest side (km);
+# then widened a little, so that the scale bar is a round number
+[zoom]
+margin = 0.15
+min_km = 30
+
+# The cities: IBGE code; side of the dot where the name goes in the scatter (label) and in the map
+# (map_label): right, left, above, below or above-left. Chosen to span the space of population and area:
+# large, medium and small cities with very large, medium and very small areas, all in the state of Rio Grande do Sul
+[[cities]]
+code = "4314902"  # Porto Alegre: the largest city, on the outlet of the Guaíba basin
+label = "above"
+[[cities]]
+code = "4305108"  # Caxias do Sul: second largest, small reservoirs near the divide
+label = "below"
+map_label = "above-left"
+[[cities]]
+code = "4314407"  # Pelotas: large, coastal streams and a reservoir
+map_label = "right"
+[[cities]]
+code = "4313409"  # Novo Hamburgo: metropolitan, Sinos river
+label = "above"
+[[cities]]
+code = "4322400"  # Uruguaiana: the largest area, Uruguay river
+label = "above"
+[[cities]]
+code = "4307005"  # Erechim: medium, very small area on a divide
+label = "below"
+[[cities]]
+code = "4311403"  # Lajeado: medium, Taquari river
+label = "left"
+map_label = "below"
+[[cities]]
+code = "4308607"  # Garibaldi: the least area per inhabitant of the RSH
+label = "below"
+map_label = "left"
+[[cities]]
+code = "4315107"  # Porto Xavier: small town on the Uruguay river, a very large area
+label = "above"
+map_label = "right"
+[[cities]]
+code = "4303608"  # Cambará do Sul: small town, small highland stream
+label = "below"
+map_label = "above"
+
+[labels]
+units = { en = ["k", "M"], pt = ["mil", "mi"] }
+country = { en = "Brazil", pt = "Brasil" }
+intakes_title = { en = "Urban surface intakes in Brazil", pt = "Captações superficiais urbanas no Brasil" }
+intakes_key = { en = "Urban population served (inhabitants)", pt = "População urbana atendida (habitantes)" }
+catchments_title = { en = "Drainage areas of urban intakes in Brazil", pt = "Áreas de drenagem das captações urbanas no Brasil" }
+catchments_key = { en = "Drainage area of each intake (km²)", pt = "Área de drenagem de cada captação (km²)" }
+dependency_title = { en = "People who depend on each place, Brazil", pt = "Pessoas que dependem de cada lugar, Brasil" }
+dependency_key = { en = "Urban population downstream (inhabitants per km²)", pt = "População urbana a jusante (habitantes por km²)" }
+scatter_title = { en = "Provisioning area and urban population", pt = "Área de provisão e população urbana" }
+areas_title = { en = "Provisioning areas of ten cities", pt = "Áreas de provisão de dez cidades" }
+area_title = { en = "Provisioning area of {city}", pt = "Área de provisão de {city}" }
+urban_population = { en = "Urban population (inhabitants)", pt = "População urbana (habitantes)" }
+provisioning_area = { en = "Provisioning area (km²)", pt = "Área de provisão (km²)" }
+provisioning_key = { en = "Provisioning area (km²)", pt = "Área de provisão (km²)" }
+per_inhabitant = { en = "{amount} per inhabitant", pt = "{amount} por habitante" }
+city_values = { en = "{people} inhabitants, {area} km²", pt = "{people} habitantes, {area} km²" }
+other_municipalities = { en = "Brazil", pt = "Brasil" }
+region_municipalities = { en = "RSH", pt = "RSH" }
+other_cities = { en = "Other cities of this catalog", pt = "Outras cidades deste catálogo" }
+this_area = { en = "Provisioning area", pt = "Área de provisão" }
+other_areas = { en = "Other provisioning areas", pt = "Outras áreas de provisão" }
+surface_intakes = { en = "Surface intakes", pt = "Captações superficiais" }
+
+# Details text (details version)
+[details]
+source = "ANA, Atlas Águas 2021 (harmonized database, T2)"
+
+[output]
+dir = "../outputs/urban-supply"
+# File name without extension (area alias added)
+name = "urban-supply"
+# "details" (text under the panels) and/or "clean"; meta: also write <name>.meta.json
+versions = ["details", "clean"]
+meta = true

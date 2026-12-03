@@ -33,6 +33,8 @@ source = "NASA SMAP (V100)"
 # Short source name, shown in titles: "Soil moisture (SMAP), ..."
 source_short = "SMAP"
 # Its anomaly kind (for an anomaly row): "Z", "A" or "R"
+# cached area series of the anomaly (default: cache/ in the folder of this file)
+anomaly_series_file = "../cache/main-anomaly_series_RS.csv"
 anomaly = "Z"
 
 # ---------------------------------------------------------------------
@@ -77,8 +79,8 @@ mean_decimals = 2
 # Series cache (shared with normals_grid.py): region statistics of every monthly file.
 [series]
 # Table of region statistics, one row per monthly file (relative to this config file).
-# "" = cache/<product>_series_<aoi_alias>.csv. Extension .csv, or .parquet (needs pyarrow).
-file = "cache/SMAP-SM_series_RS.csv"
+# "" = in cache/ beside this file, <product>_series_<aoi_alias>.csv. Extension .csv, or .parquet (needs pyarrow).
+file = "../cache/SMAP-SM_series_RS.csv"
 # "auto"   compute it the first time; recompute when the product, region, projection or
 #          grid change (recorded in <file>.meta.json); otherwise only add months not yet
 #          in it (new or changed monthly files)
@@ -126,9 +128,11 @@ jobs = 4
 # NetCDF products (e.g. ERA5): `files = { value = ".../*_{year}.nc", anomaly = ".../*_{year}.nc" }`
 # and `variables = { value = "...", anomaly = "..." }` (yearly files, one time step per month).
 # `mask_like_anomaly = true`: value maps keep only the anomaly's cells (ERA5 stores the sea as 0).
-# `anomaly_series_file`: cache of the anomaly series (default cache/<id>-anomaly_series_<aoi>.csv;
+# `anomaly_series_file`: cache of the anomaly series (default in cache/ beside this file, <id>-anomaly_series_<aoi>.csv;
 # set it so that two figures of the same area do not share one file).
 [products.rain]
+series_file = "../cache/rain_series_RS.csv"
+anomaly_series_file = "../cache/rain-anomaly_series_RS.csv"
 root = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS"
 files = { value = "PPT/MONTHLY/*_{period}.tif", anomaly = "SPI/MONTHLY_01M/*_{period}.tif" }
 anomaly = "SPI"
@@ -219,7 +223,7 @@ color_veil = "#1f1f1f"
 [output]
 # Relative to this config file
 # Group folder first (yaku, brazil/brazil, brazil/rsh), then the product (yaku: era5, modis-ndvi, ...) and region (sa, euw, ec, gl), then the script's folder
-dir = "outputs/yaku/series_story"
+dir = "../outputs/yaku/series_story"
 # File name without extension; "" = <product>_story_<start>_<end> (area alias added)
 name = ""
 # Versions written: "details" (details text under the panels) and/or "clean" (for the

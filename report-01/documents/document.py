@@ -1,12 +1,13 @@
 """
 document.py
 -----------
-Helpers shared by the documents (catalog/, yaku/): local config and path placeholders, figures
+Helpers shared by the documents (raster-catalog/, yaku/, atlas-*/): local config and path placeholders, figures
 (through the report's rebuild_all.py, only what changed), LaTeX build.
 """
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -69,8 +70,9 @@ def rebuild(configs, runs, jobs, match=""):
     return ok
 
 
-def compile_tex(source, out, graphics, values=None, name=None):
-    """Compile a tracked .tex in <out>/latex/, with values.tex (\\val<Name> macros, \\graphicspath)."""
+def compile_tex(source, out, graphics, values=None, name=None, inputs=None):
+    """Compile a tracked .tex in <out>/latex/, with values.tex (\\val<Name> macros, \\graphicspath).
+    `inputs`: folder of further tracked files that it reads."""
     name, ldir = name or source.stem, out / "latex"
     ldir.mkdir(parents=True, exist_ok=True)
     shutil.copy(source, ldir / f"{name}.tex")
@@ -78,8 +80,9 @@ def compile_tex(source, out, graphics, values=None, name=None):
         "% Written by build.py: do not edit\n"
         + "".join(f"\\newcommand{{\\val{k}}}{{{v}}}\n" for k, v in (values or {}).items())
         + f"\\graphicspath{{{{{graphics.as_posix()}/}}}}\n", encoding="utf-8")
+    env = {**os.environ, "TEXINPUTS": f"{inputs}:"} if inputs else None
     done = subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", f"{name}.tex"],
-                          cwd=ldir, capture_output=True, text=True, errors="replace")
+                          cwd=ldir, env=env, capture_output=True, text=True, errors="replace")
     if done.returncode:
         print(done.stdout[-3000:])
         raise SystemExit("LaTeX failed")

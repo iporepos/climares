@@ -47,16 +47,48 @@ A frequência sozinha não ordena a confiabilidade de duas áreas: um limiar pad
 \end{frame}
 
 \figpage{wpa_03}{3 Onde a resposta é observada?}
-\figpage{wpa_04}{4 Calibrar o limiar}
+\begin{frame}{Calibração em palavras simples}{A seção 4 percorre um passo de cada vez}
+Um detector de fumaça tem um botão de sensibilidade. Baixo demais, ele dorme durante o incêndio; alto demais, toca a cada torrada. Para ajustá-lo, é preciso ter incêndios que se sabe que aconteceram.
 
-\begin{frame}{Como a regra é avaliada}{Cada mês é um acerto, uma falha ou um alarme falso; a Q\valQ{} e a regra são definidas em \valFirst--\valCalEnd{} e avaliadas em \valValStart--\valLast}
+\vspace{3mm}
+\begin{tabular}{@{}G{36mm}L{104mm}@{}}
+O incêndio & Um mês em que o rio está baixo\\
+A fumaça & A falta de chuva, medida pelo SPI\\
+Os botões & Dois: quantos meses de chuva somar (a janela $k$) e quão seco é seco (o limiar $\tau$)\\
+Os incêndios conhecidos & O registro de vazão de uma estação\\
+Calibração & Girar os dois botões até o alarme concordar o melhor possível com os incêndios conhecidos\\
+Validação & Conferir o alarme, sem mexer nele, em outros anos\\
+\end{tabular}
+\end{frame}
+
+\figpage{wpa_04_1}{4.1 Duas séries da mesma bacia}
+\figpage{wpa_04_2}{4.2 Marcar a verdade}
+\figpage{wpa_04_3}{4.3 Tentar uma regra}
+\figpage{wpa_04_4}{4.4 Comparar mês a mês}
+\figpage{wpa_04_5}{4.5 Mover o limiar}
+\figpage{wpa_04_6}{4.6 Tentar todos os limiares}
+\figpage{wpa_04_7}{4.7 Repetir para cada janela}
+\figpage{wpa_04_8}{4.8 Validar}
+
+\begin{frame}{A receita}{Toda a calibração, com os números deste exemplo (sintético)}
+\begin{enumerate}\setlength{\itemsep}{2mm}
+\item Divida o registro: \valFirst--\valCalEnd{} para aprender, \valValStart--\valLast{} para testar.
+\item Nos anos de aprendizado, marque os meses com vazão abaixo da Q\valQ: \valLowMonths{} de \valCalMonths.
+\item Tome uma janela e um limiar, e indique os meses com SPI-$k$ < $\tau$.
+\item Conte acertos, perdas e alarmes falsos, e calcule o CSI.
+\item Repita os passos 3 e 4 para todas as \valTests{} combinações, e fique com a de maior CSI: SPI-\valK{} < \valTau.
+\item Aplique essa regra aos anos de teste e informe as notas da próxima página.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Como a regra é avaliada}{Cada mês é um acerto, uma perda ou um alarme falso; a Q\valQ{} e a regra são definidas em \valFirst--\valCalEnd{} e avaliadas em \valValStart--\valLast}
 \begin{tabular}{@{}L{42mm}L{46mm}RR@{}}
 \toprule
 Medida & Fórmula & Calibrado & Fixo\\
 \midrule
-Detectados & acertos ÷ (acertos + falhas) & \valDet{} \% & \valDetFixed{} \%\\
+Detectados & acertos ÷ (acertos + perdas) & \valDet{} \% & \valDetFixed{} \%\\
 Alarmes falsos & falsos ÷ (acertos + falsos) & \valFA{} \% & \valFAFixed{} \%\\
-Índice crítico de sucesso (CSI) & acertos ÷ (acertos + falhas + falsos) & \valCSI & \valCSIFixed\\
+Índice crítico de sucesso (CSI) & acertos ÷ (acertos + perdas + falsos) & \valCSI & \valCSIFixed\\
 \bottomrule
 \end{tabular}
 

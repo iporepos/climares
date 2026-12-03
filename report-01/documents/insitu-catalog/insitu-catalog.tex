@@ -1,0 +1,225 @@
+% In-situ catalog. Built by build.py, which writes values.tex (numbers, \graphicspath) from the results of the figures.
+\documentclass[10pt,a4paper]{article}
+\usepackage[hmargin=2cm,vmargin=15mm,includefoot]{geometry}
+\setlength{\intextsep}{6pt}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx,booktabs,xcolor,float,tabularx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks,bookmarksopen=true]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setcounter{secnumdepth}{0}
+\input{values}
+
+\newcommand{\mapfigure}[2]{\begin{figure}[H]\centering\includegraphics[width=170mm]{#1_\valAlias_clean.jpg}\caption{#2}\end{figure}}
+
+\title{In-situ catalog\\[2mm]\large Stations, gauges and gauged catchments available for Brazil and the Rio Grande do Sul hydrologic zone (RSH)}
+\author{\valSignature}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+This is a first, short inventory of the measured data at hand: weather stations, rain gauges, stream gauges
+and the catchments that drain to them. It shows what exists and where. The quality of the series has not been explored yet, except for a first
+comparison of the discharge databases on the Taquari river (section 5).
+
+The new part is section 4: catchments for \valNew{} stream gauges that have none in the
+published datasets, CABra and CAMELS-BR. They are still being revised.
+
+\begin{table}[H]\centering\small
+\caption{The databases. RSH: stations inside the zone. Period: first and last year in the database; single stations are often much shorter.}
+\begin{tabularx}{\textwidth}{@{}lrrlX@{}}
+\toprule
+Database & Stations & RSH & Period & Content \\ \midrule
+\multicolumn{5}{@{}l}{\textbf{Raw, from the agencies}} \\
+INMET conventional & \valDaily & \valDailyRegion & 1961--2025 & Daily rain, temperature, humidity, wind, sunshine, evaporation \\
+INMET automatic & \valHourly & \valHourlyRegion & 2000--2025 & Hourly rain, temperature, humidity, pressure, radiation, wind \\
+ANA HIDRO-WS1, rain & \valRain & \valRainRegion & 1900--2026 & Daily rain \\
+ANA HIDRO-WS1, stream & \valStream & \valStreamRegion & 1900--2026 & Daily stage and discharge \\ \midrule
+\multicolumn{5}{@{}l}{\textbf{Curated, from the ANA data}} \\
+CABra & \valCabra & \valCabraRegion & 1980--2010 & Daily discharge, climate and attributes; \valCabraPolygons{} catchments \\
+CAMELS-BR 1.2, stream & \valCamels & \valCamelsRegion & 1920--2025 & Daily discharge; climate and attributes for its \valCamelsPolygons{} catchments \\
+CAMELS-BR 1.2, rain & \valCamelsRain & \valCamelsRainRegion & to 2025 & Daily rain \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{The curated datasets repeat the raw ones.} By gauge code, \valCabraShared{} of the \valCabra{} CABra gauges,
+\valCamelsShared{} of the \valCamels{} CAMELS-BR stream gauges and \valRainShared{} of its \valCamelsRain{} rain gauges are also in HIDRO-WS1.
+They must not be counted as extra stations. Whether the values agree too was checked for one river so far (section 5).
+
+\clearpage
+\section{1. Weather stations}
+INMET runs two networks. The conventional stations are few but long, with daily values since 1961. The
+automatic stations are hourly, start in 2000 and cover the country better.
+
+\mapfigure{weather}{INMET weather stations. \textbf{a}, Brazil; \textbf{b}, the RSH. Stations on ocean islands and in Antarctica are outside the map.}
+
+\section{2. Rain gauges}
+ANA HIDRO-WS1 holds \valRain{} rain gauges, \valRainRegion{} of them in the RSH.
+
+\mapfigure{rain}{ANA rain gauges with daily data. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\section{3. Stream gauges}
+Of the \valStream{} stream gauges with data, \valStreamBoth{} have stage and discharge, \valStreamStage{} have only stage and \valStreamFlow{} have
+only discharge. In the RSH they are \valStreamBothRegion, \valStreamStageRegion{} and \valStreamFlowRegion.
+
+The register of ANA lists \valNetwork{} stream stations. The other \valNoSeries{} have no stage or discharge
+series in this database; \valQuality{} of them are registered as water quality stations.
+
+\mapfigure{stream}{ANA stream gauges with daily data, by what they measure. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\subsection{How many are online each year?}
+The totals above count every station that ever had data, but far fewer measure at the same time. The rain gauges of ANA were most numerous in
+\valPeakRainYear, with \valPeakRain{} in the same year; stage peaked in \valPeakStageYear{} (\valPeakStage{} gauges) and discharge in
+\valPeakDischargeYear{} (\valPeakDischarge). The automatic stations of INMET only become numerous after 2005.
+
+The fall of the ANA lines in the last years is probably, at least in part, late delivery of the data and not a smaller network.
+
+\begin{figure}[H]\centering\includegraphics[width=170mm]{network_\valAlias_clean.jpg}\caption{Stations with at least one value in each year, up to 2025.
+\textbf{a}, \textbf{b}, ANA gauges; \textbf{c}, \textbf{d}, INMET stations; Brazil on the left, the RSH on the right. The vertical scales differ.}\end{figure}
+
+\section{4. Gauged catchments (work in progress)}
+CABra publishes \valCabraPolygons{} catchments and CAMELS-BR \valCamelsPolygons, and \valBothPolygons{} gauges are in both: \valPublished{}
+gauges in all (one of them is not in HIDRO-WS1). Every other gauge with data in HidroWeb had no catchment. These are now being delineated from
+HydroBASINS and the HydroSHEDS elevation model, gauge by gauge.
+
+\begin{table}[H]\centering\small
+\caption{Catchments of the ANA stream gauges. A gauge with stage only has no discharge to calibrate with, but its catchment still serves for floods and droughts.}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Brazil & RSH \\ \midrule
+Published (CABra or CAMELS-BR) & \valPublished & \valPublishedRegion \\
+\textbf{New} & \textbf{\valNew} & \textbf{\valNewRegion} \\
+\quad stage and discharge & \valNewBoth & \valNewBothRegion \\
+\quad stage only & \valNewStage & \valNewStageRegion \\
+\quad discharge only & \valNewFlow & \valNewFlowRegion \\ \bottomrule
+\end{tabular}
+\end{table}
+
+The new set also reaches smaller streams: \valTinyNew{} catchments are below 100 km², against \valTinyPublished{}
+among the published. The median area is \valMedianNew{} km², against \valMedianPublished{} km².
+
+\mapfigure{catchments}{Catchments of the stream gauges, with large areas below and small ones on top. \textbf{a}, those published in CABra or CAMELS-BR;
+\textbf{b}, those of the other gauges, new. Gauges in neighbouring countries that ANA lists are included.}
+
+\mapfigure{catchments_region}{The same for the gauges inside the RSH. \textbf{a}, published; \textbf{b}, new.}
+
+\subsection{How good are they?}
+The only check so far compares the area of each new catchment with the drainage area that ANA gives for
+the gauge. They agree for \valCheckOk{} (\valOkShare\,\%). The catchment is probably too large for \valCheckLarge{} and
+too small for \valCheckSmall, though the area in the register can also be wrong. The remaining
+\valCheckOpen{} cannot be compared, almost all because ANA gives no area. Agreement means a ratio between 1/1.5 and 1.5 (between 1/2 and 2
+below 100 km²), so it does not prove that the outline is right.
+
+Only Rio Grande do Sul was revised by hand. There, a catchment corrected by hand counts as agreeing.
+The other states are as the algorithm left them.
+
+\mapfigure{check}{New catchments, drawn at the gauge, by the comparison of their area with that given by ANA. \textbf{a}, Brazil; \textbf{b}, the RSH.}
+
+\textbf{What is not here.} Stations that measure only water quality have no catchment yet. Another \valMissing{} gauges
+could not be delineated, because they lie outside every basin of HydroBASINS. Besides, \valRedone{} published CAMELS-BR catchments were not accepted in
+this work (smaller than 500 km², or too far from the gauge) and were delineated again; here they
+are shown and counted as published.
+
+\clearpage
+\section{5. Do the databases agree? The Taquari river}
+The daily discharge of the same gauge can be compared between ANA HIDRO-WS1, CAMELS-BR and CABra. Five gauges on the
+Taquari have discharge in ANA and in CAMELS-BR, but only Muçum is in CABra.
+
+\begin{table}[H]\centering\small
+\caption{Agreement with ANA HIDRO-WS1, on the days that both databases have. Equal: less than 0.1\,\% apart, since the databases round differently.}
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+ & & & Days in & Equal & Days more than & Difference in \\
+Gauge & Database & Period & common & (\%) & 10\,\% apart & volume (\%) \\ \midrule
+\input{discharge}
+\end{tabular}
+\end{table}
+
+\textbf{CAMELS-BR repeats ANA.} Every day already revised by ANA has the same value in both. The only differences are
+\valCamelsRawDays{} raw days in early 2024. ANA also goes further, to 2025, and includes the flood of May 2024 (still raw data).
+
+\textbf{CABra has higher floods at Muçum.} It equals ANA on \valCabraEqual\,\% of the days, but its yearly maximum is typically
+\valPeakDiff\,\% higher (median of \valPeakYears). In \valTopYear{} it is \valTopCabra{} m³/s, against \valTopAna{} m³/s in ANA. Up to
+a stage of about 6 m the two mostly agree; above it they follow two different curves (panel c). ANA probably revised
+its rating curve after CABra was made, but this was not confirmed, nor which curve is right. The total volume is \valCabraVolume\,\% higher in CABra.
+
+For this river, use ANA HIDRO-WS1, and do not mix its peaks with those of CABra. One gauge says nothing about CABra elsewhere.
+
+\begin{figure}[H]\centering\includegraphics[width=170mm]{discharge_clean.jpg}\caption{Discharge of the Taquari river in three databases. \textbf{a}, days with data;
+\textbf{b}, discharge divided by that of ANA on the same day; \textbf{c}, discharge against stage, from 3 m up; \textbf{d}, highest daily discharge of each year.
+Panels b to d show Muçum.}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=170mm]{discharge_series_clean.jpg}\caption{Daily discharge of the Taquari river at Muçum in the days
+when CABra and ANA differ most. CAMELS-BR lies under ANA, since they are equal. On \valZoomDay{} CABra has \valZoomCabra{} m³/s and ANA \valZoomAna{} m³/s.
+Over the whole window CABra has \valZoomMean\,\% more water.}\end{figure}
+
+\section{6. Interpolated from stations: BR-DWGD}
+The Brazilian Daily Weather Gridded Data (Xavier et al.) are not measurements, but a grid interpolated from
+weather stations and rain gauges. They give a complete daily series at any place in Brazil.
+They are in the warehouse, in \texttt{UFES/BR-DWGD/V324}.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Version & 3.2.4 (April 2026) \\
+Files & Daily and monthly grids, the station series behind them, and control grids \\
+ & (distance to the nearest station and number of stations, for each day) \\
+Stations & 14\,170 for rain, 1\,067 to 1\,194 for each of the other measured variables \\
+Period & 1 January 1961 to 31 December 2025 \\
+Grid & 0.1°, Brazil only \\
+Variables & Rain, maximum and minimum temperature, solar radiation, relative humidity, \\
+ & wind at 2 m, reference evapotranspiration \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Two limits matter here. The grid stops at the border, so it does not cover the parts of the large basins that lie in
+other countries. And it is built from station data, so the stations of sections 1 and 2 that went into it are not an independent test.
+Averages over catchments of older versions already come with CABra and CAMELS-BR.
+
+\subsection{The disaster of May 2024, day by day}
+The four days below brought \valDaysTotal{} mm on average over the Brazilian part of the RSH, and up to \valDaysMax{} mm in one cell in a single day (\valDaysMaxDay).
+The rain stayed over the same valleys for three days and then moved north.
+
+\textbf{Mind the day.} Compared with the hourly INMET stations, the day of BR-DWGD runs from 12 UTC (9:00 in Brasília) of the day before to 12 UTC
+of its date. The rain of 30 April in the map thus fell between the mornings of the 29th and the 30th. ERA5 uses UTC days.
+
+\begin{figure}[H]\centering\includegraphics[width=106mm]{rain_days_RSH_clean.jpg}\caption{Daily rain of BR-DWGD, 30 April to 3 May 2024.
+The triangle is the mean of the Brazilian part of the RSH.}\end{figure}
+
+\subsection{May 2024, measured and in three products}
+\valGaugesAna{} rain gauges of ANA and \valGaugesInmet{} stations of INMET in the Brazilian part of the RSH have a complete month (at most one day missing).
+Their median is \valGaugesMedian{} mm and the largest total \valGaugesMax{} mm. The ANA values are still raw: a few gauges are far below all their neighbours
+(one has 0 mm) and are probably wrong.
+
+Over the same area, the mean of the month is \valMonthDwgd{} mm in BR-DWGD, \valMonthEra{} mm in ERA5 and \valMonthChirp{} mm in CHIRP. The largest cells
+have \valMonthDwgdMax, \valMonthEraMax{} and \valMonthChirpMax{} mm. BR-DWGD shows the same core of rain as the stations, as expected, since it is
+interpolated from rain gauges. ERA5 is a reanalysis and CHIRP a satellite estimate without gauges; both miss most of that core. The cells also differ in size
+(0.1°, 0.25° and 0.05°), which lowers the peaks of ERA5. This is one extreme month: it does not tell how the products compare in general.
+
+\begin{figure}[H]\centering\includegraphics[width=170mm]{rain_month_RSH_clean.jpg}\caption{Rain of May 2024. \textbf{a}, measured at the stations
+of ANA (circles) and INMET (triangles); \textbf{b}, BR-DWGD; \textbf{c}, ERA5; \textbf{d}, CHIRP. The black triangle on the colour bars is the mean of the Brazilian
+part of the RSH.}\end{figure}
+
+\section{Next steps}
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item Extend the comparison of section 5 to every gauge that CABra and CAMELS-BR share with ANA.
+\item Measure the length and the gaps of each series.
+\item Finish the revision of the new catchments outside Rio Grande do Sul.
+\item Add the catchments of the water quality stations.
+\item Match the station series of BR-DWGD with INMET and HIDRO-WS1.
+\end{itemize}
+
+\section{References}
+\small
+Almagro, A. et al. (2021). CABra: a novel large-sample dataset for Brazilian catchments. \emph{Hydrology and Earth System Sciences} 25. \\[2pt]
+Chagas, V. B. P. et al. (2020). CAMELS-BR: hydrometeorological time series and landscape attributes for 897 catchments in Brazil.
+\emph{Earth System Science Data} 12, 2075--2096. \\[2pt]
+Xavier, A. C., Scanlon, B. R., King, C. W., Alves, A. I. (2022). New improved Brazilian daily weather gridded data (1961--2020).
+\emph{International Journal of Climatology} 42(16), 8390--8404.
+
+\end{document}

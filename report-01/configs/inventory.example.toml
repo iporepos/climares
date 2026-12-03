@@ -1,7 +1,7 @@
 # =====================================================================
 # inventory.example.toml — template for inventory.py
 # Copy to inventory_<report>.local.toml and edit the copy.
-#   python inventory.py --config inventory_yaku.local.toml [--lang pt]
+#   python inventory.py --config configs/inventory_yaku.local.toml [--lang pt]
 # Facts (record, extent, grid, normals baseline) are read from the files; the config
 # only names things and adds what the files do not hold (variables, native time step).
 # =====================================================================
@@ -71,7 +71,7 @@ folders = ["{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS/PPT/MONTHLY"]
 
 [output]
 # relative to this file
-dir = "outputs/yaku/inventory"
+dir = "../outputs/yaku/inventory"
 # writes <name>.jpg (+ _clean): panel a over panel b; and <name>.csv
 name = "inventory"
 # Versions written: "details" (details text under the panels) and/or "clean" (for the

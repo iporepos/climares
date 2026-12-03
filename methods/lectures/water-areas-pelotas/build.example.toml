@@ -1,0 +1,142 @@
+# =====================================================================
+# Lecture "water-areas-pelotas": configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--lang en|pt] [--only figures|pdf]
+# {warehouse} = [paths].warehouse
+# =====================================================================
+
+[paths]
+warehouse = "/path/to/planalto"
+
+[output]
+# Relative to this file (git-ignored): figures/<lang>/ (PDF, PNG, SVG), latex/, and the decks
+dir = "outputs"
+# Languages built: water-areas-pelotas.pdf (en) and water-areas-pelotas_pt.pdf (pt)
+langs = ["en", "pt"]
+# Signature on the title page ("" = none)
+signature = { en = "Prepared by <name> for <project>", pt = "Elaborado por <nome> para <projeto>" }
+# Line at the lower left of every page ("" = none)
+footer = { en = "<month year> | <name>", pt = "<mês de ano> | <nome>" }
+
+[time]
+# Years of the monthly series
+years = [1981, 2025]
+# Reference epoch of the SPI
+epoch = [1991, 2020]
+# Last calibration year; validation uses the years after it
+calibration_end = 2010
+# A monthly flow needs this many days with data
+min_days = 25
+
+[data]
+# Atlas Águas database (intakes, catchments, provisioning areas, population)
+atlas = "{warehouse}/ANA/ATLAS-AGUAS/Y2021/T2/ASSETS/ANA_ATLASAGUAS_DB_BRAZIL_2021.gpkg"
+# Monthly rainfall (mm), one raster per month in geographic coordinates; {year}, {month} = 2020, 01
+rainfall = "{warehouse}/UCSB/CHIRPS/V3/T1/ASSETS/PPT/MONTHLY/UCSB_CHIRPS-V3_PPT_30D_O_{year}-{month}.tif"
+# Daily streamflow and daily rainfall of the stations (ANA)
+streamflow = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_FLU_DAILY.gpkg"
+stations = "{warehouse}/ANA/HIDRO-WS1/Y2025/T2/ASSETS/ANA_HIDRO-WS1_PLU_DAILY.gpkg"
+# Catchments of the stream gauges (GSIM)
+gauge_catchments = "{warehouse}/PANGAEA/GSIM/V1/T2/ASSETS/PANGAEA_GSIM_INDICES.gpkg"
+# Base map: land, water bodies, rivers
+land = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "lml_unidade_federacao_a" }
+water = { path = "{warehouse}/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg", layer = "hid_massa_dagua_a" }
+rivers = { path = "/vsizip/{warehouse}/WWF/HYDRORIVERS/V1/SRC/HydroRIVERS_v10_sa_shp.zip/HydroRIVERS_v10_sa_shp/HydroRIVERS_v10_sa.shp" }
+# Areas and cell weights (equal area), and maps
+crs_area = "+proj=aea +lat_1=-5 +lat_2=-42 +lat_0=-32 +lon_0=-60 +datum=WGS84 +units=m +no_defs"
+crs_map = "EPSG:31982"
+
+[city]
+# IBGE code. The intakes below must add up to its provisioning area, else the run stops
+code = "4314407"
+name = "Pelotas"
+# City compared with it in figure 3
+compare_code = "4307005"
+compare_name = "Erechim"
+
+# Surface intakes: Atlas code, and the water sources (systems_supply) whose population they serve.
+# Two intakes with the same catchment (Santa Bárbara: permanent and emergency) are listed once.
+# label = offset of the name from the intake on the map (km)
+[[intakes]]
+code = "IN05826981276300002"
+name = "Santa Bárbara"
+sources = ["Barragem Santa Bárbara"]
+label = [1.5, -2.2]
+
+[[intakes]]
+code = "IN05837861276367001"
+name = "Arroio Pelotas"
+sources = ["Arroio Pelotas"]
+label = [1.5, -1.5]
+
+[[intakes]]
+code = "IN05848241275191001"
+name = "Arroio Quilombo"
+sources = ["Arroio Quilombo"]
+label = [1.5, -1.5]
+
+[[intakes]]
+code = "IN05829991274846001"
+name = "Arroio Moreira"
+sources = ["Arroio Moreira"]
+label = [-8, -2.8]
+
+# Stream gauges (ANA codes), in the order of their numbers; the first one is followed in figures 5 and 6.
+# label = offset of the number from the gauge on the map (km)
+[[gauges]]
+code = "88850000"
+name = "Ponte Cordeiro de Farias"
+river = "Arroio Pelotas"
+label = [2.2, 2.2]
+
+[[gauges]]
+code = "88750000"
+name = "Passo dos Carros"
+river = "Arroio Fragata"
+label = [2.2, -2.2]
+
+[[gauges]]
+code = "88575000"
+name = "Cerro Chato"
+river = "Arroio Basílio"
+label = [10, -8]
+
+[[gauges]]
+code = "87905000"
+name = "Passo do Mendonça"
+river = "Rio Camaquã"
+label = [12, 4]
+
+[[gauges]]
+code = "85480000"
+name = "Passo do Rocha"
+river = "Rio Vacacaí"
+label = [10, 9]
+
+[[gauges]]
+code = "85610000"
+name = "Passo dos Freires"
+river = "Rio São Sepé"
+label = [11, -6]
+
+[rain]
+# Rain gauges around the provisioning area (ANA codes), to check the gridded rainfall; at least two per month
+check = ["3152003", "3152005", "3152013", "3152016"]
+# Month followed in figure 2
+month = [2022, 12]
+
+[indicators]
+# SPI window (months) and drought threshold of figures 2 and 3 (the fixed rule of figures 6 and 7)
+window = 3
+threshold = -1.0
+
+[calibration]
+# Low flow: below the flow exceeded this share of the time (Q90), set on the calibration years of each gauge
+exceedance = 0.90
+# SPI windows (months) and thresholds tested: first, last, step
+windows = [1, 2, 3, 6, 12]
+thresholds = [-2.5, 0.0, 0.1]
+# Low-flow season: the shortest run of calendar months that holds this share of the low-flow months
+season_share = 0.95
+# A gauge is a neighbour up to this distance (km) from the provisioning area, else distant
+neighbour_km = 50

@@ -1,14 +1,14 @@
 # =====================================================================
 # rsh_vi_normals.py — configuration template
 # Copy to rsh_vi_normals.local.toml (git-ignored), edit, then run:
-#   python rsh_vi_normals.py --config rsh_vi_normals.local.toml
+#   python rsh_vi_normals.py --config configs/rsh_vi_normals.local.toml
 # =====================================================================
 # Product folder holding MONTHLY/ (read only)
 root = "/path/to/planalto/ZENODO/RSH-MODIS-NDVI-250/V200/T1/ASSETS"
 # Variable code in the file names: "NDVI" or "EVI"
 variable = "NDVI"
 # Output folder (relative to this file)
-out = "outputs/derived/RSH-MODIS-NDVI-250"
+out = "../outputs/derived/RSH-MODIS-NDVI-250"
 # Baseline years of the normals (inclusive)
 baseline = [2001, 2021]
 # Years of the yearly maps (complete years)

@@ -1,0 +1,20 @@
+# =====================================================================
+# In-situ catalog — configuration template
+# Copy to build.local.toml (git-ignored), edit, then run:
+#   python build.py --config build.local.toml [--only figures|pdf] [--match TEXT] [--jobs N]
+# =====================================================================
+
+# Local folders, absolute or relative to this file
+[paths]
+# Root of the data warehouse (the folder holding ANA/, IBGE/, WWF/, ZENODO/, NATURALEARTH/ ...)
+warehouse = "/path/to/planalto"
+# Merged catchments of the ANA stream gauges (get-catchments-fast, applications/ana-hidro, stage 3)
+derived = "/path/to/get-catchments-fast/applications/ana-hidro/outputs/stage_03/ana_hidro_stage_03.gpkg"
+
+[output]
+# Folder of the results: insitu-catalog.pdf, figures/, configs/, latex/
+dir = "outputs"
+# Figures built in parallel
+jobs = 4
+# Signature under the title ("" = none)
+signature = "Prepared by <name> for <project>"

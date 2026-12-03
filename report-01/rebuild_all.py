@@ -15,13 +15,13 @@ Not tracked: the warehouse data (read-only). After reprocessing a dataset, use -
 
 Run::
 
-    python rebuild_all.py --config rebuild_all.local.toml              # only what changed
-    python rebuild_all.py --config rebuild_all.local.toml --only chirps  # these runs, if changed
-    python rebuild_all.py --config rebuild_all.local.toml --only yaku    # one group of runs
-    python rebuild_all.py --config rebuild_all.local.toml --only chirps --force  # these, always
-    python rebuild_all.py --config rebuild_all.local.toml --force      # clean + rebuild all
-    python rebuild_all.py --config rebuild_all.local.toml --jobs 4     # runs in parallel
-    python rebuild_all.py --config rebuild_all.local.toml --lang pt    # one language only
+    python rebuild_all.py --config configs/rebuild_all.local.toml              # only what changed
+    python rebuild_all.py --config configs/rebuild_all.local.toml --only chirps  # these runs, if changed
+    python rebuild_all.py --config configs/rebuild_all.local.toml --only yaku    # one group of runs
+    python rebuild_all.py --config configs/rebuild_all.local.toml --only chirps --force  # these, always
+    python rebuild_all.py --config configs/rebuild_all.local.toml --force      # clean + rebuild all
+    python rebuild_all.py --config configs/rebuild_all.local.toml --jobs 4     # runs in parallel
+    python rebuild_all.py --config configs/rebuild_all.local.toml --lang pt    # one language only
 """
 
 import argparse

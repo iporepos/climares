@@ -1,0 +1,102 @@
+# =====================================================================
+# municipio_checks.py — configuration template
+# Copy to municipio_checks.local.toml (git-ignored), edit, then run:
+#   python municipio_checks.py --config municipio_checks.local.toml [--only tables|maps|pdf]
+# =====================================================================
+
+[paths]
+# Atlas Águas database (T2 GeoPackage, read only)
+gpkg = "/path/to/planalto/ANA/ATLAS-AGUAS/Y2021/T2/ASSETS/ANA_ATLASAGUAS_DB_BRAZIL_2021.gpkg"
+# build-atlasaguas repository (its map scripts are called, never changed) and its Python (relative to it)
+repo = "/path/to/build-atlasaguas"
+python = ".venv/bin/python"
+
+[cities]
+# The n largest cities by urban population of this year (2020 or 2035, in municipios_indicators)
+n = 20
+year = 2020
+# Only of this state ("" = Brazil)
+uf = ""
+# Or these cities (7-digit IBGE codes; with a list, remove n or keep it as a limit)
+codes = []
+
+# When a city gets a flag in cities.csv
+[limits]
+# supply shares that do not add up to 100 %, beyond this (percentage points)
+share_tolerance = 0.5
+# intake farther than this from its own catchment (km)
+outside_km = 0.5
+# intake farther than this (km) from the edge of its catchment, where the outlet should be; intakes in
+# reservoirs and catchments replaced by hand are left out (refined ones are often up to 1.3 km off)
+edge_km = 1.5
+# catchment smaller than this (km2)
+small_catchment_km2 = 1
+# provisioning area per urban inhabitant under this (m2)
+m2_per_inhabitant = 100
+# surface demand of the city over its provisioning area above this (L/s per km2)
+yield_ls_km2 = 5
+# intakes farther apart than this (km) that share one catchment; catchments replaced by hand are left out
+same_catchment_km = 2
+# intake in a reservoir or lake (IBGE BC250 kinds; at most near_km from it) whose largest river (HydroRIVERS)
+# has an upstream area more than reservoir_ratio times the catchment of the intake
+reservoir_kinds = ["Represa/açude", "Lago/Lagoa"]
+near_km = 0.3
+reservoir_ratio = 2
+# people supplied by groundwater per registered groundwater intake above this
+people_per_well = 50000
+
+[output]
+# Results (relative to this file): cities.csv, shares.csv, intakes.csv, maps/, maps.pdf, configs/
+dir = "../outputs/atlas-aguas/municipio-checks"
+# Metadata of the PDF
+title = "Atlas Águas 2021: water supply of the 20 largest cities (full and zoom views)"
+author = "<name>"
+
+# ---------------------------------------------------------------------
+# Maps: options of plots/plot_municipio_check.py (documented in its docstring)
+[map]
+dpi = 300
+font = "helvetica"
+# Credits on the map: author line and version of the database
+author = "<name> (<year>). <institution>"
+version = "2.0.0"
+other_intakes = true
+aqueducts = { color = "#d6198f", linewidth = 0.8 }
+
+# HydroRIVERS (zip read in place); reaches thinned out by the scale of the map
+[map.drainage]
+path = "/vsizip//path/to/planalto/WWF/HYDRORIVERS/V1/SRC/HydroRIVERS_v10_sa_shp.zip/HydroRIVERS_v10_sa_shp/HydroRIVERS_v10_sa.shp"
+linewidth = 0.25
+column = "UPLAND_SKM"
+scale = "log"
+cmap = "Blues"
+cmap_range = [0.35, 1.0]
+linewidth_range = [0.2, 0.6]
+cut = { column = "UPLAND_SKM", min_spacing_mm = 4 }
+max_reaches = 20000
+
+[map.ocean]
+path = "/path/to/planalto/NATURALEARTH/10M/V2025/T0/ASSETS/physical/ne_10m_ocean.shp"
+grow_km = 2
+
+[map.countries]
+path = "/path/to/planalto/NATURALEARTH/10MSA/V2025/T2/ASSETS/natearth_south_america.gpkg|layername=ne_10m_admin_0_countries"
+label = "SOVEREIGNT"
+filter = ["Brazil"]
+
+[map.urban_areas]
+path = "/path/to/planalto/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg|layername=lml_area_densamente_edificada_a"
+color = "#814446"
+alpha = 0.5
+
+[map.water_bodies]
+path = "/path/to/planalto/IBGE/BC250K/V1/T0/ASSETS/bc250_db.gpkg|layername=hid_massa_dagua_a"
+marine = { column = "tipomassadagua", values = ["Baía", "Oceano", "Enseada"] }
+
+# Added to [map] for the zoom view
+[zoom]
+zoom = "intakes"
+zoom_buffer = 0.2
+zoom_max_ratio = 3
+zoom_min_km = 10
+intake_label = ["intake_name", "intake_tradename"]

@@ -5,10 +5,13 @@ Figures and tables presenting the recently collected project datasets.
 - Current focus: plotting figures. Expect several iterations.
 - Style: house figure spec (`FIGURES.md`, kept in `inbox/`), implemented in
   `figstyle.py` (project copy; local changes are marked `climares change`).
-- Each script is standalone and runs with
-  `python <script>.py --config <script>.local.toml` (copy from `<script>.example.toml`).
+- The configs are in `configs/`: the templates (`<script>.example.toml`, tracked) and the active
+  ones (`*.local.toml`, git-ignored). Relative paths in a config start at its own folder
+  (`../outputs/...`, `../cache/...`).
+- Each script is standalone and runs from this folder with
+  `python <script>.py --config configs/<script>.local.toml`.
 - Outputs go to `report-01/outputs/` (git-ignored).
-- The documents made of these figures (figure catalog, YAKU report) are in `documents/`, each with
+- The documents made of these figures (raster catalog, urban supply catalog, YAKU report) are in `documents/`, each with
   its own `build.py`; see `documents/README.md`.
 
 ## Scripts
@@ -23,6 +26,10 @@ Figures and tables presenting the recently collected project datasets.
 | `rebuild_all.py` | Rebuilds only the runs whose config or code changed (or whose outputs are missing). `--only <name>` for one figure, `--force` for a clean full rebuild, `--jobs N` in parallel. |
 | `index_series.py` | Yearly area means of the land use indices over one area, one line per index (cached). |
 | `rsh_vi_normals.py` | Recomputes normals, z-scores and yearly means of the RSH 250 m NDVI from its monthly maps (the stored ones hold EVI); the catalog's build runs it. |
+| `urban_supply.py` | Urban water supply from the Atlas Águas: intakes, catchments, dependency raster (Brazil and the RSH), and provisioning area against population for chosen cities. The raster comes from `methods/urban-dependency/`. Built by `documents/urban-supply-catalog/`. |
+| `insitu.py` | In-situ databases: INMET stations, ANA rain and stream gauges, and the catchments of the stream gauges, published (CABra, CAMELS-BR) and new (get-catchments-fast). Uses the map functions of `urban_supply.py`. Built by `documents/insitu-catalog/`. |
+| `discharge_compare.py` | Daily discharge of the same gauges in ANA HIDRO-WS1, CAMELS-BR and CABra: table of agreement (CSV) and a figure of one gauge. The config has the gauges of the Taquari river. Built by `documents/insitu-catalog/`. |
+| `rain_grids.py` | Rain of gridded products over the region on one colour scale: a sequence of days of BR-DWGD, or one month measured at the ANA and INMET stations and in BR-DWGD, ERA5 and CHIRP, with the mean of the area that all cover. Built by `documents/insitu-catalog/`. |
 | `normals_grid.py` | Monthly normals: a) 12 mini-maps (2 × 6, "01 \| Jan", μ = region mean, one shared scale); b) seasonal series of the region mean, one line per year plus the normal. Region statistics of every monthly file are cached in `cache/` (CSV/Parquet + `.meta.json`). |
 
 Languages: every script takes `--lang en|pt` (or `[figure] lang`); fixed texts in `i18n.toml`, config texts as `{ en = "...", pt = "..." }`; Portuguese outputs end in `_pt`. `rebuild_all.py` builds the languages in `langs`.

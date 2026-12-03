@@ -14,7 +14,7 @@ otherwise every frame gets its own auto range and colours jump in the animation.
 
 Run::
 
-    python batch_frames.py --config batch_frames.local.toml [--gif-only]
+    python batch_frames.py --config configs/batch_frames.local.toml [--gif-only]
 """
 
 import argparse

@@ -1011,3 +1011,115 @@ Append-only log of important project decisions. See `CLAUDE.md` for the rules.
 - **Decision:** `normals_grid.py` draws from the stored table (6 digits) on the first build too, not from the full-precision values in memory.
 - **Why:** a first build and a later one gave images that differed by invisible amounts; a copy of the repository could not reproduce the figures byte for byte.
 - **Impact:** `normals_grid.py`, and `series_story.py` through it.
+
+## 2026-12-03 — Areas without a polygon: the normals are averaged over the area shown
+- **Decision:** in `normals_grid.py` the normal (black line, μ of the maps) and the histogram use the study region or, when there is none, the frame shown, as the yearly lines already did. The mini-maps of `series_story.py` follow.
+- **Why:** the lake area of the catalog is a plain frame, so its 250 m NDVI and EVI normals had no black line, no μ and an empty histogram.
+- **Impact:** the four VI250 normals and stories of Lake Guaíba; figures with a region are unchanged. Known effect, not corrected: lake cells have data in few months, but count as much as land cells in the normal map, so over the lake frame the normal lies below the yearly lines from October to January (NDVI 0.63 against 0.66 in November).
+
+## 2026-12-03 — Checks of the 20 largest cities in the Atlas Águas database
+- **Decision:** new folder `atlas-aguas/` with `municipio_checks.py`: the largest cities by urban population 2020 of the database itself, a full and a zoom map of each, and data checks with flags. The maps come from `plots/plot_municipio_check.py` of the separate build-atlasaguas repository, called as it is (with its own Python, no file written there); the map options are in our config.
+- **Why:** author's request: a first round of checks without editing that repository.
+- **Impact:** results in the local `outputs/atlas-aguas/municipio-checks/` (cities, shares and intakes tables; maps; one PDF). The flags are hints to look at a map, not corrections. Independent reference for intakes in reservoirs: largest HydroRIVERS upstream area crossing the reservoir (IBGE BC250); it agrees with the good catchments to within about 25 %.
+
+## 2026-12-03 — Atlas Águas documents; report-01 configs in their own folder
+- **Decision:** two new documents with the `build.py` system, `report-01/documents/atlas-capitals/` (27 state capitals) and `atlas-rs/` (20 largest cities of Rio Grande do Sul): summary, a page of facts, flags, shares and intakes per city, and its two maps. Style, text on how to read, limits and map options are shared in `documents/atlas/`; the tool stays in `atlas-aguas/` and now takes a state or a list of codes. The configs of the report-01 scripts moved to `report-01/configs/`, templates and local ones together; paths in them start at that folder.
+- **Why:** author's request; one definition of the checks for every list of cities; a tidier report folder.
+- **Impact:** run the report-01 scripts with `--config configs/<name>.local.toml`. All 49 runs rebuilt after the move gave images identical to the previous ones. Local configs on other machines must be moved and their relative paths adjusted.
+
+## 2026-12-03 — Catalog renamed to raster-catalog
+- **Decision:** `report-01/documents/catalog/` is now `documents/raster-catalog/`, with `raster-catalog.tex`, `raster-catalog.toml` and `outputs/raster-catalog.pdf`; the title says "raster catalog". Supersedes the names in the entries of 2026-12-02 and 2026-12-03.
+- **Why:** author's request; there are now other documents beside it.
+- **Impact:** names only, no figure changed. The paths kept in the local build state and caches were updated with the move; on another machine, a renamed folder makes the build draw everything again.
+
+## 2026-12-03 — Atlas of Rio Grande do Sul: 30 cities
+- **Decision:** `documents/atlas-rs/` covers the 30 largest cities of the state, instead of 20 (same-day entry on the Atlas documents).
+- **Why:** author's request.
+- **Impact:** `n` in `atlas-rs/cities.toml`; titles in its build files and the README.
+
+## 2026-12-03 — Urban supply catalog
+- **Decision:** the standalone urban supply pack was rewritten as one report-01 script, `urban_supply.py` (TOML config, house style, English and Portuguese, details and clean versions), and a document, `documents/urban-supply-catalog/`: intakes, catchments, dependency raster, and the scatter of provisioning area against urban population. Panel b is the RSH (union of its layers, as in the raster catalog) instead of two states.
+- **Method:** kept from the pack. The population of a system is split equally among its surface intakes; each intake's population is spread evenly over its catchment and transfers. The raster must add up to the population served, else the run stops.
+- **Cities:** ten RSH cities chosen by hand to span the space of population and area: Porto Alegre, Caxias do Sul, Pelotas, Novo Hamburgo, Uruguaiana, Erechim, Lajeado, Garibaldi, Itapiranga, Cambará do Sul. One figure with all, and one each. A municipality is in the RSH when an inner point of it is.
+- **Impact:** fixed texts are in the `[labels]` table of the config, not in `i18n.toml`, because a change there rebuilds every report-01 figure. Water bodies come from IBGE BC250 (the pack used BCIM, which is not in the warehouse). The catalog uses the catchments as stored, so the likely errors listed by the Atlas checks are in it too.
+
+## 2026-12-03 — Urban supply catalog: example cities, city maps
+- **Decision:** the example cities are always from the state of Rio Grande do Sul, not from the whole RSH: Porto Xavier replaces Itapiranga (same-day entry). The maps of the scatter figures have a darker land, and a scale bar in the legend with the same printed length in every figure and its value at the side.
+- **Why:** author's request.
+- **Impact:** `urban_supply.py` widens the window of these maps a little, so that the value of the bar is a round number; `map_land`, `map_home` in `[scatter]`.
+
+## 2026-12-03 — Dependency raster in methods/urban-dependency
+- **Decision:** the step that computes the contributing areas and the dependency raster left `report-01/urban_supply.py` and is now a script of its own, `methods/urban-dependency/urban_dependency.py`, with `urban_dependency.example.toml` and a local copy. It writes a named GeoTIFF, the layers behind it and a `.meta.json`.
+- **Why:** author's request; the raster is a product of a method, not a by-product of a figure.
+- **Impact:** the values are identical to the previous ones, cell by cell. `urban_supply.py` only reads the files (`[supply]` replaces `[cache]`) and stops when their year or projection differ. The catalog's `build.py` runs the method first.
+
+## 2026-12-03 — Urban supply catalog: dark land under the catchments too
+- **Decision:** both panels of the catchments figure use the darker land of the city maps. The intakes and dependency maps keep the light one.
+- **Why:** author's request; the light outlines (yellow, green) stand out more.
+- **Impact:** `dark_land`, `dark_home` in `[colors]` replace `map_land`, `map_home` in `[scatter]`.
+
+## 2026-12-03 — Lecture water-areas-pelotas: the method with real data
+- **Decision:** a third lecture, `methods/lectures/water-areas-pelotas/`, repeats the mockup `water-areas` (kept) with the water system of Pelotas. Low flow is a month below Q90, set per gauge on 1981–2010. The rule is SPI-k below a threshold **inside the low-flow season**; it is learned on 1981–2010 and judged on 2011–2025, also by leaving one gauge out.
+- **Why:** author's request. The season was added because low flows concentrate in November–June, while the SPI has no season: with the SPI alone the skill is lower.
+- **Impact:** six ANA gauges (two on the same streams as the intakes), catchments from GSIM. Leave-one-out CSI 0.32–0.47, better than the season alone at 6 of 6 gauges and than SPI-3 < −1 at 5 of 6. Population comes by water source (`systems_supply`), not by the equal split of the dependency raster.
+- **Data note:** monthly CHIRP over this area correlates 0.64 with four ANA rain gauges (ERA5: 0.76) and has a month with 0 mm (December 2021) when the gauges measured rain. CHIRP was kept: its skill at the gauges is similar to that of ERA5, whose cells are larger than most of these catchments.
+
+## 2026-12-03 — Lecture water-areas-pelotas: WPA without slivers
+- **Decision:** the WPA is the `provisioning_areas` polygon of the Atlas database, not the plain union of the catchments; the union is kept as a check and for the area counted twice.
+- **Why:** the catchments are delineated one by one and their shared edges do not match: the plain union had 16 sliver holes (0.24 km²), which were drawn as internal borders.
+- **Impact:** `methods/lectures/water-areas-pelotas/`; the WPA has 850.1 km² (it was 849.9).
+
+## 2026-12-03 — Lecture water-areas: calibration in eight steps
+- **Decision:** the single calibration figure of the mockup lecture is now a sequence (4.1–4.8): two series, mark the low-flow months, try a rule, compare month by month, move the threshold, score every threshold, repeat for every window, validate. A page in plain words comes before it and a recipe after it.
+- **Why:** author's request; the old figure showed only the result of the search.
+- **Impact:** `methods/lectures/water-areas/`: figures `wpa_04_1` to `wpa_04_8` replace `wpa_04`; new `trials` and `zoom` in `[calibration]`. Data and scores are the same. Colours of section 4: black = hit, blue = miss (river low), red = false alarm (rule flags).
+
+## 2026-12-03 — In-situ catalog
+- **Decision:** a short document, `report-01/documents/insitu-catalog/`, with one figure script, `report-01/insitu.py`: INMET conventional and automatic stations, ANA HIDRO-WS1 rain and stream gauges, CABra and CAMELS-BR as curated copies of the ANA data, and the catchments of the stream gauges. Brazil and the RSH in every figure, as in the urban supply catalog.
+- **New catchments:** read from stage 3 of the ANA-Hidro application of get-catchments-fast (work in progress, not in the warehouse). "New" means that the gauge has no catchment in CABra or CAMELS-BR: 6,443 gauges (528 in the RSH), against 1,025 published. Published ones that stage 3 delineated again (54) count as published.
+- **Why:** author's request; CABra and CAMELS-BR do not cover all gauged catchments. Stations that measure only water quality are still missing.
+- **Open:** agreement of the CABra and CAMELS-BR series with HIDRO-WS1; length and gaps of the series. The new catchments were only checked by area (77 % agree with the ANA register), and only Rio Grande do Sul was revised by hand.
+- **Data note:** no rain gauge of Paraná, and 81 of 2,388 in São Paulo, have data in 2025 or later in HIDRO-WS1.
+
+## 2026-12-03 — BR-DWGD into the warehouse
+- **Decision:** BR-DWGD v3.2.4 (Xavier et al. 2022; 1961–2025) goes to `UFES/BR-DWGD/V324/T0/ASSETS/{DAILY,MONTHLY,CONTROLS,OBSERVED}`, extracted, with the authors' file names. The zips are not copied to SRC.
+- **Why:** author's request: readable source files in T0.
+- **Impact:** `organize/to_warehouse.py` now also takes a zip as source and extracts its files straight into the warehouse, with the same SHA-256 check and manifest; group `brdwgd` in its configs. About 78 GB; the copy is run by the user.
+
+## 2026-12-03 — Discharge of the Taquari river in three databases
+- **Decision:** first agreement check of the curated datasets, `report-01/discharge_compare.py` (gauges in the config): ANA HIDRO-WS1 is the reference, matched by gauge code, revised value of each day or else the raw one. Two values are equal within 0.1 %.
+- **Result:** CAMELS-BR equals ANA on every revised day of the five Taquari gauges; only raw days of early 2024 differ (100 days). CABra has one of these gauges, Muçum (86510000), 1980–2010: equal on 78 % of the days, 4 % more volume, and yearly maxima 31 % higher (median of 1981–2009). Both agree up to a stage of about 6 m; above it CABra follows a higher rating curve.
+- **Reading (not verified):** ANA probably revised the upper part of the rating curve after CABra was made. Which curve is right was not checked.
+- **Impact:** do not mix CABra peaks with ANA or CAMELS-BR ones at this gauge. Other rivers are still to be checked.
+
+## 2026-12-03 — In-situ catalog: Taquari comparison and BR-DWGD in place
+- **Decision:** the discharge comparison of the Taquari river (same-day entry) is section 5 of the in-situ catalog, with its table and figure; `documents/insitu-catalog/discharge.toml` defines it and the catalog's `build.py` runs it.
+- **Why:** author's request.
+- **Impact:** BR-DWGD v3.2.4 is now in the warehouse (54 files, 83.4 GB; names and sizes match the manifests) and the catalog says so. Its control grids hold, per day and cell, the distance to the nearest station and the number of stations.
+
+## 2026-12-03 — In-situ catalog: series of the Taquari in one plot
+- **Decision:** the daily series of the three databases are shown in one plot, zoomed on the 45 days in which CABra and ANA differ most at Muçum (July–August 1983), with 8 days more on each side. The script finds the window by the largest sum of absolute differences.
+- **Why:** author's request; over the whole record single floods cannot be compared.
+- **Impact:** `content = "series"` in `discharge_compare.py`; last figure of section 5.
+
+## 2026-12-03 — In-situ catalog: stations online per year, black RSH line
+- **Decision:** the split of the rain gauges by data in 2025 or later is gone, with its remark on Paraná and São Paulo; a new figure has the number of stations with at least one value in each year (ANA rain, stage and discharge; INMET conventional and automatic), for Brazil and the RSH. The RSH outline is black in this catalog only; the house colour (green) is kept elsewhere.
+- **Why:** author's request. The recent gap is taken as late delivery to HidroWeb, not as closed gauges (not verified); a green line is confused with the catchments.
+- **Impact:** `content = "network"`, `[network]`, `[cache]` and `[colors] region` in `insitu.py` and its configs. Yearly counts are cached in `report-01/cache/insitu_years_*.csv` and counted again when a database changes.
+
+## 2026-12-03 — In-situ catalog: rain of May 2024 in gridded products
+- **Decision:** two new figures in the BR-DWGD section: its daily rain of 30 April to 3 May 2024, and the rain of May 2024 in BR-DWGD, ERA5 and CHIRP. Every panel has the mean of the same area, the Brazilian part of the RSH, because BR-DWGD stops at the border.
+- **Why:** author's request. Means over the whole RSH would compare different areas.
+- **Data assumption:** the day D of BR-DWGD rain is the 24 hours up to 12 UTC of D. Its daily values at 41 INMET automatic stations of the region (March to June 2024) were correlated with sums of their hourly rain: median 0.94 for that window, 0.70 for the UTC day. One-off check, not in a script yet. Shift the window before comparing with ERA5 day by day.
+- **Impact:** new `report-01/rain_grids.py`, `configs/rain_grids.example.toml`, `documents/insitu-catalog/rain_grids.toml`.
+
+## 2026-12-03 — In-situ catalog: measured rain of May 2024 beside the grids
+- **Decision:** the May 2024 figure starts with the totals measured at the stations, on the same colour scale: ANA as circles, INMET (automatic and conventional) as inverted triangles. A station counts with at least 95 % of the values of the month. Nothing else is filtered.
+- **Why:** author's request. Sums with gaps read as low rain, and stations failed during the flood.
+- **Data assumption:** INMET rain is stored in tenths of mm (`scale` = 10 in the `specs` table); the script reads the scale there. The ANA values of that month are all raw, and a few gauges look wrong (one has 0 mm among neighbours above 300 mm).
+- **Impact:** `[stations]` and `min_share` in `rain_grids.py` and its configs.
+
+## 2026-12-03 — In-situ catalog: the four maps of May 2024 in one row
+- **Decision:** the measured rain and the three products are drawn side by side as small maps (`columns = 4`), not two by two.
+- **Why:** author's request; the four are compared at a glance.
+- **Impact:** `[sets.month] columns` and the marker sizes in `[stations]` of the `rain_grids` configs.

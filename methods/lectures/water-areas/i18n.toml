@@ -36,19 +36,71 @@ key_dash = { en = "gauged catchment", pt = "bacia monitorada" }
 screening = { en = "Donor screening", pt = "Seleção de doadoras" }
 screening_list = { en = "· shared drainage area\n· area ratio\n· climate, geology, land use\n· dams and withdrawals\n· record length and overlap", pt = "· área de drenagem em comum\n· razão entre as áreas\n· clima, geologia, uso da terra\n· barragens e retiradas\n· extensão e sobreposição das séries" }
 
-t4 = { en = "4 · Calibrating the threshold where the river is measured", pt = "4 · Calibrar o limiar onde o rio é medido" }
-s4 = { en = "Gauged catchment: which SPI window and threshold best flag months with flow below Q{q}? (synthetic data)", pt = "Bacia monitorada: que janela e limiar do SPI melhor indicam os meses com vazão abaixo da Q{q}? (dados sintéticos)" }
-discharge = { en = "Observed discharge, synthetic units (red: below Q{q}, set on {c0}–{c1})", pt = "Vazão observada, unidades sintéticas (vermelho: abaixo da Q{q}, definida em {c0}–{c1})" }
-spi_cal = { en = "Catchment SPI-{k} (red: below the calibrated threshold {u})", pt = "SPI-{k} da bacia (vermelho: abaixo do limiar calibrado {u})" }
-calibration = { en = "calibration ←", pt = "calibração ←" }
-validation = { en = "→ validation", pt = "→ validação" }
-skill = { en = "Calibration skill (critical success index, CSI)", pt = "Desempenho na calibração (índice crítico de sucesso, CSI)" }
-threshold = { en = "threshold τ", pt = "limiar τ" }
-validation_years = { en = "Validation {v0}–{v1}", pt = "Validação {v0}–{v1}" }
+# Section 4, calibration, in eight steps
+hit = { en = "hit: low flow, and flagged", pt = "acerto: vazão baixa, e indicada" }
+miss = { en = "miss: low flow, not flagged", pt = "perda: vazão baixa, não indicada" }
+false = { en = "false alarm: flagged, no low flow", pt = "alarme falso: indicado, sem vazão baixa" }
+hit_n = { en = "hits", pt = "acertos" }
+miss_n = { en = "misses", pt = "perdas" }
+false_n = { en = "false alarms", pt = "alarmes falsos" }
+hit_letter = { en = "H", pt = "A" }
+miss_letter = { en = "M", pt = "P" }
+false_letter = { en = "F", pt = "F" }
+month_letters = { en = "JFMAMJJASOND", pt = "JFMAMJJASOND" }
+csi_words = { en = "hits ÷ (hits + misses + false)", pt = "acertos ÷ (acertos + perdas + falsos)" }
+aside = { en = "{v0}–{v1}\nset aside\nfor the test", pt = "{v0}–{v1}\nreservados\npara o teste" }
+c_flow = { en = "River flow at the gauge (synthetic units)", pt = "Vazão do rio na estação (unidades sintéticas)" }
+c_spi = { en = "SPI-{k} of the rainfall over the same catchment", pt = "SPI-{k} da chuva sobre a mesma bacia" }
+
+c1_t = { en = "4.1 · Two series of the same catchment", pt = "4.1 · Duas séries da mesma bacia" }
+c1_s = { en = "The flow is what we want to know; the rainfall index is what we have everywhere (synthetic data)", pt = "A vazão é o que queremos saber; o índice de chuva é o que temos em todo lugar (dados sintéticos)" }
+c1_n = { en = "At an intake without a gauge, only the lower series exists.\nHere we have both, so we can learn how to read one from the other.", pt = "Em uma captação sem estação, só existe a série de baixo.\nAqui temos as duas, e podemos aprender a ler uma a partir da outra." }
+c2_t = { en = "4.2 · Mark the truth: when was the river low?", pt = "4.2 · Marcar a verdade: quando o rio esteve baixo?" }
+c2_s = { en = "Q{q} is the flow exceeded {q} % of the time; every month below it is a low-flow month (blue)", pt = "Q{q} é a vazão excedida em {q} % do tempo; todo mês abaixo dela é um mês de vazão baixa (azul)" }
+c2_n = { en = "Sort the {n} months by flow and cut at the lowest {p} %: {low} months.\nThis list is the truth that the rule has to find. It comes from the river alone.", pt = "Ordene os {n} meses pela vazão e corte nos {p} % menores: {low} meses.\nEsta lista é a verdade que a regra precisa encontrar. Ela vem só do rio." }
+c3_t = { en = "4.3 · Try a rule: when would the rainfall warn?", pt = "4.3 · Tentar uma regra: quando a chuva avisaria?" }
+c3_s = { en = "A rule is an SPI window and a threshold τ. First try: SPI-{k} < {u}; every month below it is flagged (red)", pt = "Uma regra é uma janela do SPI e um limiar τ. Primeira tentativa: SPI-{k} < {u}; todo mês abaixo é indicado (vermelho)" }
+c3_n = { en = "The rule flags {flag} months, without looking at the river.\nNow there are two lists of months, blue and red. Do they agree?", pt = "A regra indica {flag} meses, sem olhar o rio.\nAgora há duas listas de meses, azul e vermelha. Elas concordam?" }
+
+c4_t = { en = "4.4 · Compare the two lists, month by month", pt = "4.4 · Comparar as duas listas, mês a mês" }
+c4_s = { en = "The rule SPI-{k} < {u} against the river, first in two years and then in all the calibration years", pt = "A regra SPI-{k} < {u} contra o rio, primeiro em dois anos e depois em todos os anos de calibração" }
+c4_flow = { en = "flow\n(line: Q{q})", pt = "vazão\n(linha: Q{q})" }
+c4_spi = { en = "SPI-{k}\n(line: τ = {u})", pt = "SPI-{k}\n(linha: τ = {u})" }
+c4_low = { en = "river low?", pt = "rio baixo?" }
+c4_flag = { en = "rule flags?", pt = "regra indica?" }
+c4_out = { en = "outcome", pt = "resultado" }
+c4_all = { en = "All the calibration years, {c0}–{c1}", pt = "Todos os anos de calibração, {c0}–{c1}" }
+c4_foot = { en = "CSI: critical success index, 0 (no hit) to 1 (the two lists are equal). Months that are neither low nor flagged do not count: they are many, and easy.\nThe first {m} months are left out of every comparison: SPI-{w} does not exist yet, and all windows must face the same months.", pt = "CSI: índice crítico de sucesso, de 0 (nenhum acerto) a 1 (listas iguais). Meses nem baixos nem indicados não contam: são muitos, e fáceis.\nOs primeiros {m} meses ficam fora de toda comparação: o SPI-{w} ainda não existe, e todas as janelas devem enfrentar os mesmos meses." }
+
+c5_t = { en = "4.5 · Move the threshold", pt = "4.5 · Mover o limiar" }
+c5_s = { en = "The same SPI-{k} series with three thresholds; the bars below each series are the outcomes", pt = "A mesma série do SPI-{k} com três limiares; as barras sob cada série são os resultados" }
+strict = { en = "Stricter: SPI-{k} < {u}", pt = "Mais rígido: SPI-{k} < {u}" }
+try = { en = "First try: SPI-{k} < {u}", pt = "Primeira tentativa: SPI-{k} < {u}" }
+loose = { en = "Looser: SPI-{k} < {u}", pt = "Mais frouxo: SPI-{k} < {u}" }
+c5_n = { en = "Too strict misses the low flows. Too loose cries wolf. The best threshold is a compromise.", pt = "Rígido demais perde as vazões baixas. Frouxo demais dá alarme à toa. O melhor limiar é um meio-termo." }
+
+c_axis = { en = "threshold τ  (strict ← → loose)", pt = "limiar τ  (rígido ← → frouxo)" }
+c_score = { en = "score in the calibration years (CSI)", pt = "nota nos anos de calibração (CSI)" }
+c6_t = { en = "4.6 · Try every threshold and keep the score", pt = "4.6 · Tentar todos os limiares e anotar a nota" }
+c6_s = { en = "SPI-{k} with {n} thresholds: each dot repeats steps 4.3 and 4.4 once", pt = "SPI-{k} com {n} limiares: cada ponto repete uma vez os passos 4.3 e 4.4" }
+c6_read = { en = "Left: too strict,\nalmost no month is flagged.\n\nRight: too loose,\nfalse alarms pile up.\n\nThe top of the curve is\nthe best threshold (red).", pt = "Esquerda: rígido demais,\nquase nenhum mês é indicado.\n\nDireita: frouxo demais,\nos alarmes falsos se acumulam.\n\nO topo da curva é\no melhor limiar (vermelho)." }
+c6_dots = { en = "White dots: the three thresholds\nof step 4.5", pt = "Pontos brancos: os três limiares\ndo passo 4.5" }
+c6_n = { en = "One question is left: why three months of rain, and not one, six or twelve?", pt = "Falta uma pergunta: por que três meses de chuva, e não um, seis ou doze?" }
+c7_t = { en = "4.7 · Repeat for every window and choose", pt = "4.7 · Repetir para cada janela e escolher" }
+c7_s = { en = "{m} windows × {n} thresholds: one curve per window, one rule at the highest point", pt = "{m} janelas × {n} limiares: uma curva por janela, uma regra no ponto mais alto" }
+c7_head = { en = "Best of each window", pt = "Melhor de cada janela" }
+c7_read = { en = "A short window reacts to one\ndry month that the river ignores.\nA long one still remembers rain\nthat has already run off.", pt = "Uma janela curta reage a um mês\nseco que o rio ignora. Uma longa\nainda lembra a chuva que já\nescoou." }
+c7_n = { en = "Calibrated rule: SPI-{k} < {u}. Calibrating is this search, nothing more.", pt = "Regra calibrada: SPI-{k} < {u}. Calibrar é esta busca, nada mais." }
+
+c8_t = { en = "4.8 · Validate: test the rule on years it has never seen", pt = "4.8 · Validar: testar a regra em anos que ela nunca viu" }
+c8_s = { en = "{rule} and the flow threshold stay as they are; now open the years set aside, {v0}–{v1}", pt = "{rule} e o limiar de vazão ficam como estão; agora abrem-se os anos reservados, {v0}–{v1}" }
+c8_flow = { en = "River flow (line: Q{q} of {c0}–{c1})", pt = "Vazão do rio (linha: Q{q} de {c0}–{c1})" }
+c8_spi = { en = "SPI of the catchment (line: {rule})", pt = "SPI da bacia (linha: {rule})" }
 detected = { en = "detected", pt = "detectados" }
-false_alarms = { en = "false alarms", pt = "alarmes falsos" }
-calibrated = { en = "calibrated", pt = "calibrado" }
-fixed = { en = "fixed", pt = "fixo" }
+false_alarms = { en = "false share", pt = "parcela falsa" }
+calibrated = { en = "calibrated", pt = "calibrada" }
+fixed = { en = "fixed, not calibrated", pt = "fixa, sem calibrar" }
+c8_n = { en = "The calibration score ({cal}) helped to choose the rule; this one ({val}) did not, so it is the one to trust.\nIt is usually lower. When it falls a lot, the rule has learned the accidents of the first period, not the river.", pt = "A nota da calibração ({cal}) ajudou a escolher a regra; esta ({val}) não, por isso é nela que se confia.\nEla costuma ser menor. Quando cai muito, a regra aprendeu os acasos do primeiro período, não o rio." }
 
 t5 = { en = "5 · Regionalization: transfer the rule, then apply it", pt = "5 · Regionalização: transferir a regra e depois aplicá-la" }
 s5 = { en = "Learn at gauged donor catchments, apply with local rainfall at the intake catchments (schematic)", pt = "Aprender nas bacias doadoras monitoradas, aplicar com a chuva local nas bacias de captação (esquema)" }
